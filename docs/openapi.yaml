@@ -1,0 +1,72 @@
+openapi: 3.0.3
+info:
+  title: Learning Language API
+  version: 0.1.0
+  description: Only health endpoints are implemented. Business routes are scaffolded.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Process liveness (does not connect to the database)
+      responses:
+        '200':
+          description: Process is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /health/ready:
+    get:
+      summary: Readiness (checks the PostgreSQL connection)
+      responses:
+        '200':
+          description: Database is reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Database is not configured or unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    HealthResponse:
+      type: object
+      required: [data, requestId]
+      properties:
+        data:
+          type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [ok, ready]
+            database:
+              type: string
+              enum: [up]
+        requestId:
+          type: string
+          format: uuid
+    ErrorResponse:
+      type: object
+      required: [error, requestId]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+        requestId:
+          type: string
+          format: uuid
