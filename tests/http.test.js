@@ -5,6 +5,7 @@ import express from 'express';
 import { z } from 'zod';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
+import { buildPoolOptions } from '../src/database/pool.js';
 import { authenticate, authorize } from '../src/middlewares/authenticate.js';
 import { validate } from '../src/middlewares/validate.js';
 import { errorHandler } from '../src/middlewares/error-handler.js';
@@ -99,4 +100,22 @@ test('validation uses parsed data and rejects invalid input', async () => {
 
 test('invalid environment reports names without exposing values', () => {
   assert.throws(() => parseEnv({ DATABASE_URL: 'secret' }), (error) => error.message.includes('DATABASE_URL') && !error.message.includes('secret'));
+});
+
+test('database accepts separate Supabase connection fields without altering the password', () => {
+  const variables = {
+    DB_HOST: 'aws-0-example.pooler.supabase.com', DB_PORT: '5432', DB_NAME: 'postgres',
+    DB_USER: 'postgres.example', DB_PASSWORD: 'a@b#c?d', DB_SSL: 'true',
+  };
+  const options = buildPoolOptions(parseEnv(variables));
+  assert.equal(options.host, variables.DB_HOST);
+  assert.equal(options.port, 5432);
+  assert.equal(options.database, 'postgres');
+  assert.equal(options.user, variables.DB_USER);
+  assert.equal(options.password, variables.DB_PASSWORD);
+  assert.equal(options.ssl.rejectUnauthorized, true);
+  assert.equal(options.connectionString, undefined);
+  assert.throws(() => parseEnv({ ...variables, DATABASE_URL: 'postgresql://example' }), /DATABASE_URL or DB_HOST/);
+  assert.throws(() => parseEnv({ DB_HOST: variables.DB_HOST }), /DB_PORT/);
+  assert.throws(() => parseEnv({ ...variables, DB_PORT: '65536' }), /DB_PORT/);
 });

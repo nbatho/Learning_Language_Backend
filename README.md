@@ -23,14 +23,18 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 ## Kết nối Supabase PostgreSQL
 
 1. Lấy PostgreSQL connection string từ mục Connect của Supabase. Dùng direct connection khi môi trường hỗ trợ, hoặc session pooler khi cần IPv4 cho server chạy lâu dài.
-2. Gán DATABASE_URL trong .env; URL-encode ký tự đặc biệt trong mật khẩu. Không đưa credential vào Git hoặc Android.
+2. Chọn **một** cách cấu hình trong `.env`: `DATABASE_URL` lấy nguyên connection string từ Supabase Connect (URL-encode mật khẩu), **hoặc** điền đủ `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (mật khẩu giữ nguyên ký tự, không URL-encode). Không đưa credential vào Git hoặc Android.
 3. Giữ DB_SSL=true. Nếu cần CA riêng, tải database CA từ Supabase và đặt đường dẫn vào DB_SSL_CA_PATH. Không tắt kiểm tra certificate để chữa lỗi kết nối.
 4. Chạy npm run db:check. Script chỉ SELECT 1, không tạo/sửa bảng.
 
-TLS được quản lý tập trung bởi DB_SSL/DB_SSL_CA_PATH; pool bỏ các tham số SSL trong URL để tránh ghi đè cấu hình xác minh.
+TLS được quản lý tập trung bởi DB_SSL/DB_SSL_CA_PATH; pool bỏ các tham số SSL trong URL để tránh ghi đè cấu hình xác minh. Để trống cả hai nhóm trường thì server có thể chạy liveness, nhưng readiness/migration báo chưa có database; điền thiếu một trong năm DB_* bị từ chối lúc khởi động.
 DB_SSL=false chỉ dành cho PostgreSQL local không có TLS. Dùng tài khoản DB với quyền tối thiểu khi triển khai.
 Supabase Data API/RLS cần cấu hình riêng nếu cho client truy cập trực tiếp; kết nối SQL không tự mang danh tính người dùng Android.
-Schema và migration nghiệp vụ chưa được tạo. Các thư mục migrations/ và seeds/ có hướng dẫn triển khai tiếp.
+Đã có thiết kế 51 bảng nghiệp vụ, 1 view tiến độ, 6 SQL migration và seed cấu hình; chưa áp dụng lên Supabase.
+Để dùng cấu hình DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, xem [hướng dẫn migrate lên Supabase](docs/supabase-migration.md).
+Xem [thiết kế database và ERD](docs/database-design.md), [từ điển dữ liệu](docs/database-dictionary.md)
+và [hướng dẫn migration](migrations/README.md). Schema riêng `learning` chỉ truy cập qua Express;
+repository dùng tên đầy đủ như `learning.learning_courses`. Auth provider/identity adapter vẫn cần triển khai.
 
 ## Cấu trúc
 
@@ -48,14 +52,15 @@ src/
   jobs/                     # Worker nền (chưa triển khai)
   shared/                   # AppError, response và logger
 docs/                       # Phạm vi module và OpenAPI cho API đã có
-migrations/                 # Migration sau khi chốt schema
-seeds/                      # Dữ liệu khởi tạo sau khi có schema
+migrations/                 # 6 migration PostgreSQL, có checksum và transaction
+seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
 scripts/                    # Kiểm tra cú pháp và kết nối DB
 tests/                      # Kiểm tra nền tảng HTTP và transaction
 ```
 
 Các module: auth, users, courses, features, lessons, exercises, vocabulary, reviews, grammar,
-handwriting, practice, pronunciation, assessments, games, planner, notifications, progress, community.
+handwriting (scaffold, chưa có bảng trong bản 51), practice, pronunciation, assessments, games,
+planner, notifications, progress, community.
 Xem docs/modules.md để biết phạm vi và quy ước.
 
 ## Thêm một endpoint
@@ -82,7 +87,13 @@ npm test
 npm run db:check
 ```
 
-Tests dùng dependency giả có kiểm soát, không kết nối Supabase thật. db:check cần DATABASE_URL và môi trường mạng phù hợp.
+Kiểm thử schema riêng: `npm run test:db` chạy PostgreSQL trong bộ nhớ bằng PGlite, không đọc DATABASE_URL.
+`npm run db:migrations` liệt kê migration; `npm run db:docs` sinh lại từ điển dữ liệu.
+Để áp dụng vào database đã cấu hình, chạy thủ công `npm run db:migrate -- --apply`,
+sau đó `npm run db:seed -- --apply`. Không chạy các lệnh apply trên DB thật khi chưa chọn đúng môi trường.
+
+HTTP/transaction tests dùng dependency giả có kiểm soát; database tests chạy SQL trên PGlite trong bộ nhớ.
+Không test nào kết nối Supabase thật. db:check cần DATABASE_URL hoặc đủ năm DB_* và môi trường mạng phù hợp.
 Triển khai container có thể đặt HOST=0.0.0.0. Chỉ cấu hình trust proxy sau khi xác nhận hạ tầng reverse proxy.
 Rate limit hiện lưu trong bộ nhớ; khi chạy nhiều instance cần shared store. Không tự chạy migration ở startup.
 

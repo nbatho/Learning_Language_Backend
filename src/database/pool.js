@@ -6,27 +6,44 @@ import { logger } from '../shared/logger.js';
 
 let pool;
 
-export function getPool() {
-  if (!env.DATABASE_URL) {
+export function buildPoolOptions(config) {
+  if (!config.DATABASE_URL && !config.DB_HOST) {
     throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Database connection is not configured.');
   }
-  if (!pool) {
-    const url = new URL(env.DATABASE_URL);
+  let connection;
+  if (config.DATABASE_URL) {
+    const url = new URL(config.DATABASE_URL);
     // Centralize TLS in DB_SSL/DB_SSL_CA_PATH; URL flags must not override verification.
     for (const key of ['sslmode', 'sslcert', 'sslkey', 'sslrootcert', 'ssl', 'uselibpqcompat']) {
       url.searchParams.delete(key);
     }
-    pool = new pg.Pool({
-      connectionString: url.toString(),
-      max: env.DB_POOL_MAX,
-      connectionTimeoutMillis: 5000,
-      idleTimeoutMillis: 30000,
-      statement_timeout: 10000,
-      ssl: env.DB_SSL ? {
-        rejectUnauthorized: true,
-        ...(env.DB_SSL_CA_PATH ? { ca: readFileSync(env.DB_SSL_CA_PATH, 'utf8') } : {}),
-      } : false,
-    });
+    connection = { connectionString: url.toString() };
+  } else {
+    // Separate fields accept the literal password; URL encoding is unnecessary.
+    connection = {
+      host: config.DB_HOST,
+      port: Number(config.DB_PORT),
+      database: config.DB_NAME,
+      user: config.DB_USER,
+      password: config.DB_PASSWORD,
+    };
+  }
+  return {
+    ...connection,
+    max: config.DB_POOL_MAX,
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 30000,
+    statement_timeout: 10000,
+    ssl: config.DB_SSL ? {
+      rejectUnauthorized: true,
+      ...(config.DB_SSL_CA_PATH ? { ca: readFileSync(config.DB_SSL_CA_PATH, 'utf8') } : {}),
+    } : false,
+  };
+}
+
+export function getPool() {
+  if (!pool) {
+    pool = new pg.Pool(buildPoolOptions(env));
     pool.on('error', () => logger.error('database_idle_connection_error'));
   }
   return pool;

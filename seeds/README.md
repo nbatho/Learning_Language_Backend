@@ -1,4 +1,8 @@
 # Seed data
 
-Thêm dữ liệu ngôn ngữ zh/en, danh mục chức năng, khóa và học liệu mẫu sau khi có schema.
-Seed cần có thể chạy lại an toàn, có nguồn và revision. Không thêm tài khoản admin/mật khẩu mặc định.
+`001_reference_data.sql` chứa zh/en và cấu hình 13 feature trong `learning_languages.capabilities.features`.
+Chạy `npm run db:seed -- --apply` sau migration vào đúng cấu hình database. Seed dùng transaction;
+chạy lại chỉ bổ sung danh mục `features` nếu ngôn ngữ chưa có, giữ cấu hình đã sửa. Không có tài khoản admin/mật khẩu mặc định.
+
+Curriculum, khóa và học liệu phải có nguồn, checksum thật, revision và người duyệt trước khi publish;
+chưa seed nội dung chưa thẩm định hoặc dữ liệu demo giả làm nội dung chính thức.

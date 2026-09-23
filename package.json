@@ -13,7 +13,12 @@
     "check": "node scripts/check-syntax.js",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "db:check": "node scripts/check-db.js"
+    "db:check": "node scripts/check-db.js",
+    "db:migrations": "node scripts/migrate-db.js --list",
+    "db:migrate": "node scripts/migrate-db.js",
+    "db:seed": "node scripts/seed-db.js",
+    "test:db": "node --test tests/database.test.js tests/database-simplification.test.js",
+    "db:docs": "node scripts/build-database-reference.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -25,6 +30,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
     "supertest": "^7.1.4"
   }
 }
