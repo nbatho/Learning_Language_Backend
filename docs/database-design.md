@@ -2,7 +2,7 @@
 
 Ngày thiết kế: 23/09/2026. Cơ sở nghiệp vụ: [báo cáo phân tích hệ thống](../../Learning_Language_App/docs/bao-cao-phan-tich-thiet-ke-he-thong.html), đặc biệt chương 3, 6, 7, 9 và 10. Cơ sở triển khai: backend Express + `pg` hiện tại và các module trong [modules.md](modules.md).
 
-**Đầu ra:** 51 bảng nghiệp vụ PostgreSQL, 1 view tiến độ, 6 migration, seed cấu hình, sơ đồ ERD, từ điển đầy đủ từng cột và bộ kiểm thử database. Đây là schema để triển khai nghiệp vụ; các API trong backend vẫn chưa được viết. Chưa áp dụng lên Supabase hoặc database thật.
+**Đầu ra hiện tại (29/09/2026):** 53 bảng nghiệp vụ PostgreSQL, 1 view tiến độ, 7 migration, seed cấu hình, sơ đồ ERD, từ điển đầy đủ từng cột và bộ kiểm thử database. Schema đã áp dụng lên Supabase ngày 23/09/2026 và xác nhận 51 bảng, 6 lịch sử migration, ngôn ngữ en/zh, 0 khóa học. Ngày 29/09/2026 đã áp dụng thêm 007 và kiểm chứng 53 bảng, 7 migration, community=false cho en/zh. Xem [phiên luyện mobile và kiểm chứng](mobile-practice.md). Các API nghiệp vụ trong backend vẫn chưa được viết.
 
 ## 1. Các quyết định chính
 
@@ -16,13 +16,13 @@ Ngày thiết kế: 23/09/2026. Cơ sở nghiệp vụ: [báo cáo phân tích h
 | Học liệu | Course → Unit (mô-đun) → Lesson revision → Exercise. Bài đã công bố và các câu hỏi/đáp án trực thuộc bị đóng băng; sửa bằng ID/revision mới. |
 | Trình độ | `level_label` cho HSK, `target_band` riêng cho mục tiêu IELTS, `difficulty` cho độ khó nội bộ. Band mục tiêu được phép NULL và không phải kết quả học. |
 | Cấu trúc dữ liệu | Quan hệ, chủ sở hữu, trạng thái, điểm dùng cột/FK; JSONB chứa các danh sách nhỏ chỉ đọc qua cha như ví dụ từ, stimulus, giờ rảnh, đáp án phiên game và tùy chọn nhắc. Các JSON này cần validator ở service/importer. |
-| Lần làm và tiến độ | Attempt là lịch sử; `learning_lesson_progress` là view đọc từ attempts và activities, không còn bảng ghi riêng. Không ghi đè lần làm cũ khi luyện lại. |
+| Lần làm và tiến độ | Attempt là lịch sử; `learning_lesson_progress` là view đọc từ attempts, practice_sessions/practice_answers và activities, không còn bảng ghi riêng. Không ghi đè lần làm cũ khi luyện lại. |
 | SRS | Một thẻ/người/mục từ; khóa và chủ đề là bộ lọc qua bảng nối. Không nhân bản thẻ khi cùng từ xuất hiện ở nhiều khóa. |
 | Kiểm tra | Đề revision bất biến; mỗi lần thi có responses, phân công người chấm, lịch sử rubric và kết quả từng phần. Chưa chấm có NULL, không có điểm 0 giả. |
-| Nháp và OCR | Room trên Android giữ nội dung tự luyện, file ghi âm tự luyện, OCR và lịch sử tra cứu. PostgreSQL chỉ nhận hoạt động đã tự luyện; file nói/viết của kỳ kiểm tra là luồng riêng. |
+| Nháp và OCR | Room trên Android giữ nội dung tự luyện, file ghi âm tự luyện, OCR và lịch sử tra cứu. PostgreSQL nhận đáp án luyện viết từng câu và hoạt động Speaking đã tự luyện; file nói/viết của kỳ kiểm tra là luồng riêng. |
 | Xóa | Học liệu/khóa lưu trữ bằng trạng thái; membership rời nhóm và bài đăng xóa mềm. FK mặc định RESTRICT/NO ACTION. Chỉ xóa review card mới cascade review events theo BR04. |
 
-Không đưa AI Tutor hội thoại mở, cửa hàng hay chấm band chính thức vào schema: báo cáo xác định ngoài phạm vi dù Android hiện có màn chatbot mẫu. Ba bảng handwriting của bản 65 bảng đã bỏ ở bản 51 bảng; module backend còn là scaffold chưa mở tính năng. Essay Writing vẫn thuộc bài học và bài kiểm tra.
+Không đưa AI Tutor hội thoại mở, cửa hàng hay chấm band chính thức vào schema: báo cáo xác định ngoài phạm vi dù Android hiện có màn chatbot mẫu. Ba bảng handwriting của bản 65 bảng đã bỏ ở bản 51 bảng; module backend còn là scaffold chưa mở tính năng. Luyện viết thường ngày en/zh dùng ordering hoặc multiple_choice với skill=writing; bài viết tự luận chỉ giữ ở luồng kiểm tra riêng. Cộng đồng hoãn sau bản đầu; các bảng giữ lại nhưng feature tắt.
 
 ## 2. Điều chỉnh so với báo cáo gốc
 
@@ -55,7 +55,7 @@ Migration cũng dừng nếu một exercise cũ gắn nhiều grammar point, con
 
 ## 3. ERD theo nhóm nghiệp vụ
 
-Các nhãn dưới đây bỏ tiền tố `learning_` để dễ đọc. Chi tiết PK/FK, nullability, CHECK và index của toàn bộ 51 bảng nằm trong [từ điển dữ liệu](database-dictionary.md), sinh trực tiếp từ migration đã chạy.
+Các nhãn dưới đây bỏ tiền tố `learning_` để dễ đọc. Chi tiết PK/FK, nullability, CHECK và index của toàn bộ 53 bảng nằm trong [từ điển dữ liệu](database-dictionary.md), sinh trực tiếp từ migration đã chạy.
 
 ### 3.1. Tài khoản, học liệu và từ điển
 
@@ -151,14 +151,14 @@ Trong cột bảng, mọi tên đều có tiền tố `learning_` trong SQL.
 | Nội dung và đáp án | lessons.content.stimuli, exercises, exercise_keys | FR03–04; FR08–09 dùng prompt/guidance |
 | Từ điển | lexemes, meanings, lexemes.attributes.examples, lesson_lexemes | FR05–07; OCR/history cục bộ |
 | Chủ đề và ngữ pháp | topics, topic_lexemes, grammar_points, exercises.grammar_point_id | FR13–14 |
-| Tiến độ và chống trùng | enrollments, requests, attempts, activities, study_sessions; view lesson_progress | FR04, FR08–10; T05, T25 |
+| Tiến độ và chống trùng | enrollments, requests, attempts, practice_sessions, practice_answers, activities, study_sessions; view lesson_progress | FR04, FR08–10; T05, T25 |
 | SRS | review_cards, review_events | FR06; T07–08, T17–18 |
 | Phát âm và file | pronunciation_tasks, pronunciation_attempts, media_objects | FR15; T21, T29 |
 | Kế hoạch | study_plans, study_plans.availability, plan_tasks | FR20; T27 |
 | Ngân hàng đề | rubrics, assessments, assessment_sections, assessment_items | FR16, FR18 |
 | Giao/làm/chấm bài | assessment_assignments, assessment_attempts, assessment_responses, review_assignments, rubric_scores, assessment_section_results, assessment_review_requests | FR16, FR18; T22, T24 |
 | Trò chơi | game_sessions, game_sessions.answers | FR17; T23 |
-| Thảo luận | community_groups, community_memberships, community_posts, community_comments, community_reports, audit_events | FR19; T26 |
+| Thảo luận | community_groups, community_memberships, community_posts, community_comments, community_reports, audit_events | FR19/T26 hoãn, feature tắt |
 | Nhắc học | users.notification_preferences, device_tokens, notification_events, notification_deliveries | FR11; T13, T28 |
 | Nhật ký quản trị | audit_events | Import, phân công người chấm, thay đổi quyền/chấm/kiểm duyệt |
 
@@ -172,7 +172,7 @@ Database không biết danh tính HTTP chỉ từ kết nối `pg`. FK đúng ch
 | Bất biến học liệu | Trigger khóa revision lesson/assessment và child; rubric append-only | Import approved là bất biến; khóa/ngân hàng, các từ/ngữ pháp/phát âm đã duyệt cần quyền nội dung và quy trình version. Không sửa shared lexeme làm thay đổi đáp án: key/snapshot chứa dữ liệu chấm cố định |
 | Tiên quyết | FK cùng khóa, không tự phụ thuộc | Recursive validation phát hiện chu trình; khóa course khi sửa đồ thị để tránh hai import đồng thời tạo chu trình |
 | Trùng request | UNIQUE trên request/attempt/event, một SRS event/card/version | So sánh hash; trả kết quả cũ hoặc 409; khóa hàng và rollback tất cả khi lỗi |
-| Lần làm bài | Enrollment, revision và số câu hợp lệ về miền giá trị | Bài published/phục vụ được, đủ câu, đáp án hợp lệ, tổng số câu chuẩn, chấm đáp án ở server; grammar attempt không tự hoàn thành lesson |
+| Lần làm bài | Enrollment/revision; batch phải đủ exercise ID duy nhất; phiên mobile chỉ hoàn thành khi đủ đáp án đầu; retry append-only | Bài published/phục vụ được, đủ câu, đáp án hợp lệ, tổng số câu chuẩn, chấm đáp án ở server; grammar attempt không tự hoàn thành lesson |
 | Media | FK owner + purpose, size ≤10 MiB, duration ≤5 phút, phát âm hết hạn ≤24h; response kiểm tra ready khi gắn file | HEAD/sniff object để xác minh file, consent, URL ký có hạn, quyền reviewer, kiểm tra ready/expiry khi tạo pronunciation attempt |
 | Đề cuối mô-đun | Published phải có đúng 4 kỹ năng, mỗi section có item, đúng skill, nguồn từ lesson assessment_bank đã published; tổng thời lượng khớp | Đề periodic khớp nội dung đã học, blueprint/version, rubric descriptors 0–5 đầy đủ, mặc định 10 câu/20 phút; final 5 nghe+5 đọc+1 viết+1 nói/40 phút |
 | Tự lưu/nộp | Response đúng attempt/item/user; không sửa nội dung sau submit/hết giờ | Khóa attempt; kiểm tra version, thời điểm server, thời lượng/hạn assignment, retry; lưu identity/assignment của attempt bất biến; không nhận auto-save muộn |
@@ -195,7 +195,7 @@ Các trạng thái trong CHECK là tập giá trị hợp lệ; trừ những tr
 3. Đọc revision/keys tại server, kiểm tra đủ câu. Ghi attempt và activity với `source_id=attempt.id` trong cùng transaction. View lesson_progress tự phản ánh attempt mới.
 4. Ghi response vào request và commit. Không tạo hàng request “đang xử lý” ở transaction riêng rồi bỏ dở. Response replay chỉ chứa metadata/kết quả được phép trả; không sao chép bài viết, token hay file vào bảng này.
 
-### Ôn SRS
+### Nộp từng câu trên mobile
 
 Idempotency được xử lý trước kiểm tra version: retry đã thành công vẫn trả kết quả cũ dù card.version đã tăng. `SELECT ... FOR UPDATE` card theo cả id/user; so sánh version. Tính ease/interval theo mục 7.7 báo cáo, ghi review_event với version trước cập nhật, rồi tăng card.version. Unique `(card_id, card_version)` chặn một version bị ghi hai lần. Due time dùng server time, mỗi ngày bằng 24 giờ; đây không phải lịch theo nửa đêm địa phương.
 
@@ -240,7 +240,7 @@ Từ ngoài khóa vẫn nằm trong ôn toàn ngôn ngữ bằng cách bỏ EXIS
 
 Tra từ: chuẩn hóa Unicode NFC, case theo ngôn ngữ và chính sách pinyin tại service; không loại dấu tiếng Việt trong dữ liệu gốc. B-tree hỗ trợ equality/prefix trên `(language_code, normalized_text)` và normalized_pronunciation. Tìm nghĩa dùng `to_tsvector('simple', gloss) @@ plainto_tsquery('simple', $query)` với GIN. Đây là token search cho nghĩa Việt, không phải bộ tách từ Trung; tra Trung bằng normalized_text. Substring/fuzzy không được tuyên bố đã tối ưu, bổ sung pg_trgm sau khi có số đo.
 
-Biểu đồ thời lượng lấy từ study_sessions, độ chính xác lấy từ attempts (`sum(correct_items)/sum(total_items)`), từ đã ôn là `count(distinct card.lexeme_id)` qua review_events, điểm kỹ năng lấy từ section_results của attempt graded. Lọc khoảng thời gian `[from,to)` và user/course trước khi group. Session qua nửa đêm cần chia active time theo ngày tại aggregator, không dồn toàn bộ vào ngày bắt đầu. Múi giờ dùng `AT TIME ZONE $timezone`; ngày không có điểm để NULL. Khi xóa thẻ, event bị xóa theo báo cáo, nên thống kê từ đã ôn của thẻ đó cũng mất; nếu muốn giữ lịch sử cần thay chính sách bằng migration riêng.
+Phiên mobile lấy độ chính xác từ đáp án đầu trong practice_answers, nối phiên/khóa/ngôn ngữ và lọc skill của exercise; không đếm retry hoặc cộng đôi vào attempts. Biểu đồ thời lượng lấy từ study_sessions, độ chính xác lấy từ attempts (`sum(correct_items)/sum(total_items)`), từ đã ôn là `count(distinct card.lexeme_id)` qua review_events, điểm kỹ năng lấy từ section_results của attempt graded. Lọc khoảng thời gian `[from,to)` và user/course trước khi group. Session qua nửa đêm cần chia active time theo ngày tại aggregator, không dồn toàn bộ vào ngày bắt đầu. Múi giờ dùng `AT TIME ZONE $timezone`; ngày không có điểm để NULL. Khi xóa thẻ, event bị xóa theo báo cáo, nên thống kê từ đã ôn của thẻ đó cũng mất; nếu muốn giữ lịch sử cần thay chính sách bằng migration riêng.
 
 Index lịch sử attempt, bài đăng/phân trang, assignment due, task calendar, worker queue và media cleanup có trong DDL. Chỉ tạo thêm index sau EXPLAIN ANALYZE trên dữ liệu đại diện; không dùng GIN cho mọi JSONB. Lưu ý các FK phụ chưa có index riêng nếu chưa có truy vấn tương ứng; cân nhắc khi thao tác xóa/lưu trữ tăng tải.
 
@@ -282,7 +282,7 @@ DataStore giữ activeCourseId, locale và cache cấu hình nhắc có version;
 | [004_community_notifications.sql](../migrations/004_community_notifications.sql) | Community, moderation, notification outbox/delivery, audit |
 | [005_integrity.sql](../migrations/005_integrity.sql) | Publication freeze, validation, retention guard, deferred grade checks, thu hồi quyền |
 | [006_simplify_to_51.sql](../migrations/006_simplify_to_51.sql) | Chuyển dữ liệu từ 14 bảng phụ, giữ 51 bảng và view tiến độ |
-| [001_reference_data.sql](../seeds/001_reference_data.sql) | zh/en và 13 tính năng trong languages.capabilities |
+| [007_mobile_practice.sql](../migrations/007_mobile_practice.sql) | Hai bảng phiên/đáp án, guard hoàn thành, view tiến độ và tắt cộng đồng |(../seeds/001_reference_data.sql) | zh/en và 13 tính năng trong languages.capabilities |
 
 Không seed tài khoản admin hay mật khẩu mặc định. Không bịa source_hash của giáo trình, ngày thẩm định hoặc tự publish 22 bài chưa biên soạn. Dữ liệu fixture trong test có nhãn test và chỉ sống trong bộ nhớ.
 

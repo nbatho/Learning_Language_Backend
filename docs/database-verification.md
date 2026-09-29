@@ -1,6 +1,17 @@
 # Kiểm chứng thiết kế database
 
-Ngày: 23/09/2026. Môi trường: Node.js 26.3.0 trên Windows; PGlite 0.5.8 cho PostgreSQL trong bộ nhớ; node:sqlite cho schema Android. Không kết nối Supabase hoặc database thật.
+## Cập nhật ngày 29/09/2026 — migration 007
+
+- JavaScript syntax: đạt; npm test: 32/32; npm run test:db: 17/17.
+- Thêm practice_sessions và practice_answers; schema đạt 53 bảng nghiệp vụ, 1 view, 7 migration. Giữ các bảng cộng đồng và dữ liệu cũ.
+- Supabase: 7 checksum khớp mã nguồn, community=false cho en/zh; anon/authenticated không có quyền schema hoặc hai bảng mới.
+- Smoke trực tiếp en/zh bằng transaction luôn rollback: thiếu câu không hoàn thành; batch thiếu câu bị từ chối; đủ câu mới hoàn thành; retry giữ điểm lần đầu. Sau rollback xác nhận 0 users, 0 courses, 0 practice_sessions, 0 practice_answers.
+- Kiểm thử nâng cấp với dữ liệu trên PGlite giữ attempt/progress cũ và nhóm cộng đồng; seed không bật lại tính năng.
+- Chưa thử tải đồng thời nhiều kết nối; API/Android chưa tích hợp. Xem [hợp đồng và phạm vi](mobile-practice.md).
+
+## Kết quả lịch sử ngày 23/09/2026
+
+Ngày: 23/09/2026. Môi trường kiểm thử tự động: Node.js 26.3.0 trên Windows; PGlite 0.5.8 cho PostgreSQL trong bộ nhớ; node:sqlite cho schema Android. Bộ test không kết nối Supabase hoặc database thật; kiểm tra Supabase riêng được ghi cuối tài liệu.
 
 | Kiểm tra | Kết quả |
 |---|---|
@@ -16,8 +27,8 @@ Ngày: 23/09/2026. Môi trường: Node.js 26.3.0 trên Windows; PGlite 0.5.8 ch
 | SQLite local | Tạo schema thành công; cùng exercise nhưng khác account giữ nháp riêng; xóa account dọn đúng nháp; giữ receipt hủy thiết bị; từ chối FK account không tồn tại |
 | Từ điển dữ liệu | Sinh từ catalog database đã migrate, không viết tay kiểu/constraint |
 
-Giới hạn: PGlite chỉ có một kết nối; chưa kiểm thử race hai session PostgreSQL thật, cấu hình Supabase, RLS direct-client, tải đồng thời, worker/provider, upload/retention thực tế, hay Room Entity/DAO. Các API nghiệp vụ vẫn là scaffold. Đây là kiểm chứng schema, không phải nghiệm thu toàn bộ chức năng trong báo cáo.
+Giới hạn: PGlite chỉ có một kết nối; chưa kiểm thử race hai session PostgreSQL thật, tải đồng thời trên Supabase, RLS direct-client, worker/provider, upload/retention thực tế, hay Room Entity/DAO. Các API nghiệp vụ vẫn là scaffold. Đây là kiểm chứng schema và kết nối cơ bản, không phải nghiệm thu toàn bộ chức năng trong báo cáo.
 
-`npm run db:check` với `.env` hiện có không kết nối được database đích, nên chưa áp dụng 006 lên Supabase. Không in giá trị kết nối hoặc mật khẩu khi kiểm tra.
+Sau khi cấu hình CA và session pooler 5432, `npm run db:check` kết nối Supabase thành công. Đã chạy `npm run db:migrate -- --apply` (001–006) và `npm run db:seed -- --apply` trên schema `learning` đang trống. Truy vấn đọc lại xác nhận 51 bảng nghiệp vụ, 1 view, 6 lịch sử migration, ngôn ngữ en/zh và 0 khóa học. Không in giá trị kết nối hoặc mật khẩu khi kiểm tra.
 
 Đối chiếu [test database](../tests/database.test.js) và [thiết kế chi tiết](database-design.md).

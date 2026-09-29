@@ -16,7 +16,8 @@ test('006 converts a populated 65-table database to 51 tables without losing cor
     return rows[0];
   }
   try {
-    const migrations = await readMigrations();
+    // This regression specifically verifies the historical 001-006 upgrade.
+    const migrations = (await readMigrations()).slice(0, 6);
     await applyMigrations(db, migrations.slice(0, 5), (sql) => db.exec(sql));
     const author = await add('learning_users', { display_name: 'Author' });
     const reviewer = await add('learning_users', { display_name: 'Reviewer' });

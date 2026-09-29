@@ -30,11 +30,13 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 TLS được quản lý tập trung bởi DB_SSL/DB_SSL_CA_PATH; pool bỏ các tham số SSL trong URL để tránh ghi đè cấu hình xác minh. Để trống cả hai nhóm trường thì server có thể chạy liveness, nhưng readiness/migration báo chưa có database; điền thiếu một trong năm DB_* bị từ chối lúc khởi động.
 DB_SSL=false chỉ dành cho PostgreSQL local không có TLS. Dùng tài khoản DB với quyền tối thiểu khi triển khai.
 Supabase Data API/RLS cần cấu hình riêng nếu cho client truy cập trực tiếp; kết nối SQL không tự mang danh tính người dùng Android.
-Đã có thiết kế 51 bảng nghiệp vụ, 1 view tiến độ, 6 SQL migration và seed cấu hình; chưa áp dụng lên Supabase.
+Đã áp dụng 7 SQL migration lên Supabase, cập nhật ngày 29/09/2026; kết quả là 53 bảng nghiệp vụ, 1 view tiến độ và bảng lịch sử migration trong schema `learning`. Seed mới có ngôn ngữ zh/en và feature flags, chưa có khóa học hoặc tài khoản ứng dụng.
 Để dùng cấu hình DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, xem [hướng dẫn migrate lên Supabase](docs/supabase-migration.md).
 Xem [thiết kế database và ERD](docs/database-design.md), [từ điển dữ liệu](docs/database-dictionary.md)
 và [hướng dẫn migration](migrations/README.md). Schema riêng `learning` chỉ truy cập qua Express;
 repository dùng tên đầy đủ như `learning.learning_courses`. Auth provider/identity adapter vẫn cần triển khai.
+
+Migration 007 thêm phiên luyện/đáp án từng câu, chặn hoàn thành sớm và tắt cấu hình cộng đồng cho en/zh. Xem [thiết kế luyện tập mobile](docs/mobile-practice.md).
 
 ## Cấu trúc
 
@@ -52,7 +54,7 @@ src/
   jobs/                     # Worker nền (chưa triển khai)
   shared/                   # AppError, response và logger
 docs/                       # Phạm vi module và OpenAPI cho API đã có
-migrations/                 # 6 migration PostgreSQL, có checksum và transaction
+migrations/                 # 7 migration PostgreSQL, có checksum và transaction
 seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
 scripts/                    # Kiểm tra cú pháp và kết nối DB
 tests/                      # Kiểm tra nền tảng HTTP và transaction

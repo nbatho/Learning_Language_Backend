@@ -58,7 +58,7 @@ test('all migrations apply, seed is idempotent, applied migrations are unchanged
   assert.deepEqual(await applyMigrations(db, migrations, (sql) => db.exec(sql)), []);
   assert.equal((await db.query('SELECT count(*)::int AS count FROM learning.learning_languages')).rows[0].count, 2);
   await assert.rejects(applyMigrations(db, [{ ...migrations[0], checksum: 'changed' }, ...migrations.slice(1)], (sql) => db.exec(sql)), /changed/);
-  await assert.rejects(applyMigrations(db, [...migrations, { name: '007_broken.sql', checksum: hash,
+  await assert.rejects(applyMigrations(db, [...migrations, { name: '008_broken.sql', checksum: hash,
     sql: 'CREATE TABLE learning.should_rollback(id int); SELECT missing_column;' }], (sql) => db.exec(sql)));
   assert.equal((await db.query("SELECT to_regclass('learning.should_rollback') AS name")).rows[0].name, null);
   assert.equal((await db.query('SELECT count(*)::int AS count FROM learning.schema_migrations')).rows[0].count, migrations.length);
@@ -91,7 +91,8 @@ test('catalog rejects cross-language words, embedded stimuli from another lesson
 test('attempt enforces owner enrollment, exact revision and request uniqueness', () => isolated(async () => {
   const { author, other, zh } = fixture;
   const data = { user_id: author.id, course_id: zh.course.id, lesson_id: zh.lesson.id,
-    content_version: 1, client_request_id: randomUUID(), payload_hash: hash, answers: '[]', result: '{}', correct_items: 1, total_items: 1 };
+    content_version: 1, client_request_id: randomUUID(), payload_hash: hash,
+    answers: JSON.stringify([{ exerciseId: zh.exercise.id, value: 'a' }]), result: '{}', correct_items: 1, total_items: 1 };
   const attempt = await insert('learning_attempts', data);
   const progress = (await db.query('SELECT attempt_count,best_correct FROM learning.learning_lesson_progress WHERE user_id=$1 AND lesson_id=$2', [author.id, zh.lesson.id])).rows[0];
   assert.equal(progress.attempt_count, 1);

@@ -4,7 +4,7 @@ Sinh từ PostgreSQL catalog sau khi chạy toàn bộ migration trong PGlite; k
 
 Xem [thiết kế và quy tắc nghiệp vụ](database-design.md). `NO` ở cột NULL nghĩa là bắt buộc.
 
-Có **51 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
+Có **53 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
 
 ## learning_activities
 
@@ -1406,6 +1406,103 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_plan_tasks_pkey ON learning.learning_plan_tasks USING btree (id)`
 - `CREATE INDEX learning_task_calendar ON learning.learning_plan_tasks USING btree (user_id, status, scheduled_at)`
 - `CREATE INDEX learning_tasks_by_plan ON learning.learning_plan_tasks USING btree (plan_id, due_at)`
+
+## learning_practice_answers
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| id | uuid | NO | gen_random_uuid() |
+| session_id | uuid | NO | — |
+| lesson_id | uuid | NO | — |
+| exercise_id | uuid | NO | — |
+| retry_of_answer_id | uuid | YES | — |
+| client_request_id | uuid | NO | — |
+| payload_hash | text | NO | — |
+| answer | jsonb | NO | — |
+| is_correct | boolean | NO | — |
+| feedback | jsonb | NO | '{}'::jsonb |
+| answered_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_practice_answers_answer_check`: `CHECK ((jsonb_typeof(answer) = ANY (ARRAY['string'::text, 'array'::text, 'object'::text, 'number'::text, 'boolean'::text])))`
+- `learning_practice_answers_answer_not_null`: `NOT NULL answer`
+- `learning_practice_answers_answered_at_not_null`: `NOT NULL answered_at`
+- `learning_practice_answers_check`: `CHECK (((retry_of_answer_id IS NULL) OR (retry_of_answer_id <> id)))`
+- `learning_practice_answers_client_request_id_not_null`: `NOT NULL client_request_id`
+- `learning_practice_answers_exercise_id_lesson_id_fkey`: `FOREIGN KEY (exercise_id, lesson_id) REFERENCES learning.learning_exercises(id, lesson_id)`
+- `learning_practice_answers_exercise_id_not_null`: `NOT NULL exercise_id`
+- `learning_practice_answers_feedback_check`: `CHECK ((jsonb_typeof(feedback) = 'object'::text))`
+- `learning_practice_answers_feedback_not_null`: `NOT NULL feedback`
+- `learning_practice_answers_id_not_null`: `NOT NULL id`
+- `learning_practice_answers_id_session_id_exercise_id_key`: `UNIQUE (id, session_id, exercise_id)`
+- `learning_practice_answers_is_correct_not_null`: `NOT NULL is_correct`
+- `learning_practice_answers_lesson_id_not_null`: `NOT NULL lesson_id`
+- `learning_practice_answers_payload_hash_check`: `CHECK ((payload_hash ~ '^[a-f0-9]{64}$'::text))`
+- `learning_practice_answers_payload_hash_not_null`: `NOT NULL payload_hash`
+- `learning_practice_answers_pkey`: `PRIMARY KEY (id)`
+- `learning_practice_answers_retry_of_answer_id_key`: `UNIQUE (retry_of_answer_id)`
+- `learning_practice_answers_retry_of_answer_id_session_id_ex_fkey`: `FOREIGN KEY (retry_of_answer_id, session_id, exercise_id) REFERENCES learning.learning_practice_answers(id, session_id, exercise_id)`
+- `learning_practice_answers_session_id_client_request_id_key`: `UNIQUE (session_id, client_request_id)`
+- `learning_practice_answers_session_id_lesson_id_fkey`: `FOREIGN KEY (session_id, lesson_id) REFERENCES learning.learning_practice_sessions(id, lesson_id)`
+- `learning_practice_answers_session_id_not_null`: `NOT NULL session_id`
+
+Chỉ mục:
+
+- `CREATE INDEX learning_practice_answer_history ON learning.learning_practice_answers USING btree (session_id, exercise_id, answered_at)`
+- `CREATE UNIQUE INDEX learning_practice_answers_id_session_id_exercise_id_key ON learning.learning_practice_answers USING btree (id, session_id, exercise_id)`
+- `CREATE UNIQUE INDEX learning_practice_answers_pkey ON learning.learning_practice_answers USING btree (id)`
+- `CREATE UNIQUE INDEX learning_practice_answers_retry_of_answer_id_key ON learning.learning_practice_answers USING btree (retry_of_answer_id)`
+- `CREATE UNIQUE INDEX learning_practice_answers_session_id_client_request_id_key ON learning.learning_practice_answers USING btree (session_id, client_request_id)`
+- `CREATE UNIQUE INDEX learning_practice_first_answer ON learning.learning_practice_answers USING btree (session_id, exercise_id) WHERE (retry_of_answer_id IS NULL)`
+
+## learning_practice_sessions
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| id | uuid | NO | gen_random_uuid() |
+| user_id | uuid | NO | — |
+| course_id | uuid | NO | — |
+| lesson_id | uuid | NO | — |
+| content_version | integer | NO | — |
+| client_request_id | uuid | NO | — |
+| payload_hash | text | NO | — |
+| exercise_ids | ARRAY | NO | — |
+| status | text | NO | 'in_progress'::text |
+| started_at | timestamp with time zone | NO | now() |
+| completed_at | timestamp with time zone | YES | — |
+
+Ràng buộc:
+
+- `learning_practice_sessions_check`: `CHECK (((status = 'completed'::text) = (completed_at IS NOT NULL)))`
+- `learning_practice_sessions_check1`: `CHECK (((completed_at IS NULL) OR (completed_at >= started_at)))`
+- `learning_practice_sessions_client_request_id_not_null`: `NOT NULL client_request_id`
+- `learning_practice_sessions_content_version_not_null`: `NOT NULL content_version`
+- `learning_practice_sessions_course_id_not_null`: `NOT NULL course_id`
+- `learning_practice_sessions_exercise_ids_check`: `CHECK ((cardinality(exercise_ids) > 0))`
+- `learning_practice_sessions_exercise_ids_not_null`: `NOT NULL exercise_ids`
+- `learning_practice_sessions_id_lesson_id_key`: `UNIQUE (id, lesson_id)`
+- `learning_practice_sessions_id_not_null`: `NOT NULL id`
+- `learning_practice_sessions_lesson_id_content_version_fkey`: `FOREIGN KEY (lesson_id, content_version) REFERENCES learning.learning_lessons(id, revision)`
+- `learning_practice_sessions_lesson_id_course_id_fkey`: `FOREIGN KEY (lesson_id, course_id) REFERENCES learning.learning_lessons(id, course_id)`
+- `learning_practice_sessions_lesson_id_not_null`: `NOT NULL lesson_id`
+- `learning_practice_sessions_payload_hash_check`: `CHECK ((payload_hash ~ '^[a-f0-9]{64}$'::text))`
+- `learning_practice_sessions_payload_hash_not_null`: `NOT NULL payload_hash`
+- `learning_practice_sessions_pkey`: `PRIMARY KEY (id)`
+- `learning_practice_sessions_started_at_not_null`: `NOT NULL started_at`
+- `learning_practice_sessions_status_check`: `CHECK ((status = ANY (ARRAY['in_progress'::text, 'completed'::text, 'abandoned'::text])))`
+- `learning_practice_sessions_status_not_null`: `NOT NULL status`
+- `learning_practice_sessions_user_id_client_request_id_key`: `UNIQUE (user_id, client_request_id)`
+- `learning_practice_sessions_user_id_course_id_fkey`: `FOREIGN KEY (user_id, course_id) REFERENCES learning.learning_enrollments(user_id, course_id)`
+- `learning_practice_sessions_user_id_not_null`: `NOT NULL user_id`
+
+Chỉ mục:
+
+- `CREATE UNIQUE INDEX learning_practice_one_open_lesson ON learning.learning_practice_sessions USING btree (user_id, lesson_id) WHERE (status = 'in_progress'::text)`
+- `CREATE INDEX learning_practice_session_history ON learning.learning_practice_sessions USING btree (user_id, course_id, lesson_id, started_at DESC)`
+- `CREATE UNIQUE INDEX learning_practice_sessions_id_lesson_id_key ON learning.learning_practice_sessions USING btree (id, lesson_id)`
+- `CREATE UNIQUE INDEX learning_practice_sessions_pkey ON learning.learning_practice_sessions USING btree (id)`
+- `CREATE UNIQUE INDEX learning_practice_sessions_user_id_client_request_id_key ON learning.learning_practice_sessions USING btree (user_id, client_request_id)`
 
 ## learning_pronunciation_attempts
 

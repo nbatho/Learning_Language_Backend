@@ -1,6 +1,6 @@
 # Đưa schema `learning` lên Supabase
 
-Hướng dẫn này áp dụng cho [6 migration](../migrations/README.md) và cấu hình backend hiện tại. Năm file đầu tạo schema cũ; file 006 chuyển dữ liệu về **51 bảng nghiệp vụ, 1 view tiến độ**, thêm một bảng `schema_migrations`. Seed riêng thêm ngôn ngữ zh/en và 13 tính năng trong JSON, chưa thêm khóa học, học liệu hoặc tài khoản.
+Hướng dẫn này áp dụng cho [7 migration](../migrations/README.md) và cấu hình backend hiện tại. Năm file đầu tạo schema cũ; file 006 chuyển dữ liệu về **51 bảng nghiệp vụ, 1 view tiến độ**, thêm một bảng `schema_migrations`. Seed riêng thêm ngôn ngữ zh/en và 13 tính năng trong JSON, chưa thêm khóa học, học liệu hoặc tài khoản. Project Supabase hiện kết nối đã áp dụng đủ sáu migration và seed ngày 23/09/2026; ngày 29/09/2026 đã bổ sung 007, đạt 53 bảng và 7 migration, tắt community cho en/zh. Xem [luyện tập mobile](mobile-practice.md). Các bước dưới đây dùng để tái lập trên database mới hoặc vận hành về sau.
 
 ## 1. Lấy thông số kết nối
 
@@ -67,7 +67,7 @@ npm run db:migrate -- --apply
 npm run db:seed -- --apply
 ```
 
-Runner chạy sáu migration theo thứ tự trong một transaction, giữ advisory lock và lưu SHA-256 vào `learning.schema_migrations`. Nếu 001–005 đã áp dụng, runner chỉ chạy 006. Lỗi sẽ rollback cả nhóm chưa commit; nếu chạy lại mà không có file mới sẽ báo database đã cập nhật. Không sửa một migration đã áp dụng; tạo file migration số tiếp theo cho thay đổi mới. Seed có thể chạy lại và không ghi đè cấu hình đã tồn tại. Migration 006 dừng an toàn nếu gặp dữ liệu luyện chữ hoặc quan hệ grammar/progress không thể chuyển tự động; xem [quy tắc chuyển đổi](database-design.md#21-rút-từ-65-còn-51-bảng).
+Runner chạy bảy migration theo thứ tự trong một transaction, giữ advisory lock và lưu SHA-256 vào `learning.schema_migrations`. Runner chỉ chạy file chưa áp dụng: nếu đã có 001–006, chỉ chạy 007. Lỗi sẽ rollback cả nhóm chưa commit; nếu chạy lại mà không có file mới sẽ báo database đã cập nhật. Không sửa một migration đã áp dụng; tạo file migration số tiếp theo cho thay đổi mới. Seed có thể chạy lại và không ghi đè cấu hình đã tồn tại. Migration 006 dừng an toàn nếu gặp dữ liệu luyện chữ hoặc quan hệ grammar/progress không thể chuyển tự động; xem [quy tắc chuyển đổi](database-design.md#21-rút-từ-65-còn-51-bảng).
 
 Migration không tự chạy khi khởi động API. Đừng paste từng file SQL rời vào SQL Editor vì mỗi file dùng `SET LOCAL`, cần transaction, và cách đó không ghi lịch sử/checksum của runner.
 
@@ -90,7 +90,7 @@ SELECT count(*) AS courses
 FROM learning.learning_courses;
 ```
 
-Sau cả hai lệnh apply, kỳ vọng: **51** bảng nghiệp vụ, **6** migration, ngôn ngữ `en`/`zh`, và **0** khóa học nếu DB mới. Nếu đã có khóa/học liệu, dữ liệu tương thích sẽ được chuyển và số course giữ nguyên. View `learning.learning_lesson_progress` không được tính vào 51 bảng. Schema `learning` được giữ ngoài Supabase Exposed schemas; Android dùng API Express. Database migration không tự tạo đăng nhập, OTP, API nghiệp vụ hoặc Room DAO.
+Sau cả hai lệnh apply, kỳ vọng: **53** bảng nghiệp vụ, **7** migration, ngôn ngữ `en`/`zh`, và **0** khóa học nếu DB mới. Nếu đã có khóa/học liệu, dữ liệu tương thích sẽ được chuyển và số course giữ nguyên. View `learning.learning_lesson_progress` không được tính vào 53 bảng. Schema `learning` được giữ ngoài Supabase Exposed schemas; Android dùng API Express. Database migration không tự tạo đăng nhập, OTP, API nghiệp vụ hoặc Room DAO.
 
 ## 6. Lỗi thường gặp
 
