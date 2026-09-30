@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './notifications.controller.js';
+import { requestSchemas } from './notifications.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const notificationsRouter = Router();
+export function createNotificationsRouter(verifyAccessToken) {
+  return buildModuleRouter('notifications', controller, requestSchemas, verifyAccessToken);
+}
 
 // Tùy chọn, token thiết bị, outbox nhắc học, quiet hours, chống trùng và hủy nhắc.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.

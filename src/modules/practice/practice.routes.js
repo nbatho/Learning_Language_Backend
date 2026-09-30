@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './practice.controller.js';
+import { requestSchemas } from './practice.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const practiceRouter = Router();
+export function createPracticeRouter(verifyAccessToken) {
+  return buildModuleRouter('practice', controller, requestSchemas, verifyAccessToken);
+}
 
 // Đề và hướng dẫn tự luyện Writing/Speaking; ghi nhận đã luyện, không tự tạo điểm.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.

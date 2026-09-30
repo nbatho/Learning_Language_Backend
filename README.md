@@ -9,16 +9,17 @@ Backend dùng chung cho tiếng Trung/HSK và tiếng Anh/IELTS, chia theo modul
 cd D:\Project\Learning_Language_Backend
 npm install
 Copy-Item .env.example .env
-npm run dev
+npm start
 ```
 
 Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:3000.
 
 - GET /health: 200 khi process đang chạy; không cần database.
 - GET /health/ready: kiểm tra SELECT 1; trả 503 nếu chưa cấu hình/kết nối được DB.
-- /api/v2: nơi mount các module. Chưa có endpoint nghiệp vụ được triển khai; URL này và các router rỗng trả 404.
+- GET /api-docs/: giao diện Swagger UI cho FE; GET /openapi.yaml: hợp đồng OpenAPI gốc.
+- /api/v2: đã mount 100 route nghiệp vụ với validation và phân quyền bước đầu. Service chưa triển khai nên request hợp lệ trả 501; route không tồn tại trả 404.
 - Đã có middleware bảo mật, CORS allowlist, rate limit, request ID, validation, xử lý lỗi và shutdown.
-- Auth mới có hợp đồng adapter xác minh token và middleware phân quyền. Chưa có đăng ký/đăng nhập, cấp token hay kết nối Supabase Auth.
+- Auth mới có hợp đồng adapter xác minh token và middleware phân quyền. Chưa có đăng ký/đăng nhập, cấp token hay kết nối Supabase Auth. Route riêng tư không có token trả 401; có token nhưng chưa cấu hình adapter trả 503.
 
 ## Kết nối Supabase PostgreSQL
 
@@ -53,7 +54,7 @@ src/
   integrations/             # Adapter dịch vụ ngoài (chưa triển khai)
   jobs/                     # Worker nền (chưa triển khai)
   shared/                   # AppError, response và logger
-docs/                       # Phạm vi module và OpenAPI cho API đã có
+docs/                       # Phạm vi module, hướng dẫn FE và OpenAPI hợp đồng dự kiến
 migrations/                 # 7 migration PostgreSQL, có checksum và transaction
 seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
 scripts/                    # Kiểm tra cú pháp và kết nối DB
@@ -63,16 +64,16 @@ tests/                      # Kiểm tra nền tảng HTTP và transaction
 Các module: auth, users, courses, features, lessons, exercises, vocabulary, reviews, grammar,
 handwriting (scaffold, chưa có bảng trong bản 51), practice, pronunciation, assessments, games,
 planner, notifications, progress, community.
-Xem docs/modules.md để biết phạm vi và quy ước.
+Xem [Swagger UI](http://127.0.0.1:3000/api-docs/), [phạm vi module](docs/modules.md), [hướng dẫn tích hợp FE](docs/api-guide.md) và [OpenAPI](docs/openapi.yaml). Chạy `npm start` trước khi mở Swagger UI.
 
 ## Thêm một endpoint
 
-1. Định nghĩa schema đầu vào tại <module>.validation.js.
+1. Cập nhật hợp đồng request/response tại `src/routes/contracts.js`, rồi chạy `npm run api:docs`.
 2. Viết SQL có tham số tại repository. Dùng createRepository(client) khi service mở transaction.
-3. Viết service kiểm tra quyền và nghiệp vụ; thay hàm execute mẫu.
-4. Controller nhận req.validated/req.user, gọi service và sendData.
-5. Đăng ký route kèm authenticate(adapter), authorize(...) và validate(schema) khi phù hợp.
-6. Thêm OpenAPI và kiểm thử hành vi thực tế.
+3. Chọn hàm service theo tên nghiệp vụ đã có khung, kiểm tra quyền và gọi repository/transaction cần thiết.
+4. Controller cùng tên nhận req.validated/req.user, gọi service và sendData; chọn mã HTTP phù hợp khi hoàn thiện.
+5. Route được tạo từ hợp đồng, gắn authenticate(adapter), authorize(...) và validate(schema) theo khai báo.
+6. Thêm kiểm thử hành vi thực tế. Các khung service/repository hiện ném lỗi 501.
 
 Adapter auth phải xác minh token thực sự (chữ ký, hạn, issuer, audience), trả { id, roles } từ nguồn tin cậy;
 token không hợp lệ trả null hoặc ném AppError(401, ...). Lỗi nhà cung cấp cần ánh xạ thành AppError(503, ...).

@@ -8,9 +8,10 @@ import { requestContext } from './middlewares/request-context.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFound } from './middlewares/not-found.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
-import { apiRouter } from './routes/index.js';
+import { createApiRouter } from './routes/index.js';
+import { mountSwagger } from './routes/swagger.js';
 
-export function createApp({ config = env, healthRepository } = {}) {
+export function createApp({ config = env, healthRepository, verifyAccessToken } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Set trust proxy only after confirming the deployment proxy topology.
@@ -34,7 +35,8 @@ export function createApp({ config = env, healthRepository } = {}) {
   }));
   app.use(express.json({ limit: '1mb' }));
   app.use('/health', createHealthRouter(healthRepository));
-  app.use('/api/v2', apiRouter);
+  mountSwagger(app);
+  app.use('/api/v2', createApiRouter(verifyAccessToken));
   app.use(notFound);
   app.use(errorHandler);
   return app;

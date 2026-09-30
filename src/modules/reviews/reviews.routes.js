@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './reviews.controller.js';
+import { requestSchemas } from './reviews.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const reviewsRouter = Router();
+export function createReviewsRouter(verifyAccessToken) {
+  return buildModuleRouter('reviews', controller, requestSchemas, verifyAccessToken);
+}
 
 // Flashcard và SRS: thẻ đến hạn, mức nhớ, lịch ôn, chống ghi trùng.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.

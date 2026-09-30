@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './vocabulary.controller.js';
+import { requestSchemas } from './vocabulary.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const vocabularyRouter = Router();
+export function createVocabularyRouter(verifyAccessToken) {
+  return buildModuleRouter('vocabulary', controller, requestSchemas, verifyAccessToken);
+}
 
 // Tra từ Trung/Anh/nghĩa Việt, phiên âm, ví dụ, audio, chủ đề và từ theo chủ đề.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.

@@ -30,14 +30,14 @@ Luồng batch `learning_attempts.kind='lesson'` vẫn dùng được, nhưng tri
 
 ## Hợp đồng API cần triển khai
 
-Schema đã triển khai; các API sau vẫn là thiết kế:
+Schema đã triển khai; route và validation đã nối, service vẫn là khung 501:
 
-1. `POST /practice-sessions`: lessonId, contentVersion, clientRequestId; server xác thực enrollment, feature, quyền học và tạo/khôi phục phiên đang mở. Trả sessionId, exercise IDs, trạng thái và kết quả đã nộp; không lộ đáp án câu chưa làm.
-2. `POST /exercises/:id/attempts`: sessionId, contentVersion, value, clientRequestId và retryOfAnswerId nếu luyện lại. Lấy user từ token; tìm session theo id và user. Validate option/token IDs, chấm bằng khóa đáp án riêng, rồi ghi `learning_practice_answers`; client không gửi `is_correct` hoặc điểm.
+1. `POST /api/v2/practice/sessions`: lessonId, contentVersion, clientRequestId; service cần xác thực enrollment, feature, quyền học và tạo/khôi phục phiên đang mở. Trả session ID, exercise IDs, trạng thái và kết quả đã nộp; không lộ đáp án câu chưa làm.
+2. `POST /api/v2/exercises/:exerciseId/attempts`: sessionId, contentVersion, value, clientRequestId và retryOfAnswerId nếu luyện lại. Lấy user từ token; service cần tìm session theo id và user, validate option/token IDs, chấm bằng khóa đáp án riêng, rồi ghi `learning_practice_answers`; client không gửi `is_correct` hoặc điểm.
 3. Dùng `learning_requests` để replay response với cùng hash; payload khác cùng request trả 409. Bắt xung đột UNIQUE cho câu đã trả lời và phiên đang mở. Kiểm tra quyền trước khi replay.
 4. Trả answerId, correct, câu hoàn chỉnh, giải thích và tiến độ. Analytics dùng đáp án đầu; tách độ chính xác cấu trúc câu khỏi điểm bài viết rubric và band/cấp HSK.
 
-Auth, tiên quyết/feature, validator học liệu, chấm đáp án, thống kê theo kỹ năng và HTTP handlers còn phải nối trong backend. PostgreSQL qua `pg` không biết danh tính HTTP; FK không thay thế kiểm tra chủ sở hữu. Không mở schema cho Supabase client roles.
+Auth adapter, tiên quyết/feature, validator học liệu, chấm đáp án và thống kê theo kỹ năng còn phải nối trong backend. PostgreSQL qua `pg` không biết danh tính HTTP; FK không thay thế kiểm tra chủ sở hữu. Không mở schema cho Supabase client roles.
 
 Room vẫn là thiết kế chưa triển khai: `LessonDraft` giữ câu hiện tại/lựa chọn/thứ tự token. Khi nối API, cần lưu sessionId, answerId và clientRequestId/payload riêng từng thao tác, tách retry mạng khỏi luyện lại. SQL local chưa được thay đổi trong lần cập nhật Supabase này.
 

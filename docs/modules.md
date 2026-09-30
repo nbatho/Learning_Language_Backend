@@ -36,5 +36,6 @@
 - Game answers nằm trong `game_sessions.answers`; khóa hàng session để nhận đáp án đầu và không trả key/snapshot nội bộ trước khi kết thúc.
 - Availability và notification preferences là JSON của plan/user; validation các khung giờ, version và trạng thái ở service.
 - API quản trị/người chấm đặt trong module liên quan và phải gắn authorize cùng kiểm tra phạm vi dữ liệu.
-- Service/repository hiện là mẫu có lỗi 501. Router nghiệp vụ rỗng nên URL chưa triển khai trả 404.
+- Controller, service và repository đã có hàm đặt tên theo nghiệp vụ để điền dần. Service/repository hiện ném lỗi 501. Đã mount 100 route nghiệp vụ; contract request/response và quyền được khai báo tại `src/routes/contracts.js`, xuất ra `docs/openapi.yaml`.
+- Các hàm `checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries` và `recordDeliveryResult` là luồng nội bộ/worker, không đăng ký thành endpoint HTTP công khai.
 - Auth middleware hiện yêu cầu adapter verifyAccessToken. Chưa chọn Supabase Auth hay auth cũ; không có chế độ giả đăng nhập.

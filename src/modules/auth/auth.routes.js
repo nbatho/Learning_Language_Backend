@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './auth.controller.js';
+import { requestSchemas } from './auth.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const authRouter = Router();
+export function createAuthRouter(verifyAccessToken) {
+  return buildModuleRouter('auth', controller, requestSchemas, verifyAccessToken);
+}
 
 // Đăng ký, OTP, đăng nhập, refresh token, đăng xuất, khôi phục mật khẩu.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.

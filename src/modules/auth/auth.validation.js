@@ -1,6 +1,7 @@
-import { z } from 'zod';
+import { contracts } from '../../routes/contracts.js';
+import { compileValidation } from '../../routes/compile-validation.js';
 
-// Example schema for an ID-based endpoint; add operation-specific body/query schemas.
-export const detailSchema = z.object({
-  params: z.object({ id: z.uuid() }),
-});
+// Cùng định nghĩa request được dùng để xuất OpenAPI.
+export const requestSchemas = Object.fromEntries(contracts.auth.map((operation) => [
+  operation.handler, compileValidation(operation),
+]));

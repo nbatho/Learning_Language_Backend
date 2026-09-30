@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './grammar.controller.js';
+import { requestSchemas } from './grammar.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const grammarRouter = Router();
+export function createGrammarRouter(verifyAccessToken) {
+  return buildModuleRouter('grammar', controller, requestSchemas, verifyAccessToken);
+}
 
 // Điểm ngữ pháp theo ngôn ngữ/độ khó, ví dụ, bài tập và luyện lại câu sai.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.

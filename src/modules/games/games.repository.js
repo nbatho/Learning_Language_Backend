@@ -5,8 +5,24 @@ import { notImplemented } from '../../shared/errors/app-error.js';
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
 export function createRepository(db = getPool()) {
   return {
-    async execute() {
-      notImplemented('games repository');
+    async startSession(params = {}) {
+      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
+      notImplemented('games repository.startSession');
+    },
+
+    async getSession(params = {}) {
+      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
+      notImplemented('games repository.getSession');
+    },
+
+    async submitAnswer(params = {}) {
+      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
+      notImplemented('games repository.submitAnswer');
+    },
+
+    async finishSession(params = {}) {
+      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
+      notImplemented('games repository.finishSession');
     },
   };
 }

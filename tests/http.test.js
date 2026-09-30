@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import express from 'express';
 import { z } from 'zod';
+import YAML from 'yaml';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import { buildPoolOptions } from '../src/database/pool.js';
@@ -33,9 +34,44 @@ test('readiness fails without leaking database errors', async () => {
   assert.ok(!JSON.stringify(res.body).includes('secret'));
 });
 
-test('business scaffolds return 404 rather than fake success', async () => {
-  const res = await request(makeApp()).get('/api/v2/courses').expect(404);
-  assert.equal(res.body.error.code, 'ROUTE_NOT_FOUND');
+test('Swagger UI and OpenAPI specification are served by the backend', async () => {
+  const app = makeApp();
+  const page = await request(app).get('/api-docs/').expect(200);
+  assert.match(page.headers['content-type'], /text\/html/);
+  assert.match(page.text, /swagger-ui-init\.js/);
+  const initializer = await request(app).get('/api-docs/swagger-ui-init.js').expect(200);
+  assert.match(initializer.text, /\/openapi\.yaml/);
+  await request(app).get('/api-docs/swagger-ui-bundle.js').expect(200);
+  await request(app).get('/api-docs/swagger-ui.css').expect(200);
+  const specification = await request(app).get('/openapi.yaml').expect(200);
+  assert.match(specification.headers['content-type'], /yaml/);
+  const document = YAML.parse(specification.text);
+  assert.equal(document.openapi, '3.1.0');
+  assert.equal(document.paths['/api/v2/auth/login'].post.operationId, 'auth_login');
+});
+
+test('business routes validate input and fail closed until services and auth are configured', async () => {
+  const app = makeApp();
+  const missingToken = await request(app).get('/api/v2/courses').expect(401);
+  assert.equal(missingToken.body.error.code, 'UNAUTHENTICATED');
+  const unconfigured = await request(app).get('/api/v2/courses').set('Authorization', 'Bearer token').expect(503);
+  assert.equal(unconfigured.body.error.code, 'AUTH_NOT_CONFIGURED');
+  const badPublicInput = await request(app).post('/api/v2/auth/login').send({ email: 'invalid', password: '' }).expect(422);
+  assert.equal(badPublicInput.body.error.code, 'VALIDATION_ERROR');
+  const scaffold = await request(app).post('/api/v2/auth/login').send({ email: 'learner@example.com', password: 'password123' }).expect(501);
+  assert.equal(scaffold.body.error.code, 'NOT_IMPLEMENTED');
+  await request(app).get('/api/v2/unknown-route').expect(404);
+});
+
+test('verified routes enforce roles before reaching unfinished services', async () => {
+  const app = createApp({ config, verifyAccessToken: async () => ({ id: 'learner-id', roles: ['learner'] }) });
+  const learner = await request(app).get('/api/v2/courses').set('Authorization', 'Bearer valid').expect(501);
+  assert.equal(learner.body.error.code, 'NOT_IMPLEMENTED');
+  await request(app).get('/api/v2/courses?limit=10&languageCode=zh').set('Authorization', 'Bearer valid').expect(501);
+  await request(app).get('/api/v2/courses?limit=invalid').set('Authorization', 'Bearer valid').expect(422);
+  const forbidden = await request(app).post('/api/v2/lessons/550e8400-e29b-41d4-a716-446655440000/publish')
+    .set('Authorization', 'Bearer valid').send({ expectedVersion: 1 }).expect(403);
+  assert.equal(forbidden.body.error.code, 'FORBIDDEN');
 });
 
 test('malformed JSON and large payloads produce safe errors', async () => {
@@ -56,7 +92,7 @@ test('CORS permits configured browser origins and native clients', async () => {
 
 test('API rate limiting leaves liveness available', async () => {
   const app = createApp({ config: { ...config, RATE_LIMIT_MAX: 1 }, healthRepository: { checkDatabase: async () => {} } });
-  await request(app).get('/api/v2/courses').expect(404);
+  await request(app).get('/api/v2/courses').expect(401);
   const res = await request(app).get('/api/v2/courses').expect(429);
   assert.equal(res.body.error.code, 'RATE_LIMITED');
   await request(app).get('/health').expect(200);

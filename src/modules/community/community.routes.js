@@ -1,8 +1,10 @@
-import { Router } from 'express';
+import * as controller from './community.controller.js';
+import { requestSchemas } from './community.validation.js';
+import { buildModuleRouter } from '../../routes/build-module-router.js';
 
-export const communityRouter = Router();
+export function createCommunityRouter(verifyAccessToken) {
+  return buildModuleRouter('community', controller, requestSchemas, verifyAccessToken);
+}
 
 // Nhóm, thành viên, bài đăng, bình luận, báo cáo và nhật ký kiểm duyệt.
-// Add real endpoints with authenticate/authorize/validate as appropriate.
-// Router is intentionally empty: unfinished business operations must not return fake success.
-// Example: router.get('/:id', authenticate(verifyAccessToken), validate(detailSchema), controller.detail);
+// Route, validation và quyền được khai báo tại src/routes/contracts.js.
