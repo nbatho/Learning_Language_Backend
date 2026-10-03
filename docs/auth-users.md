@@ -30,6 +30,8 @@ Migration `008_auth_users.sql` bổ sung email/ngôn ngữ/múi giờ và 5 bả
 
 Mở Swagger tại `http://127.0.0.1:3000/api-docs/`. Auth/user có `x-implementation-status: implemented` trong OpenAPI. Thiếu JWT, Google hoặc Resend trả 503 với mã lỗi tương ứng.
 
+Android có thể cấu hình `PASSWORD_RESET_URL=learninglanguage://auth/reset-password`. Chỉ đúng scheme/host/path này, không query hoặc fragment, được cho phép ngoài quy tắc HTTPS hiện có; mailer thêm token vào query khi gửi. `GOOGLE_REDIRECT_URI` vẫn yêu cầu HTTPS (hoặc HTTP localhost ở development). Không cần thay API hay database cho tích hợp Android.
+
 ## Endpoint auth
 
 | Method | Path | Input / hành vi |

@@ -51,8 +51,9 @@ export function parseEnv(input) {
   for (const key of ['GOOGLE_REDIRECT_URI', 'PASSWORD_RESET_URL']) {
     if (!result.data[key]) continue;
     const url = new URL(result.data[key]);
+    const androidReset = key === 'PASSWORD_RESET_URL' && result.data[key] === 'learninglanguage://auth/reset-password';
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local && result.data.NODE_ENV !== 'production')) {
+    if (!androidReset && url.protocol !== 'https:' && !(url.protocol === 'http:' && local && result.data.NODE_ENV !== 'production')) {
       throw new Error(`Invalid environment variables: ${key} must use HTTPS, or HTTP localhost in development.`);
     }
   }
