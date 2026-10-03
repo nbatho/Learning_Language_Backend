@@ -1,6 +1,6 @@
 # Phiên luyện tập trên mobile — migration 007
 
-Cập nhật 29/09/2026. Đã áp dụng `007_mobile_practice.sql` lên Supabase của backend đang cấu hình. Schema `learning` có **53 bảng nghiệp vụ**, một view tiến độ và bảy migration. Không xóa bảng hoặc dữ liệu cộng đồng.
+Cập nhật 29/09/2026. Đã áp dụng `007_mobile_practice.sql` lên Supabase của backend đang cấu hình. Schema `learning` khi đó có **53 bảng nghiệp vụ**, một view tiến độ và bảy migration. Migration 007 không xóa bảng hoặc dữ liệu cộng đồng. Cập nhật 03/10/2026: community đã loại khỏi sản phẩm; migration 009 gỡ bảng và feature flags, chưa áp dụng lên Supabase trong lần cập nhật này.
 
 ## Nội dung bài
 
@@ -41,9 +41,9 @@ Auth adapter, tiên quyết/feature, validator học liệu, chấm đáp án v�
 
 Room vẫn là thiết kế chưa triển khai: `LessonDraft` giữ câu hiện tại/lựa chọn/thứ tự token. Khi nối API, cần lưu sessionId, answerId và clientRequestId/payload riêng từng thao tác, tách retry mạng khỏi luyện lại. SQL local chưa được thay đổi trong lần cập nhật Supabase này.
 
-## Cộng đồng
+## Lịch sử tắt cộng đồng ở migration 007
 
-007 đặt `languages.capabilities.features.community=false` cho en/zh và `courses.feature_flags.community=false` ở các khóa tương ứng. Seed mới cũng dùng false. Feature yêu cầu cả language và course cho phép nên khóa mới với flags rỗng vẫn kế thừa trạng thái tắt. Các bảng cộng đồng giữ nguyên.
+007 đặt `languages.capabilities.features.community=false` cho en/zh và `courses.feature_flags.community=false` ở các khóa tương ứng, giữ các bảng cộng đồng tại thời điểm đó. Sau cập nhật 03/10/2026, seed chỉ chứa 12 tính năng còn lại, backend không hỗ trợ community và migration 009 xóa các bảng cùng flag cũ.
 
 ## Kiểm chứng
 

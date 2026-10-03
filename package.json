@@ -17,18 +17,22 @@
     "db:migrations": "node scripts/migrate-db.js --list",
     "db:migrate": "node scripts/migrate-db.js",
     "db:seed": "node scripts/seed-db.js",
-    "test:db": "node --test tests/database.test.js tests/database-simplification.test.js tests/database-mobile-practice.test.js",
+    "test:db": "node --test tests/database.test.js tests/database-simplification.test.js tests/database-mobile-practice.test.js tests/database-remove-community.test.js",
     "db:docs": "node scripts/build-database-reference.js",
     "api:docs": "node scripts/build-openapi.js"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
+    "google-auth-library": "^11.1.0",
     "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
     "nodemon": "^3.1.14",
     "pg": "^8.16.3",
+    "resend": "^6.32.0",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.1.12"
   },

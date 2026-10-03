@@ -67,10 +67,18 @@ function buildDocument() {
       const path = `/api/v2/${moduleName}${endpoint.path === '/' ? '' : endpoint.path}`
         .replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}');
       const input = requestSchema(endpoint);
+      const implemented = ['auth', 'users'].includes(moduleName);
       const errors = {
         422: response('Dữ liệu đầu vào không hợp lệ', { $ref: '#/components/schemas/ErrorResponse' }),
-        501: response('Service chưa triển khai', { $ref: '#/components/schemas/ErrorResponse' }),
       };
+      if (!implemented) errors[501] = response('Service chưa triển khai', { $ref: '#/components/schemas/ErrorResponse' });
+      if (implemented) {
+        errors[401] = response('Sai thông tin xác thực hoặc token hết hạn', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[403] = response('Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[404] = response('Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[429] = response('Vượt giới hạn request', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[503] = response('JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng', { $ref: '#/components/schemas/ErrorResponse' });
+      }
       if (!endpoint.public) {
         errors[401] = response('Thiếu hoặc sai Bearer token', { $ref: '#/components/schemas/ErrorResponse' });
         errors[503] = response('Auth adapter chưa được cấu hình', { $ref: '#/components/schemas/ErrorResponse' });
@@ -81,12 +89,14 @@ function buildDocument() {
         tags: [moduleName],
         operationId: `${moduleName}_${endpoint.handler}`,
         summary: endpoint.summary,
-        description: 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.',
-        'x-implementation-status': 'scaffold',
+        description: implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.',
+        'x-implementation-status': implemented ? 'implemented' : 'scaffold',
         security: endpoint.public ? [] : [{ bearerAuth: [] }],
         parameters: [...parameters(input.params, 'path'), ...parameters(input.query, 'query')],
         responses: {
-          200: response('Kết quả khi nghiệp vụ được triển khai', success(endpoint.data)),
+          [endpoint.redirect ? 302 : endpoint.status ?? 200]: endpoint.redirect
+            ? { description: 'Chuyển hướng tới Google; lưu cookie HttpOnly để xác minh callback.', headers: { Location: { schema: { type: 'string', format: 'uri' } } } }
+            : response(implemented ? 'Thành công' : 'Kết quả khi nghiệp vụ được triển khai', success(endpoint.data)),
           ...errors,
         },
       };
@@ -106,10 +116,10 @@ function buildDocument() {
     openapi: '3.1.0',
     info: {
       title: 'Learning Language API',
-      version: '0.2.0',
-      description: 'Hợp đồng FE/backend cho 100 endpoint nghiệp vụ. Routes và validation đã nối; business services còn là scaffold 501. Không dùng response 200 trong tài liệu để giả định API đang hoạt động.',
+      version: '0.3.0',
+      description: 'Auth JWT/Google OAuth 2.0 và user APIs đã triển khai. Các module học tập còn scaffold; kiểm tra x-implementation-status của từng operation.',
     },
-    servers: [{ url: 'http://127.0.0.1:3000' }],
+    servers: [{ url: '/' }],
     paths,
     components: {
       securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },

@@ -21,6 +21,17 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('').transform((value) => value.split(',').map((x) => x.trim()).filter(Boolean)),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+  JWT_SECRET: z.string().default('').refine((value) => !value || Buffer.byteLength(value, 'utf8') >= 32, 'At least 32 bytes'),
+  JWT_ISSUER: z.string().min(1).default('learning-language-api'),
+  JWT_AUDIENCE: z.string().min(1).default('learning-language-app'),
+  GOOGLE_CLIENT_IDS: z.string().default('').transform((value) => value.split(',').map((x) => x.trim()).filter(Boolean)),
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
+  GOOGLE_REDIRECT_URI: z.union([z.literal(''), z.url()]).default(''),
+  RESEND_API_KEY: z.string().trim().default(''),
+  RESEND_FROM: z.string().trim().default(''),
+  PASSWORD_RESET_URL: z.union([z.literal(''), z.url()]).default(''),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
 });
 
 export function parseEnv(input) {
@@ -36,6 +47,14 @@ export function parseEnv(input) {
   }
   if (result.data.DATABASE_URL && setParts.length) {
     throw new Error('Invalid environment variables: use DATABASE_URL or DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, not both.');
+  }
+  for (const key of ['GOOGLE_REDIRECT_URI', 'PASSWORD_RESET_URL']) {
+    if (!result.data[key]) continue;
+    const url = new URL(result.data[key]);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local && result.data.NODE_ENV !== 'production')) {
+      throw new Error(`Invalid environment variables: ${key} must use HTTPS, or HTTP localhost in development.`);
+    }
   }
   return result.data;
 }

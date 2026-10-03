@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contracts, dataSchemas, requestSchema } from '../src/routes/contracts.js';
 
+test('auth service preserves the seven original function exports', async () => {
+  const service = await import('../src/modules/auth/auth.service.js');
+  assert.deepEqual(Object.keys(service).sort(), [
+    'login', 'logout', 'refreshToken', 'register', 'requestPasswordReset', 'resetPassword', 'verifyOtp',
+  ].sort());
+});
+
 test('every documented route has a controller, validation schema and defined response refs', async () => {
   const methods = new Set();
   let operationCount = 0;
@@ -29,5 +36,5 @@ test('every documented route has a controller, validation schema and defined res
       operationCount++;
     }
   }
-  assert.equal(operationCount, 100);
+  assert.equal(operationCount, 97);
 });

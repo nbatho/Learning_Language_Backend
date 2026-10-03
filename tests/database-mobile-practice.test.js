@@ -39,7 +39,8 @@ async function progress(f) {
 
 before(async () => {
   db = new PGlite();
-  migrations = await readMigrations();
+  // This regression verifies the historical upgrade through migration 007.
+  migrations = (await readMigrations()).slice(0, 7);
   await applyMigrations(db, migrations.slice(0, 6), sql => db.exec(sql));
   seed = await readFile(new URL('../seeds/001_reference_data.sql', import.meta.url), 'utf8');
   await db.exec(`BEGIN; ${seed} COMMIT;`);
@@ -101,7 +102,7 @@ test('007 preserves existing attempts/progress/community and disables community 
   try {
     await applyMigrations(fresh, migrations, sql => fresh.exec(sql));
     await fresh.exec(`BEGIN; ${seed} COMMIT;`);
-    assert.ok((await fresh.query("SELECT capabilities->'features'->>'community' AS flag FROM learning.learning_languages")).rows.every(r => r.flag === 'false'));
+    assert.ok((await fresh.query("SELECT capabilities->'features'->>'community' AS flag FROM learning.learning_languages")).rows.every(r => r.flag === null || r.flag === 'false'));
   } finally { await fresh.close(); }
   assert.deepEqual(await applyMigrations(db, migrations, sql => db.exec(sql)), []);
 });

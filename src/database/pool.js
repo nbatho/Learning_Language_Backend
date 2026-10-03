@@ -1,10 +1,16 @@
 import { readFileSync } from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 import { env } from '../config/env.js';
 import { AppError } from '../shared/errors/app-error.js';
 import { logger } from '../shared/logger.js';
 
 let pool;
+const poolContext = new AsyncLocalStorage();
+
+export function runWithPool(instance, work) {
+  return poolContext.run(instance, work);
+}
 
 export function buildPoolOptions(config) {
   if (!config.DATABASE_URL && !config.DB_HOST) {
@@ -42,6 +48,8 @@ export function buildPoolOptions(config) {
 }
 
 export function getPool() {
+  const scopedPool = poolContext.getStore();
+  if (scopedPool !== undefined) return typeof scopedPool === 'function' ? scopedPool() : scopedPool;
   if (!pool) {
     pool = new pg.Pool(buildPoolOptions(env));
     pool.on('error', () => logger.error('database_idle_connection_error'));

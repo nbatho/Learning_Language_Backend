@@ -4,9 +4,9 @@
 
 Chạy `npm start`, rồi mở [Swagger UI](http://127.0.0.1:3000/api-docs/) để tra cứu endpoint và thử request.
 
-Backend đã mount **100 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Mỗi route kiểm tra đầu vào và quyền trước khi gọi controller. Các service vẫn là khung `TODO` nên request hợp lệ đi tới service sẽ nhận **501 NOT_IMPLEMENTED**. Không coi response 200 mô tả dưới đây là dữ liệu đang có thật. `/health` và `/health/ready` đã hoạt động.
+Backend đã mount **97 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user đã triển khai; các module học tập còn là scaffold trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho các luồng có thể tích hợp ngay sau khi cấu hình và migrate.
 
-Auth provider chưa được nối vào `src/server.js`. Endpoint riêng tư thiếu Bearer token trả 401; có token nhưng chưa có adapter xác minh trả 503 `AUTH_NOT_CONFIGURED`. Các endpoint công khai trong module auth đi tới service và trả 501 sau khi qua validation. Không gửi token giả hoặc tự giải mã JWT ở frontend.
+Server đã nối bộ xác minh JWT chữ ký/issuer/audience/hạn, phiên đang hoạt động và vai trò từ database. Endpoint riêng tư thiếu hoặc sai token trả 401; thiếu JWT secret trả 503 `AUTH_NOT_CONFIGURED`. Google OAuth và Resend có biến cấu hình riêng trong `.env.example`.
 
 ## Quy ước chung
 
@@ -33,7 +33,7 @@ Mọi response thành công dự kiến có dạng:
 }
 ```
 
-`data` khác nhau cho từng endpoint; OpenAPI ghi chính xác kiểu và trường bắt buộc của từng response. Các endpoint tạo bản ghi hiện được controller cấu hình trả HTTP 200 sau khi service hoàn thiện; nếu cần 201 thì phải đổi controller và hợp đồng cùng lúc.
+`data` khác nhau cho từng endpoint; OpenAPI ghi kiểu và trường bắt buộc của từng response. Đăng ký trả 201; Google authorize trả 302; các operation auth/user còn lại trả 200 khi thành công.
 
 Response lỗi:
 
@@ -63,7 +63,7 @@ Response lỗi:
 
 ## Tra cứu hợp đồng từng endpoint
 
-`docs/openapi.yaml` là nguồn chi tiết cho FE. Mỗi operation có HTTP method, path, `operationId`, vai trò cần thiết, query/path parameters, JSON body, schema `data` khi thành công và các lỗi. Các operation nghiệp vụ có `x-implementation-status: scaffold`. Request schema trong tài liệu được xuất từ cùng định nghĩa mà route dùng để validate.
+`docs/openapi.yaml` là nguồn chi tiết cho FE. Mỗi operation có HTTP method, path, `operationId`, vai trò, query/path parameters, JSON body, schema `data` và các lỗi. Auth/user có `x-implementation-status: implemented`; module khác có `scaffold`. Request schema được xuất từ cùng định nghĩa mà route dùng để validate.
 
 | Module | Nhóm luồng |
 |---|---|
@@ -73,7 +73,6 @@ Response lỗi:
 | vocabulary, reviews, grammar, handwriting | Tra từ, SRS, ngữ pháp, nét chữ dự phòng |
 | pronunciation, assessments, games | Phát âm, kiểm tra, trò chơi |
 | planner, notifications, progress | Kế hoạch, nhắc học, thống kê |
-| community | Nhóm và bài đăng; feature hiện đang tắt cho en/zh |
 
 Các hàm nội bộ `checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries` và `recordDeliveryResult` không phải endpoint cho FE.
 

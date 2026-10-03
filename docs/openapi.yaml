@@ -1,12 +1,11 @@
 openapi: 3.1.0
 info:
   title: Learning Language API
-  version: 0.2.0
-  description: Hợp đồng FE/backend cho 100 endpoint nghiệp vụ. Routes và
-    validation đã nối; business services còn là scaffold 501. Không dùng
-    response 200 trong tài liệu để giả định API đang hoạt động.
+  version: 0.3.0
+  description: Auth JWT/Google OAuth 2.0 và user APIs đã triển khai. Các module
+    học tập còn scaffold; kiểm tra x-implementation-status của từng operation.
 servers:
-  - url: http://127.0.0.1:3000
+  - url: /
 paths:
   /health:
     get:
@@ -80,15 +79,15 @@ paths:
       tags:
         - auth
       operationId: auth_register
-      summary: Đăng ký tài khoản
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      summary: Đăng ký tài khoản và gửi OTP email
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security: []
       parameters: []
       responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+        "201":
+          description: Thành công
           content:
             application/json:
               schema:
@@ -114,6 +113,24 @@ paths:
                   requestId:
                     type: string
                     format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -126,8 +143,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
           content:
             application/json:
               schema:
@@ -143,32 +166,34 @@ paths:
                 email:
                   type: string
                   format: email
+                  maxLength: 320
                 password:
                   type: string
-                  minLength: 1
-                  maxLength: 128
+                  minLength: 8
+                  maxLength: 72
+                  description: Tối đa 72 byte UTF-8.
                 displayName:
                   type: string
                   minLength: 1
-                  maxLength: 120
+                  maxLength: 100
               required:
                 - email
                 - password
                 - displayName
-  /api/v2/auth/otp/verify:
+  /api/v2/auth/otp/request:
     post:
       tags:
         - auth
-      operationId: auth_verifyOtp
-      summary: Xác minh mã OTP
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      operationId: auth_requestOtp
+      summary: Gửi lại mã OTP email
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -188,6 +213,24 @@ paths:
                   requestId:
                     type: string
                     format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -200,8 +243,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
           content:
             application/json:
               schema:
@@ -217,10 +266,92 @@ paths:
                 email:
                   type: string
                   format: email
+                  maxLength: 320
+              required:
+                - email
+  /api/v2/auth/otp/verify:
+    post:
+      tags:
+        - auth
+      operationId: auth_verifyOtp
+      summary: Xác minh mã OTP
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data: *a1
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 320
                 code:
                   type: string
-                  minLength: 1
-                  maxLength: 20
+                  pattern: ^[0-9]{6}$
               required:
                 - email
                 - code
@@ -229,15 +360,15 @@ paths:
       tags:
         - auth
       operationId: auth_login
-      summary: Đăng nhập
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      summary: Đăng nhập và cấp phiên JWT
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -247,30 +378,28 @@ paths:
                   - requestId
                 properties:
                   data:
-                    type: object
-                    additionalProperties: false
-                    properties:
-                      accessToken:
-                        type: string
-                        minLength: 1
-                        maxLength: 4096
-                      refreshToken:
-                        type: string
-                        minLength: 1
-                        maxLength: 4096
-                      expiresAt:
-                        type: string
-                        format: date-time
-                      user:
-                        $ref: "#/components/schemas/UserProfile"
-                    required:
-                      - accessToken
-                      - refreshToken
-                      - expiresAt
-                      - user
+                    $ref: "#/components/schemas/AuthSession"
                   requestId:
                     type: string
                     format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -283,8 +412,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
           content:
             application/json:
               schema:
@@ -300,6 +435,7 @@ paths:
                 email:
                   type: string
                   format: email
+                  maxLength: 320
                 password:
                   type: string
                   minLength: 1
@@ -307,20 +443,360 @@ paths:
               required:
                 - email
                 - password
+  /api/v2/auth/google:
+    post:
+      tags:
+        - auth
+      operationId: auth_googleLogin
+      summary: Đăng nhập bằng Google ID token đã xác minh
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AuthSession"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000
+              required:
+                - idToken
+  /api/v2/auth/google/link:
+    post:
+      tags:
+        - auth
+      operationId: auth_linkGoogle
+      summary: Liên kết Google với tài khoản đang đăng nhập
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data: *a1
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000
+              required:
+                - idToken
+  /api/v2/auth/google/authorize:
+    get:
+      tags:
+        - auth
+      operationId: auth_googleAuthorize
+      summary: Chuyển tới Google OAuth 2.0 với PKCE
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security: []
+      parameters: []
+      responses:
+        "302":
+          description: Chuyển hướng tới Google; lưu cookie HttpOnly để xác minh callback.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/auth/google/callback:
+    get:
+      tags:
+        - auth
+      operationId: auth_googleCallback
+      summary: Nhận authorization code và cấp phiên JWT
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security: []
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+        - name: error_description
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1000
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2000
+        - name: authuser
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 10
+        - name: prompt
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: hd
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AuthSession"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/auth/token/refresh:
     post:
       tags:
         - auth
       operationId: auth_refreshToken
       summary: Làm mới access token
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -351,6 +827,24 @@ paths:
                   requestId:
                     type: string
                     format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -363,8 +857,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
           content:
             application/json:
               schema:
@@ -389,15 +889,15 @@ paths:
         - auth
       operationId: auth_logout
       summary: Đăng xuất
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -416,6 +916,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -428,8 +940,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -446,14 +958,14 @@ paths:
         - auth
       operationId: auth_requestPasswordReset
       summary: Yêu cầu đặt lại mật khẩu
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -466,6 +978,24 @@ paths:
                   requestId:
                     type: string
                     format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -478,8 +1008,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
           content:
             application/json:
               schema:
@@ -502,15 +1038,15 @@ paths:
       tags:
         - auth
       operationId: auth_resetPassword
-      summary: Đặt lại mật khẩu
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      summary: Đặt lại mật khẩu và thu hồi các phiên
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -523,6 +1059,24 @@ paths:
                   requestId:
                     type: string
                     format: uuid
+        "401":
+          description: Sai thông tin xác thực hoặc token hết hạn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -535,8 +1089,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
           content:
             application/json:
               schema:
@@ -555,8 +1115,9 @@ paths:
                   maxLength: 4096
                 newPassword:
                   type: string
-                  minLength: 1
-                  maxLength: 128
+                  minLength: 8
+                  maxLength: 72
+                  description: Tối đa 72 byte UTF-8.
               required:
                 - token
                 - newPassword
@@ -566,15 +1127,15 @@ paths:
         - users
       operationId: users_getProfile
       summary: Hồ sơ người dùng
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -594,14 +1155,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -617,15 +1190,15 @@ paths:
         - users
       operationId: users_updateProfile
       summary: Cập nhật hồ sơ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -641,6 +1214,18 @@ paths:
                     format: uuid
         "401":
           description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
           content:
             application/json:
               schema:
@@ -657,8 +1242,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -680,7 +1265,7 @@ paths:
                 displayName:
                   type: string
                   minLength: 1
-                  maxLength: 120
+                  maxLength: 100
                 preferredLanguage:
                   type: string
                   enum: &a2
@@ -690,6 +1275,18 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 100
+                uiLocale:
+                  type: string
+                  enum:
+                    - vi
+                    - en
+                    - zh
+                explanationLocale:
+                  type: string
+                  enum:
+                    - vi
+                    - en
+                    - zh
               required: []
   /api/v2/users/me/preferences:
     patch:
@@ -697,15 +1294,15 @@ paths:
         - users
       operationId: users_updatePreferences
       summary: Cập nhật tùy chọn học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -725,6 +1322,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -737,8 +1346,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -764,6 +1373,18 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 100
+                uiLocale:
+                  type: string
+                  enum:
+                    - vi
+                    - en
+                    - zh
+                explanationLocale:
+                  type: string
+                  enum:
+                    - vi
+                    - en
+                    - zh
               required: []
   /api/v2/users/roles:
     get:
@@ -771,9 +1392,9 @@ paths:
         - users
       operationId: users_listRoles
       summary: Danh sách vai trò
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -785,7 +1406,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -816,14 +1437,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -841,15 +1468,15 @@ paths:
         - users
       operationId: users_assignRole
       summary: Gán vai trò
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -874,6 +1501,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -886,8 +1519,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -926,9 +1559,9 @@ paths:
         - users
       operationId: users_revokeRole
       summary: Thu hồi vai trò
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -949,7 +1582,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -974,6 +1607,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -986,8 +1625,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -1453,8 +2092,6 @@ paths:
                       games:
                         type: boolean
                       planner:
-                        type: boolean
-                      community:
                         type: boolean
                     required: &a9 []
                   requestId:
@@ -7084,622 +7721,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/community/groups:
-    get:
-      tags:
-        - community
-      operationId: community_listGroups
-      summary: Danh sách nhóm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: limit
-          in: query
-          required: false
-          schema: *a6
-        - name: cursor
-          in: query
-          required: false
-          schema: *a7
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data:
-                    type: object
-                    additionalProperties: false
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/CommunityGroup"
-                        maxItems: 100
-                      nextCursor:
-                        anyOf:
-                          - type: string
-                            minLength: 1
-                            maxLength: 500
-                          - type: "null"
-                    required:
-                      - items
-                      - nextCursor
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/community/groups/{groupId}/join:
-    post:
-      tags:
-        - community
-      operationId: community_joinGroup
-      summary: Tham gia nhóm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data: *a1
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/community/groups/{groupId}/leave:
-    post:
-      tags:
-        - community
-      operationId: community_leaveGroup
-      summary: Rời nhóm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data: *a1
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/community/groups/{groupId}/posts:
-    get:
-      tags:
-        - community
-      operationId: community_listPosts
-      summary: Bài đăng trong nhóm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: groupId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: limit
-          in: query
-          required: false
-          schema: *a6
-        - name: cursor
-          in: query
-          required: false
-          schema: *a7
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data:
-                    type: object
-                    additionalProperties: false
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          $ref: "#/components/schemas/CommunityPost"
-                        maxItems: 100
-                      nextCursor:
-                        anyOf:
-                          - type: string
-                            minLength: 1
-                            maxLength: 500
-                          - type: "null"
-                    required:
-                      - items
-                      - nextCursor
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/community/posts:
-    post:
-      tags:
-        - community
-      operationId: community_createPost
-      summary: Đăng bài
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters: []
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data:
-                    $ref: "#/components/schemas/CommunityPost"
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                groupId:
-                  type: string
-                  format: uuid
-                text:
-                  type: string
-                  minLength: 1
-                  maxLength: 10000
-                clientRequestId:
-                  type: string
-                  minLength: 1
-                  maxLength: 128
-              required:
-                - groupId
-                - text
-                - clientRequestId
-  /api/v2/community/posts/{postId}/comments:
-    post:
-      tags:
-        - community
-      operationId: community_addComment
-      summary: Bình luận
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: postId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data:
-                    $ref: "#/components/schemas/CommunityComment"
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                text:
-                  type: string
-                  minLength: 1
-                  maxLength: 5000
-                clientRequestId:
-                  type: string
-                  minLength: 1
-                  maxLength: 128
-              required:
-                - text
-                - clientRequestId
-  /api/v2/community/reports:
-    post:
-      tags:
-        - community
-      operationId: community_reportContent
-      summary: Báo cáo nội dung
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters: []
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data: *a5
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                postId:
-                  type: string
-                  format: uuid
-                commentId:
-                  type: string
-                  format: uuid
-                reason:
-                  type: string
-                  minLength: 1
-                  maxLength: 2000
-              required:
-                - reason
-  /api/v2/community/reports/{reportId}/moderate:
-    post:
-      tags:
-        - community
-      operationId: community_moderateReport
-      summary: Kiểm duyệt báo cáo
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: reportId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data: *a5
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "403":
-          description: Thiếu vai trò yêu cầu
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-      x-required-roles:
-        - content_admin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                action:
-                  type: string
-                  enum:
-                    - dismiss
-                    - hide
-                    - remove
-                note:
-                  type: string
-                  minLength: 1
-                  maxLength: 2000
-              required:
-                - action
 components:
   securitySchemes:
     bearerAuth:
@@ -7717,7 +7738,7 @@ components:
         displayName:
           type: string
           minLength: 1
-          maxLength: 120
+          maxLength: 100
         email:
           anyOf:
             - type: string
@@ -7733,6 +7754,14 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        uiLocale:
+          type: string
+          minLength: 1
+          maxLength: 10
+        explanationLocale:
+          type: string
+          minLength: 1
+          maxLength: 10
         roles:
           type: array
           items:
@@ -7740,13 +7769,45 @@ components:
             minLength: 1
             maxLength: 40
           maxItems: 100
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
       required:
         - id
         - displayName
         - email
         - preferredLanguage
         - timezone
+        - uiLocale
+        - explanationLocale
         - roles
+        - createdAt
+        - updatedAt
+    AuthSession:
+      type: object
+      additionalProperties: false
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 64
+        expiresAt:
+          type: string
+          format: date-time
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - accessToken
+        - refreshToken
+        - expiresAt
+        - user
     Language:
       type: object
       additionalProperties: false
@@ -8718,89 +8779,6 @@ components:
         - status
         - startedAt
         - activeSeconds
-    CommunityGroup:
-      type: object
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-          minLength: 1
-          maxLength: 200
-        description:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 2000
-            - type: "null"
-        memberCount:
-          type: integer
-          minimum: 0
-          maximum: 2147483647
-      required:
-        - id
-        - name
-        - description
-        - memberCount
-    CommunityPost:
-      type: object
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-          format: uuid
-        groupId:
-          type: string
-          format: uuid
-        authorId:
-          type: string
-          format: uuid
-        text:
-          type: string
-          minLength: 1
-          maxLength: 10000
-        createdAt:
-          type: string
-          format: date-time
-        commentCount:
-          type: integer
-          minimum: 0
-          maximum: 2147483647
-      required:
-        - id
-        - groupId
-        - authorId
-        - text
-        - createdAt
-        - commentCount
-    CommunityComment:
-      type: object
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-          format: uuid
-        postId:
-          type: string
-          format: uuid
-        authorId:
-          type: string
-          format: uuid
-        text:
-          type: string
-          minLength: 1
-          maxLength: 5000
-        createdAt:
-          type: string
-          format: date-time
-      required:
-        - id
-        - postId
-        - authorId
-        - text
-        - createdAt
     ErrorResponse:
       type: object
       required:

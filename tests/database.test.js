@@ -67,7 +67,9 @@ test('all migrations apply, seed is idempotent, applied migrations are unchanged
 test('feature catalog matches seeded language capabilities and course overrides', async () => {
   const { rows } = await db.query("SELECT capabilities FROM learning.learning_languages WHERE code='en'");
   const capabilities = rows[0].capabilities;
+  assert.equal(Object.hasOwn(capabilities.features, 'community'), false);
   assert.deepEqual(Object.keys(capabilities.features).sort(), [...FEATURE_CODES].sort());
+  assert.equal(isFeatureEnabled('community', { features: { community: true } }, { community: true }), false);
   assert.equal(isFeatureEnabled('grammar', capabilities), true);
   assert.equal(isFeatureEnabled('grammar', capabilities, { grammar: false }), false);
   assert.equal(isFeatureEnabled('unknown', capabilities), false);
@@ -208,16 +210,6 @@ test('final score requires every section and agrees with the four-skill average'
   await rejectsSql(finalize, [attempt.id, 90], 'P0001');
   await db.query(finalize, [attempt.id, 75]);
   await rejectsSql('DELETE FROM learning.learning_assessment_section_results WHERE attempt_id=$1', [attempt.id], 'P0001');
-}));
-
-test('community report has exactly one target, comment cannot cross group', () => isolated(async () => {
-  const { author } = fixture;
-  const group = await insert('learning_community_groups', { language_code: 'en', title: 'Test', rules: 'Test rules' });
-  const second = await insert('learning_community_groups', { language_code: 'en', title: 'Other', rules: 'Test rules' });
-  for (const id of [group.id, second.id]) await insert('learning_community_memberships', { group_id: id, user_id: author.id });
-  const post = await insert('learning_community_posts', { group_id: group.id, author_id: author.id, body: 'Test' });
-  await rejectsSql('INSERT INTO learning.learning_community_comments(post_id,group_id,author_id,body) VALUES ($1,$2,$3,$4)', [post.id, second.id, author.id, 'Test'], '23503');
-  await rejectsSql('INSERT INTO learning.learning_community_reports(group_id,reporter_id,reason) VALUES ($1,$2,$3)', [group.id, author.id, 'Test'], '23514');
 }));
 
 test('media retention and private schema access', () => isolated(async () => {

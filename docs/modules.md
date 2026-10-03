@@ -2,7 +2,7 @@
 
 | Module | Phạm vi |
 |---|---|
-| auth | Đăng ký, OTP, đăng nhập, refresh token, đăng xuất, khôi phục mật khẩu. |
+| auth | Đã triển khai: JWT, Google OAuth 2.0/PKCE, đăng ký/OTP, login, refresh rotation, logout, reset mật khẩu và liên kết Google. |
 | users | Hồ sơ, tùy chọn cá nhân và vai trò. Luôn lấy userId từ token đã xác minh. |
 | courses | Ngôn ngữ, chương trình, khóa học, mô-đun và enrollment. |
 | features | Mã chức năng trong `feature-catalog.js`, bật/tắt theo JSON ở language/course. |
@@ -19,12 +19,13 @@
 | planner | Mục tiêu, múi giờ, khung rảnh, lập lịch nhiệm vụ, dời buổi và tạm dừng. |
 | notifications | Tùy chọn, token thiết bị, outbox nhắc học, quiet hours, chống trùng và hủy nhắc. |
 | progress | View tiến độ bài từ attempts/activities, phiên học và thống kê tuần/tháng; tách loại kết quả. |
-| community | Nhóm, thành viên, bài đăng, bình luận, báo cáo và nhật ký kiểm duyệt. |
 
 ## Quy ước
 
 - routes → middleware → controller → service → repository → PostgreSQL.
-- Controller đọc req.validated và req.user, không chứa SQL hoặc tính điểm.
+- Mỗi module chỉ dùng 5 file ban đầu: controller, service, repository, routes và validation. Không tách thêm file helper hoặc controller phụ.
+- Controller giữ nguyên mẫu cố định: gọi hàm service tương ứng với `{ user: req.user, input: req.validated }`, rồi `sendData(res, result)`. Endpoint mới bổ sung wrapper theo cùng mẫu trong controller của module; các hàm cũ giữ nguyên. Factory, dependency injection, cookie, redirect, validation và nghiệp vụ thuộc các tầng khác.
+- Cookie/redirect/status HTTP được cấu hình ở route/middleware và response helper. Dependency service được scope theo app/request; service không nhận `req`/`res`.
 - Service kiểm tra quyền sở hữu/enrollment/feature, điều phối nghiệp vụ và transaction.
 - Repository dùng SQL tham số hóa và nhận cùng client trong một transaction.
 - Validation kiểm tra dữ liệu đầu vào; kiểm tra liên bảng thuộc service/DB constraints.
@@ -36,6 +37,8 @@
 - Game answers nằm trong `game_sessions.answers`; khóa hàng session để nhận đáp án đầu và không trả key/snapshot nội bộ trước khi kết thúc.
 - Availability và notification preferences là JSON của plan/user; validation các khung giờ, version và trạng thái ở service.
 - API quản trị/người chấm đặt trong module liên quan và phải gắn authorize cùng kiểm tra phạm vi dữ liệu.
-- Controller, service và repository đã có hàm đặt tên theo nghiệp vụ để điền dần. Service/repository hiện ném lỗi 501. Đã mount 100 route nghiệp vụ; contract request/response và quyền được khai báo tại `src/routes/contracts.js`, xuất ra `docs/openapi.yaml`.
+- Đã mount 97 route nghiệp vụ; auth/user hoạt động sau khi cấu hình và migrate, các module khác còn scaffold 501. Contract request/response và quyền được khai báo tại `src/routes/contracts.js`, xuất ra `docs/openapi.yaml`.
 - Các hàm `checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries` và `recordDeliveryResult` là luồng nội bộ/worker, không đăng ký thành endpoint HTTP công khai.
-- Auth middleware hiện yêu cầu adapter verifyAccessToken. Chưa chọn Supabase Auth hay auth cũ; không có chế độ giả đăng nhập.
+- Auth middleware dùng JWT ứng dụng, kiểm tra session/user/roles trong DB. Xem [auth/user](auth-users.md) để cấu hình Google OAuth và Resend.
+
+Module community đã được loại khỏi backend và Swagger. Migration 009 xóa 5 bảng và feature flags liên quan; các migration cũ được giữ nguyên để bảo toàn lịch sử. 009 chưa áp dụng lên database thật.

@@ -2,7 +2,7 @@
 // Course.feature_flags overrides language.capabilities.features when present.
 export const FEATURE_CODES = Object.freeze([
   'vocabulary', 'srs', 'grammar', 'listening', 'reading', 'writing',
-  'speaking', 'pronunciation', 'ocr', 'assessment', 'games', 'planner', 'community',
+  'speaking', 'pronunciation', 'ocr', 'assessment', 'games', 'planner',
 ]);
 
 export function isFeatureEnabled(code, languageCapabilities, courseFeatureFlags = {}) {

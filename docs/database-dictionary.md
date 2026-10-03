@@ -485,171 +485,83 @@ Chỉ mục:
 - `CREATE INDEX learning_audit_entity ON learning.learning_audit_events USING btree (entity_type, entity_id, created_at)`
 - `CREATE UNIQUE INDEX learning_audit_events_pkey ON learning.learning_audit_events USING btree (id)`
 
-## learning_community_comments
+## learning_auth_challenges
 
 | Cột | Kiểu PostgreSQL | NULL | Mặc định |
 |---|---|---|---|
-| id | uuid | NO | gen_random_uuid() |
-| post_id | uuid | NO | — |
-| group_id | uuid | NO | — |
-| author_id | uuid | NO | — |
-| body | text | NO | — |
-| status | text | NO | 'visible'::text |
-| version | integer | NO | 1 |
-| created_at | timestamp with time zone | NO | now() |
-| updated_at | timestamp with time zone | NO | now() |
-
-Ràng buộc:
-
-- `learning_community_comments_author_id_not_null`: `NOT NULL author_id`
-- `learning_community_comments_body_check`: `CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 2000)))`
-- `learning_community_comments_body_not_null`: `NOT NULL body`
-- `learning_community_comments_created_at_not_null`: `NOT NULL created_at`
-- `learning_community_comments_group_id_author_id_fkey`: `FOREIGN KEY (group_id, author_id) REFERENCES learning.learning_community_memberships(group_id, user_id)`
-- `learning_community_comments_group_id_not_null`: `NOT NULL group_id`
-- `learning_community_comments_id_group_id_key`: `UNIQUE (id, group_id)`
-- `learning_community_comments_id_not_null`: `NOT NULL id`
-- `learning_community_comments_pkey`: `PRIMARY KEY (id)`
-- `learning_community_comments_post_id_group_id_fkey`: `FOREIGN KEY (post_id, group_id) REFERENCES learning.learning_community_posts(id, group_id)`
-- `learning_community_comments_post_id_not_null`: `NOT NULL post_id`
-- `learning_community_comments_status_check`: `CHECK ((status = ANY (ARRAY['visible'::text, 'hidden'::text, 'deleted'::text])))`
-- `learning_community_comments_status_not_null`: `NOT NULL status`
-- `learning_community_comments_updated_at_not_null`: `NOT NULL updated_at`
-- `learning_community_comments_version_check`: `CHECK ((version > 0))`
-- `learning_community_comments_version_not_null`: `NOT NULL version`
-
-Chỉ mục:
-
-- `CREATE UNIQUE INDEX learning_community_comments_id_group_id_key ON learning.learning_community_comments USING btree (id, group_id)`
-- `CREATE UNIQUE INDEX learning_community_comments_pkey ON learning.learning_community_comments USING btree (id)`
-- `CREATE INDEX learning_post_comments ON learning.learning_community_comments USING btree (post_id, status, created_at, id)`
-
-## learning_community_groups
-
-| Cột | Kiểu PostgreSQL | NULL | Mặc định |
-|---|---|---|---|
-| id | uuid | NO | gen_random_uuid() |
-| language_code | character varying(10) | NO | — |
-| topic_id | uuid | YES | — |
-| title | text | NO | — |
-| rules | text | NO | — |
-| status | text | NO | 'active'::text |
-
-Ràng buộc:
-
-- `learning_community_groups_id_not_null`: `NOT NULL id`
-- `learning_community_groups_language_code_fkey`: `FOREIGN KEY (language_code) REFERENCES learning.learning_languages(code)`
-- `learning_community_groups_language_code_not_null`: `NOT NULL language_code`
-- `learning_community_groups_pkey`: `PRIMARY KEY (id)`
-- `learning_community_groups_rules_not_null`: `NOT NULL rules`
-- `learning_community_groups_status_check`: `CHECK ((status = ANY (ARRAY['active'::text, 'archived'::text])))`
-- `learning_community_groups_status_not_null`: `NOT NULL status`
-- `learning_community_groups_title_not_null`: `NOT NULL title`
-- `learning_community_groups_topic_id_language_code_fkey`: `FOREIGN KEY (topic_id, language_code) REFERENCES learning.learning_topics(id, language_code)`
-
-Chỉ mục:
-
-- `CREATE UNIQUE INDEX learning_community_groups_pkey ON learning.learning_community_groups USING btree (id)`
-
-## learning_community_memberships
-
-| Cột | Kiểu PostgreSQL | NULL | Mặc định |
-|---|---|---|---|
-| group_id | uuid | NO | — |
 | user_id | uuid | NO | — |
-| role | text | NO | 'member'::text |
-| status | text | NO | 'active'::text |
-| joined_at | timestamp with time zone | NO | now() |
+| kind | text | NO | — |
+| secret_hash | text | NO | — |
+| expires_at | timestamp with time zone | NO | — |
+| attempts | integer | NO | 0 |
+| consumed_at | timestamp with time zone | YES | — |
 
 Ràng buộc:
 
-- `learning_community_memberships_group_id_fkey`: `FOREIGN KEY (group_id) REFERENCES learning.learning_community_groups(id)`
-- `learning_community_memberships_group_id_not_null`: `NOT NULL group_id`
-- `learning_community_memberships_joined_at_not_null`: `NOT NULL joined_at`
-- `learning_community_memberships_pkey`: `PRIMARY KEY (group_id, user_id)`
-- `learning_community_memberships_role_check`: `CHECK ((role = ANY (ARRAY['member'::text, 'moderator'::text])))`
-- `learning_community_memberships_role_not_null`: `NOT NULL role`
-- `learning_community_memberships_status_check`: `CHECK ((status = ANY (ARRAY['active'::text, 'left'::text, 'banned'::text])))`
-- `learning_community_memberships_status_not_null`: `NOT NULL status`
-- `learning_community_memberships_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES learning.learning_users(id)`
-- `learning_community_memberships_user_id_not_null`: `NOT NULL user_id`
+- `learning_auth_challenges_attempts_check`: `CHECK (((attempts >= 0) AND (attempts <= 5)))`
+- `learning_auth_challenges_attempts_not_null`: `NOT NULL attempts`
+- `learning_auth_challenges_expires_at_not_null`: `NOT NULL expires_at`
+- `learning_auth_challenges_kind_check`: `CHECK ((kind = ANY (ARRAY['email_verification'::text, 'password_reset'::text])))`
+- `learning_auth_challenges_kind_not_null`: `NOT NULL kind`
+- `learning_auth_challenges_pkey`: `PRIMARY KEY (user_id, kind)`
+- `learning_auth_challenges_secret_hash_not_null`: `NOT NULL secret_hash`
+- `learning_auth_challenges_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES learning.learning_users(id)`
+- `learning_auth_challenges_user_id_not_null`: `NOT NULL user_id`
 
 Chỉ mục:
 
-- `CREATE UNIQUE INDEX learning_community_memberships_pkey ON learning.learning_community_memberships USING btree (group_id, user_id)`
+- `CREATE UNIQUE INDEX learning_auth_challenges_pkey ON learning.learning_auth_challenges USING btree (user_id, kind)`
+- `CREATE UNIQUE INDEX learning_auth_challenges_secret_unique ON learning.learning_auth_challenges USING btree (kind, secret_hash)`
 
-## learning_community_posts
+## learning_auth_refresh_history
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| refresh_hash | text | NO | — |
+| session_id | uuid | NO | — |
+| consumed_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_auth_refresh_history_consumed_at_not_null`: `NOT NULL consumed_at`
+- `learning_auth_refresh_history_pkey`: `PRIMARY KEY (refresh_hash)`
+- `learning_auth_refresh_history_refresh_hash_not_null`: `NOT NULL refresh_hash`
+- `learning_auth_refresh_history_session_id_fkey`: `FOREIGN KEY (session_id) REFERENCES learning.learning_auth_sessions(id) ON DELETE CASCADE`
+- `learning_auth_refresh_history_session_id_not_null`: `NOT NULL session_id`
+
+Chỉ mục:
+
+- `CREATE UNIQUE INDEX learning_auth_refresh_history_pkey ON learning.learning_auth_refresh_history USING btree (refresh_hash)`
+- `CREATE INDEX learning_auth_refresh_history_session_idx ON learning.learning_auth_refresh_history USING btree (session_id)`
+
+## learning_auth_sessions
 
 | Cột | Kiểu PostgreSQL | NULL | Mặc định |
 |---|---|---|---|
 | id | uuid | NO | gen_random_uuid() |
-| group_id | uuid | NO | — |
-| author_id | uuid | NO | — |
-| body | text | NO | — |
-| status | text | NO | 'visible'::text |
-| version | integer | NO | 1 |
-| created_at | timestamp with time zone | NO | now() |
-| updated_at | timestamp with time zone | NO | now() |
-
-Ràng buộc:
-
-- `learning_community_posts_author_id_not_null`: `NOT NULL author_id`
-- `learning_community_posts_body_check`: `CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 5000)))`
-- `learning_community_posts_body_not_null`: `NOT NULL body`
-- `learning_community_posts_created_at_not_null`: `NOT NULL created_at`
-- `learning_community_posts_group_id_author_id_fkey`: `FOREIGN KEY (group_id, author_id) REFERENCES learning.learning_community_memberships(group_id, user_id)`
-- `learning_community_posts_group_id_not_null`: `NOT NULL group_id`
-- `learning_community_posts_id_group_id_key`: `UNIQUE (id, group_id)`
-- `learning_community_posts_id_not_null`: `NOT NULL id`
-- `learning_community_posts_pkey`: `PRIMARY KEY (id)`
-- `learning_community_posts_status_check`: `CHECK ((status = ANY (ARRAY['visible'::text, 'hidden'::text, 'deleted'::text])))`
-- `learning_community_posts_status_not_null`: `NOT NULL status`
-- `learning_community_posts_updated_at_not_null`: `NOT NULL updated_at`
-- `learning_community_posts_version_check`: `CHECK ((version > 0))`
-- `learning_community_posts_version_not_null`: `NOT NULL version`
-
-Chỉ mục:
-
-- `CREATE UNIQUE INDEX learning_community_posts_id_group_id_key ON learning.learning_community_posts USING btree (id, group_id)`
-- `CREATE UNIQUE INDEX learning_community_posts_pkey ON learning.learning_community_posts USING btree (id)`
-- `CREATE INDEX learning_group_feed ON learning.learning_community_posts USING btree (group_id, status, created_at DESC, id)`
-
-## learning_community_reports
-
-| Cột | Kiểu PostgreSQL | NULL | Mặc định |
-|---|---|---|---|
-| id | uuid | NO | gen_random_uuid() |
-| group_id | uuid | NO | — |
-| reporter_id | uuid | NO | — |
-| post_id | uuid | YES | — |
-| comment_id | uuid | YES | — |
-| reason | text | NO | — |
-| status | text | NO | 'pending'::text |
+| user_id | uuid | NO | — |
+| refresh_hash | text | NO | — |
+| expires_at | timestamp with time zone | NO | — |
+| revoked_at | timestamp with time zone | YES | — |
 | created_at | timestamp with time zone | NO | now() |
 
 Ràng buộc:
 
-- `learning_community_reports_check`: `CHECK ((num_nonnulls(post_id, comment_id) = 1))`
-- `learning_community_reports_comment_id_group_id_fkey`: `FOREIGN KEY (comment_id, group_id) REFERENCES learning.learning_community_comments(id, group_id)`
-- `learning_community_reports_created_at_not_null`: `NOT NULL created_at`
-- `learning_community_reports_group_id_fkey`: `FOREIGN KEY (group_id) REFERENCES learning.learning_community_groups(id)`
-- `learning_community_reports_group_id_not_null`: `NOT NULL group_id`
-- `learning_community_reports_id_group_id_key`: `UNIQUE (id, group_id)`
-- `learning_community_reports_id_not_null`: `NOT NULL id`
-- `learning_community_reports_pkey`: `PRIMARY KEY (id)`
-- `learning_community_reports_post_id_group_id_fkey`: `FOREIGN KEY (post_id, group_id) REFERENCES learning.learning_community_posts(id, group_id)`
-- `learning_community_reports_reason_check`: `CHECK (((length(btrim(reason)) >= 1) AND (length(btrim(reason)) <= 2000)))`
-- `learning_community_reports_reason_not_null`: `NOT NULL reason`
-- `learning_community_reports_reporter_id_fkey`: `FOREIGN KEY (reporter_id) REFERENCES learning.learning_users(id)`
-- `learning_community_reports_reporter_id_not_null`: `NOT NULL reporter_id`
-- `learning_community_reports_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'resolved'::text, 'dismissed'::text])))`
-- `learning_community_reports_status_not_null`: `NOT NULL status`
+- `learning_auth_sessions_created_at_not_null`: `NOT NULL created_at`
+- `learning_auth_sessions_expires_at_not_null`: `NOT NULL expires_at`
+- `learning_auth_sessions_id_not_null`: `NOT NULL id`
+- `learning_auth_sessions_pkey`: `PRIMARY KEY (id)`
+- `learning_auth_sessions_refresh_hash_key`: `UNIQUE (refresh_hash)`
+- `learning_auth_sessions_refresh_hash_not_null`: `NOT NULL refresh_hash`
+- `learning_auth_sessions_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES learning.learning_users(id)`
+- `learning_auth_sessions_user_id_not_null`: `NOT NULL user_id`
 
 Chỉ mục:
 
-- `CREATE UNIQUE INDEX learning_community_reports_id_group_id_key ON learning.learning_community_reports USING btree (id, group_id)`
-- `CREATE UNIQUE INDEX learning_community_reports_pkey ON learning.learning_community_reports USING btree (id)`
-- `CREATE INDEX learning_report_queue ON learning.learning_community_reports USING btree (group_id, status, created_at)`
+- `CREATE INDEX learning_auth_sessions_expiry_idx ON learning.learning_auth_sessions USING btree (expires_at)`
+- `CREATE UNIQUE INDEX learning_auth_sessions_pkey ON learning.learning_auth_sessions USING btree (id)`
+- `CREATE UNIQUE INDEX learning_auth_sessions_refresh_hash_key ON learning.learning_auth_sessions USING btree (refresh_hash)`
+- `CREATE INDEX learning_auth_sessions_user_id_idx ON learning.learning_auth_sessions USING btree (user_id)`
 
 ## learning_content_imports
 
@@ -1178,6 +1090,29 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_lexemes_language_code_stable_key_key ON learning.learning_lexemes USING btree (language_code, stable_key)`
 - `CREATE UNIQUE INDEX learning_lexemes_pkey ON learning.learning_lexemes USING btree (id)`
 
+## learning_local_credentials
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| user_id | uuid | NO | — |
+| password_hash | text | NO | — |
+| email_verified_at | timestamp with time zone | YES | — |
+| created_at | timestamp with time zone | NO | now() |
+| updated_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_local_credentials_created_at_not_null`: `NOT NULL created_at`
+- `learning_local_credentials_password_hash_not_null`: `NOT NULL password_hash`
+- `learning_local_credentials_pkey`: `PRIMARY KEY (user_id)`
+- `learning_local_credentials_updated_at_not_null`: `NOT NULL updated_at`
+- `learning_local_credentials_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES learning.learning_users(id)`
+- `learning_local_credentials_user_id_not_null`: `NOT NULL user_id`
+
+Chỉ mục:
+
+- `CREATE UNIQUE INDEX learning_local_credentials_pkey ON learning.learning_local_credentials USING btree (user_id)`
+
 ## learning_meanings
 
 | Cột | Kiểu PostgreSQL | NULL | Mặc định |
@@ -1349,6 +1284,30 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_notification_events_pkey ON learning.learning_notification_events USING btree (id)`
 - `CREATE UNIQUE INDEX learning_notification_events_user_id_task_id_type_schedule__key ON learning.learning_notification_events USING btree (user_id, task_id, type, schedule_version)`
 - `CREATE INDEX learning_notification_queue ON learning.learning_notification_events USING btree (status, next_attempt_at, scheduled_at)`
+
+## learning_oauth_requests
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| state_hash | text | NO | — |
+| nonce | text | NO | — |
+| code_verifier | text | NO | — |
+| expires_at | timestamp with time zone | NO | — |
+| created_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_oauth_requests_code_verifier_not_null`: `NOT NULL code_verifier`
+- `learning_oauth_requests_created_at_not_null`: `NOT NULL created_at`
+- `learning_oauth_requests_expires_at_not_null`: `NOT NULL expires_at`
+- `learning_oauth_requests_nonce_not_null`: `NOT NULL nonce`
+- `learning_oauth_requests_pkey`: `PRIMARY KEY (state_hash)`
+- `learning_oauth_requests_state_hash_not_null`: `NOT NULL state_hash`
+
+Chỉ mục:
+
+- `CREATE INDEX learning_oauth_requests_expiry_idx ON learning.learning_oauth_requests USING btree (expires_at)`
+- `CREATE UNIQUE INDEX learning_oauth_requests_pkey ON learning.learning_oauth_requests USING btree (state_hash)`
 
 ## learning_plan_tasks
 
@@ -2057,6 +2016,9 @@ Chỉ mục:
 | created_at | timestamp with time zone | NO | now() |
 | updated_at | timestamp with time zone | NO | now() |
 | notification_preferences | jsonb | NO | '{"version": 1, "quietEnd": "07:00:00", "timezone": "Asia/Ho_Chi_Minh", "quietStart": "22:00:00", "enabledTypes": ["study_reminder", "due_reminder", "overdue_reminder"]}'::jsonb |
+| email | text | YES | — |
+| preferred_language | character varying(10) | YES | — |
+| timezone | text | NO | 'Asia/Ho_Chi_Minh'::text |
 
 Ràng buộc:
 
@@ -2068,13 +2030,17 @@ Ràng buộc:
 - `learning_users_notification_preferences_check`: `CHECK ((jsonb_typeof(notification_preferences) = 'object'::text))`
 - `learning_users_notification_preferences_not_null`: `NOT NULL notification_preferences`
 - `learning_users_pkey`: `PRIMARY KEY (id)`
+- `learning_users_preferred_language_check`: `CHECK (((preferred_language)::text = ANY ((ARRAY['en'::character varying, 'zh'::character varying])::text[])))`
 - `learning_users_status_check`: `CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text, 'deleted'::text])))`
 - `learning_users_status_not_null`: `NOT NULL status`
+- `learning_users_timezone_check`: `CHECK (((length(timezone) >= 1) AND (length(timezone) <= 100)))`
+- `learning_users_timezone_not_null`: `NOT NULL timezone`
 - `learning_users_ui_locale_not_null`: `NOT NULL ui_locale`
 - `learning_users_updated_at_not_null`: `NOT NULL updated_at`
 
 Chỉ mục:
 
+- `CREATE UNIQUE INDEX learning_users_email_unique ON learning.learning_users USING btree (lower(email)) WHERE (email IS NOT NULL)`
 - `CREATE UNIQUE INDEX learning_users_pkey ON learning.learning_users USING btree (id)`
 
 ## schema_migrations

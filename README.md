@@ -17,9 +17,9 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 - GET /health: 200 khi process đang chạy; không cần database.
 - GET /health/ready: kiểm tra SELECT 1; trả 503 nếu chưa cấu hình/kết nối được DB.
 - GET /api-docs/: giao diện Swagger UI cho FE; GET /openapi.yaml: hợp đồng OpenAPI gốc.
-- /api/v2: đã mount 100 route nghiệp vụ với validation và phân quyền bước đầu. Service chưa triển khai nên request hợp lệ trả 501; route không tồn tại trả 404.
-- Đã có middleware bảo mật, CORS allowlist, rate limit, request ID, validation, xử lý lỗi và shutdown.
-- Auth mới có hợp đồng adapter xác minh token và middleware phân quyền. Chưa có đăng ký/đăng nhập, cấp token hay kết nối Supabase Auth. Route riêng tư không có token trả 401; có token nhưng chưa cấu hình adapter trả 503.
+- /api/v2: đã mount 97 route nghiệp vụ. Auth/user đã triển khai; các module học tập còn scaffold trả 501. Route không tồn tại trả 404.
+- Đã có middleware bảo mật, CORS, rate limit, request ID, validation, xử lý lỗi và shutdown. `CORS_ORIGINS=*` cho phép mọi browser origin; có thể giới hạn bằng danh sách origin phân cách bởi dấu phẩy. Khởi động lại backend sau khi sửa `.env`.
+- Auth dùng JWT của ứng dụng, Google OAuth 2.0 (ID token và authorization code + PKCE), đăng ký email/OTP, login, refresh rotation, logout và reset mật khẩu qua Resend. API user có hồ sơ, tùy chọn và quản lý vai trò/audit. Xem [cấu hình và ví dụ auth/user](docs/auth-users.md).
 
 ## Kết nối Supabase PostgreSQL
 
@@ -35,7 +35,7 @@ Supabase Data API/RLS cần cấu hình riêng nếu cho client truy cập trự
 Để dùng cấu hình DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, xem [hướng dẫn migrate lên Supabase](docs/supabase-migration.md).
 Xem [thiết kế database và ERD](docs/database-design.md), [từ điển dữ liệu](docs/database-dictionary.md)
 và [hướng dẫn migration](migrations/README.md). Schema riêng `learning` chỉ truy cập qua Express;
-repository dùng tên đầy đủ như `learning.learning_courses`. Auth provider/identity adapter vẫn cần triển khai.
+repository dùng tên đầy đủ như `learning.learning_courses`. Migration 008 mới bổ sung schema auth/user, đã kiểm thử offline; cần áp dụng trên database đã chọn trước khi dùng API mới. Toàn bộ 9 migration tạo 53 bảng nghiệp vụ và 1 view. Migration 009 gỡ 5 bảng community; chưa áp dụng lên database thật.
 
 Migration 007 thêm phiên luyện/đáp án từng câu, chặn hoàn thành sớm và tắt cấu hình cộng đồng cho en/zh. Xem [thiết kế luyện tập mobile](docs/mobile-practice.md).
 
@@ -55,7 +55,7 @@ src/
   jobs/                     # Worker nền (chưa triển khai)
   shared/                   # AppError, response và logger
 docs/                       # Phạm vi module, hướng dẫn FE và OpenAPI hợp đồng dự kiến
-migrations/                 # 7 migration PostgreSQL, có checksum và transaction
+migrations/                 # 8 migration PostgreSQL, có checksum và transaction
 seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
 scripts/                    # Kiểm tra cú pháp và kết nối DB
 tests/                      # Kiểm tra nền tảng HTTP và transaction
@@ -63,7 +63,7 @@ tests/                      # Kiểm tra nền tảng HTTP và transaction
 
 Các module: auth, users, courses, features, lessons, exercises, vocabulary, reviews, grammar,
 handwriting (scaffold, chưa có bảng trong bản 51), practice, pronunciation, assessments, games,
-planner, notifications, progress, community.
+planner, notifications, progress.
 Xem [Swagger UI](http://127.0.0.1:3000/api-docs/), [phạm vi module](docs/modules.md), [hướng dẫn tích hợp FE](docs/api-guide.md) và [OpenAPI](docs/openapi.yaml). Chạy `npm start` trước khi mở Swagger UI.
 
 ## Thêm một endpoint
@@ -73,7 +73,7 @@ Xem [Swagger UI](http://127.0.0.1:3000/api-docs/), [phạm vi module](docs/modul
 3. Chọn hàm service theo tên nghiệp vụ đã có khung, kiểm tra quyền và gọi repository/transaction cần thiết.
 4. Controller cùng tên nhận req.validated/req.user, gọi service và sendData; chọn mã HTTP phù hợp khi hoàn thiện.
 5. Route được tạo từ hợp đồng, gắn authenticate(adapter), authorize(...) và validate(schema) theo khai báo.
-6. Thêm kiểm thử hành vi thực tế. Các khung service/repository hiện ném lỗi 501.
+6. Thêm kiểm thử hành vi thực tế. Các module ngoài auth/user hiện còn ném lỗi 501.
 
 Adapter auth phải xác minh token thực sự (chữ ký, hạn, issuer, audience), trả { id, roles } từ nguồn tin cậy;
 token không hợp lệ trả null hoặc ném AppError(401, ...). Lỗi nhà cung cấp cần ánh xạ thành AppError(503, ...).

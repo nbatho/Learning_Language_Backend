@@ -16,11 +16,10 @@ import { createGamesRouter } from '../modules/games/games.routes.js';
 import { createPlannerRouter } from '../modules/planner/planner.routes.js';
 import { createNotificationsRouter } from '../modules/notifications/notifications.routes.js';
 import { createProgressRouter } from '../modules/progress/progress.routes.js';
-import { createCommunityRouter } from '../modules/community/community.routes.js';
 
-export function createApiRouter(verifyAccessToken) {
+export function createApiRouter(verifyAccessToken, { config } = {}) {
   const apiRouter = Router();
-  apiRouter.use('/auth', createAuthRouter(verifyAccessToken));
+  apiRouter.use('/auth', createAuthRouter(verifyAccessToken, config));
   apiRouter.use('/users', createUsersRouter(verifyAccessToken));
   apiRouter.use('/courses', createCoursesRouter(verifyAccessToken));
   apiRouter.use('/features', createFeaturesRouter(verifyAccessToken));
@@ -37,6 +36,5 @@ export function createApiRouter(verifyAccessToken) {
   apiRouter.use('/planner', createPlannerRouter(verifyAccessToken));
   apiRouter.use('/notifications', createNotificationsRouter(verifyAccessToken));
   apiRouter.use('/progress', createProgressRouter(verifyAccessToken));
-  apiRouter.use('/community', createCommunityRouter(verifyAccessToken));
   return apiRouter;
 }

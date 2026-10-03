@@ -11,7 +11,8 @@ export function authenticate(verifyAccessToken) {
     if (!identity || typeof identity.id !== 'string' || !identity.id) {
       throw new AppError(401, 'INVALID_TOKEN', 'Access token is invalid or expired.');
     }
-    req.user = { id: identity.id, roles: Array.isArray(identity.roles) ? identity.roles : [] };
+    req.user = { id: identity.id, roles: Array.isArray(identity.roles) ? identity.roles : [],
+      ...(typeof identity.sessionId === 'string' ? { sessionId: identity.sessionId } : {}) };
     next();
   };
 }

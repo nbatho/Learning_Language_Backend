@@ -1,33 +1,41 @@
 import { getPool } from '../../database/pool.js';
-import { notImplemented } from '../../shared/errors/app-error.js';
 
-// Accept the transaction client from a service when several writes must be atomic.
-// Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
 export function createRepository(db = getPool()) {
   return {
-    async getProfile(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('users repository.getProfile');
+    async getProfile({ userId }) {
+      const { rows } = await db.query(`SELECT u.id, u.display_name AS "displayName", u.email,
+        u.preferred_language AS "preferredLanguage", u.timezone,
+        u.ui_locale AS "uiLocale", u.explanation_locale AS "explanationLocale",
+        u.created_at AS "createdAt", u.updated_at AS "updatedAt",
+        ARRAY(SELECT role FROM learning.learning_user_roles WHERE user_id = u.id ORDER BY role) AS roles
+        FROM learning.learning_users u WHERE u.id = $1 AND u.status = 'active'`, [userId]);
+      return rows[0];
     },
-    async updateProfile(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('users repository.updateProfile');
+    async updateProfile({ userId, displayName, preferredLanguage, timezone, uiLocale, explanationLocale }) {
+      await db.query(`UPDATE learning.learning_users SET
+        display_name = COALESCE($2, display_name), preferred_language = COALESCE($3, preferred_language),
+        timezone = COALESCE($4, timezone), ui_locale = COALESCE($5, ui_locale),
+        explanation_locale = COALESCE($6, explanation_locale), updated_at = now()
+        WHERE id = $1 AND status = 'active'`,
+      [userId, displayName, preferredLanguage, timezone, uiLocale, explanationLocale]);
+      return this.getProfile({ userId });
     },
-    async updatePreferences(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('users repository.updatePreferences');
+    async listRoles({ userId }) {
+      const { rows } = await db.query('SELECT role FROM learning.learning_user_roles WHERE user_id = $1 ORDER BY role', [userId]);
+      return rows.map(({ role }) => role);
     },
-    async listRoles(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('users repository.listRoles');
+    async assignRole({ userId, role }) {
+      const { rows } = await db.query(`INSERT INTO learning.learning_user_roles (user_id, role)
+        VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING role`, [userId, role]);
+      return rows.length > 0;
     },
-    async assignRole(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('users repository.assignRole');
+    async revokeRole({ userId, role }) {
+      const { rows } = await db.query('DELETE FROM learning.learning_user_roles WHERE user_id = $1 AND role = $2 RETURNING role', [userId, role]);
+      return rows.length > 0;
     },
-    async revokeRole(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('users repository.revokeRole');
+    async auditRole({ actorId, userId, role, action }) {
+      await db.query(`INSERT INTO learning.learning_audit_events (actor_id, action, entity_type, entity_id, metadata)
+        VALUES ($1, $2, 'user', $3, $4::jsonb)`, [actorId, action, userId, JSON.stringify({ role })]);
     },
   };
 }

@@ -2,7 +2,7 @@
 
 Ngày thiết kế: 23/09/2026. Cơ sở nghiệp vụ: [báo cáo phân tích hệ thống](../../Learning_Language_App/docs/bao-cao-phan-tich-thiet-ke-he-thong.html), đặc biệt chương 3, 6, 7, 9 và 10. Cơ sở triển khai: backend Express + `pg` hiện tại và các module trong [modules.md](modules.md).
 
-**Đầu ra hiện tại (29/09/2026):** 53 bảng nghiệp vụ PostgreSQL, 1 view tiến độ, 7 migration, seed cấu hình, sơ đồ ERD, từ điển đầy đủ từng cột và bộ kiểm thử database. Schema đã áp dụng lên Supabase ngày 23/09/2026 và xác nhận 51 bảng, 6 lịch sử migration, ngôn ngữ en/zh, 0 khóa học. Ngày 29/09/2026 đã áp dụng thêm 007 và kiểm chứng 53 bảng, 7 migration, community=false cho en/zh. Xem [phiên luyện mobile và kiểm chứng](mobile-practice.md). Các API nghiệp vụ trong backend vẫn chưa được viết.
+**Đầu ra hiện tại (03/10/2026):** 53 bảng nghiệp vụ PostgreSQL, 1 view tiến độ, 9 migration, seed cấu hình, từ điển dữ liệu và bộ kiểm thử database. Supabase đã xác nhận tới 007 ngày 29/09/2026 với 53 bảng, community=false cho en/zh. Migration 008 và API auth/user đã triển khai, kiểm thử offline; chưa tự áp dụng 008 hoặc 009 lên Supabase. Migration 009 gỡ 5 bảng community và feature flags. Xem [auth/user](auth-users.md) và [phiên luyện mobile](mobile-practice.md). Các module học tập vẫn còn scaffold.
 
 ## 1. Các quyết định chính
 
@@ -20,14 +20,14 @@ Ngày thiết kế: 23/09/2026. Cơ sở nghiệp vụ: [báo cáo phân tích h
 | SRS | Một thẻ/người/mục từ; khóa và chủ đề là bộ lọc qua bảng nối. Không nhân bản thẻ khi cùng từ xuất hiện ở nhiều khóa. |
 | Kiểm tra | Đề revision bất biến; mỗi lần thi có responses, phân công người chấm, lịch sử rubric và kết quả từng phần. Chưa chấm có NULL, không có điểm 0 giả. |
 | Nháp và OCR | Room trên Android giữ nội dung tự luyện, file ghi âm tự luyện, OCR và lịch sử tra cứu. PostgreSQL nhận đáp án luyện viết từng câu và hoạt động Speaking đã tự luyện; file nói/viết của kỳ kiểm tra là luồng riêng. |
-| Xóa | Học liệu/khóa lưu trữ bằng trạng thái; membership rời nhóm và bài đăng xóa mềm. FK mặc định RESTRICT/NO ACTION. Chỉ xóa review card mới cascade review events theo BR04. |
+| Xóa | Học liệu/khóa lưu trữ bằng trạng thái; FK mặc định RESTRICT/NO ACTION. Chỉ xóa review card mới cascade review events theo BR04. |
 
-Không đưa AI Tutor hội thoại mở, cửa hàng hay chấm band chính thức vào schema: báo cáo xác định ngoài phạm vi dù Android hiện có màn chatbot mẫu. Ba bảng handwriting của bản 65 bảng đã bỏ ở bản 51 bảng; module backend còn là scaffold chưa mở tính năng. Luyện viết thường ngày en/zh dùng ordering hoặc multiple_choice với skill=writing; bài viết tự luận chỉ giữ ở luồng kiểm tra riêng. Cộng đồng hoãn sau bản đầu; các bảng giữ lại nhưng feature tắt.
+Không đưa AI Tutor hội thoại mở, cửa hàng hay chấm band chính thức vào schema: báo cáo xác định ngoài phạm vi dù Android hiện có màn chatbot mẫu. Ba bảng handwriting của bản 65 bảng đã bỏ ở bản 51 bảng; module backend còn là scaffold chưa mở tính năng. Luyện viết thường ngày en/zh dùng ordering hoặc multiple_choice với skill=writing; bài viết tự luận chỉ giữ ở luồng kiểm tra riêng. Community đã được loại khỏi sản phẩm; migration 009 xóa 5 bảng liên quan.
 
 ## 2. Điều chỉnh so với báo cáo gốc
 
 1. Báo cáo giả định có `users` và server v1. Workspace backend thực tế chưa có schema tài khoản/v1. Thiết kế dùng `learning_users` làm hồ sơ học tập và `learning_user_identities(provider, subject, user_id)` để liên kết tài khoản đã được xác thực; không tạo hay thay đổi bảng v1 giả định.
-2. Mật khẩu, email xác minh, OTP, refresh token và thu hồi phiên thuộc **identity provider**. Với Supabase Auth, `provider='supabase'`, `subject` là `auth.users.id` đã xác minh qua token; với server cũ dùng provider riêng và ID gốc dạng text. Chỉ provision hồ sơ sau xác minh thành công, trong transaction. Middleware phải ánh xạ subject → application user ID trước khi chạy repository. Không tự nối hai tài khoản chỉ vì cùng email. Lựa chọn nhà cung cấp và adapter FR01 còn phải triển khai; migration này không tạo một hệ thống đăng nhập hoàn chỉnh.
+2. Migration 008 triển khai **JWT của backend và Google OAuth 2.0**. Google có `provider='google'`, `subject` là `sub` đã xác minh. Local password dùng bcrypt trong `learning_local_credentials`; email verification và reset nằm trong `learning_auth_challenges`; refresh token chỉ lưu hash trong session/history. Local profile được tạo trước xác minh email nhưng không được login cho đến khi OTP đúng. Middleware xác minh JWT rồi kiểm tra session, trạng thái user và vai trò. Không tự nối hai tài khoản chỉ vì cùng email. Xem [auth/user](auth-users.md).
 3. Giữ `framework_code + edition` trong phạm vi ngôn ngữ để hai gói bổ trợ zh/en cùng edition không xung đột. `stable_key + revision` của lesson được giới hạn theo course.
 4. `grading` được tách khỏi exercises thành `learning_exercise_keys`. Đề thi dùng lesson có `purpose='assessment_bank'`; không trả các bài này trong API bài học thông thường. Tách bảng giúp giới hạn DTO; không thay thế kiểm tra quyền.
 5. Bổ sung bảng import/review, rubric version, kết quả từng phần, request chống trùng và audit để hiện thực các quy tắc mô tả trong báo cáo nhưng chưa có bảng đầy đủ.
@@ -55,7 +55,7 @@ Migration cũng dừng nếu một exercise cũ gắn nhiều grammar point, con
 
 ## 3. ERD theo nhóm nghiệp vụ
 
-Các nhãn dưới đây bỏ tiền tố `learning_` để dễ đọc. Chi tiết PK/FK, nullability, CHECK và index của toàn bộ 53 bảng nằm trong [từ điển dữ liệu](database-dictionary.md), sinh trực tiếp từ migration đã chạy.
+Các nhãn dưới đây bỏ tiền tố `learning_` để dễ đọc. Sơ đồ này mô tả các bảng học tập sau 009; 5 bảng auth mới được mô tả trong [auth/user](auth-users.md). Chi tiết PK/FK, nullability, CHECK và index của toàn bộ 53 bảng nằm trong [từ điển dữ liệu](database-dictionary.md), sinh trực tiếp từ migration đã chạy.
 
 ### 3.1. Tài khoản, học liệu và từ điển
 
@@ -120,24 +120,17 @@ erDiagram
   assessment_attempts ||--o{ assessment_review_requests : appeals
 ```
 
-### 3.4. Cộng đồng và thông báo
+### 3.4. Thông báo và vận hành
 
 ```mermaid
 erDiagram
-  community_groups ||--o{ community_memberships : contains
-  users ||--o{ community_memberships : joins
-  community_groups ||--o{ community_posts : contains
-  community_posts ||--o{ community_comments : discusses
-  community_posts o|--o{ community_reports : reports
-  community_comments o|--o{ community_reports : reports
-  community_reports ||--o{ audit_events : moderated_by
   users ||--o{ device_tokens : registers
   plan_tasks ||--o{ notification_events : schedules
   notification_events ||--o{ notification_deliveries : sends
   device_tokens ||--o{ notification_deliveries : receives
 ```
 
-Một report tham chiếu **đúng một** post hoặc comment. Đường optional trong ERD không thay thế CHECK này. Quan hệ 1–N bắt buộc ở đề đã published; bản draft được phép chưa có đủ section/item. Stimulus, ví dụ, lịch rảnh, tùy chọn nhắc và đáp án game là JSON trong thực thể cha nên không hiện thành bảng ở ERD.
+Quan hệ 1–N bắt buộc ở đề đã published; bản draft được phép chưa có đủ section/item. Stimulus, ví dụ, lịch rảnh, tùy chọn nhắc và đáp án game là JSON trong thực thể cha nên không hiện thành bảng ở ERD.
 
 ## 4. Nhóm bảng và truy vết yêu cầu
 
@@ -145,7 +138,7 @@ Trong cột bảng, mọi tên đều có tiền tố `learning_` trong SQL.
 
 | Nhóm | Bảng | Yêu cầu |
 |---|---|---|
-| Hồ sơ và phân quyền | users, user_identities, user_roles | FR01; adapter xác thực/OTP/session ở provider |
+| Hồ sơ và phân quyền | users, user_identities, user_roles, local_credentials, auth_sessions, auth_refresh_history, oauth_requests, auth_challenges | FR01; JWT backend, Google và Resend |
 | Khả năng sản phẩm | languages, courses.feature_flags; mã hợp lệ trong code | FR02, kiểm tra feature theo khóa/ngôn ngữ |
 | Chương trình và biên soạn | curriculum_versions, content_imports, courses, units, lessons, lesson_prerequisites | FR02–03, FR12 |
 | Nội dung và đáp án | lessons.content.stimuli, exercises, exercise_keys | FR03–04; FR08–09 dùng prompt/guidance |
@@ -158,7 +151,6 @@ Trong cột bảng, mọi tên đều có tiền tố `learning_` trong SQL.
 | Ngân hàng đề | rubrics, assessments, assessment_sections, assessment_items | FR16, FR18 |
 | Giao/làm/chấm bài | assessment_assignments, assessment_attempts, assessment_responses, review_assignments, rubric_scores, assessment_section_results, assessment_review_requests | FR16, FR18; T22, T24 |
 | Trò chơi | game_sessions, game_sessions.answers | FR17; T23 |
-| Thảo luận | community_groups, community_memberships, community_posts, community_comments, community_reports, audit_events | FR19/T26 hoãn, feature tắt |
 | Nhắc học | users.notification_preferences, device_tokens, notification_events, notification_deliveries | FR11; T13, T28 |
 | Nhật ký quản trị | audit_events | Import, phân công người chấm, thay đổi quyền/chấm/kiểm duyệt |
 
@@ -181,7 +173,6 @@ Database không biết danh tính HTTP chỉ từ kết nối `pg`. FK đúng ch
 | Khung rảnh | Một plan active/user/course, task đúng resource, availability là JSON array | Validator kiểm tra weekday 1–7, start < end, timezone IANA, khung không chồng, DST, task nằm trọn khung, không vượt phút/đè lịch. Khóa plan khi xếp/dời, version conflict trả 409 |
 | Thời lượng | Một study session active/user; active_seconds không âm/không vượt thời gian session | Heartbeat 30s, không tính thêm sau 120s vắng heartbeat, đóng khi nền; khóa user/session khi mở phiên mới |
 | Game | Mode hợp lệ, `answers` là JSON array trong session, điểm 0–100 | Khóa hàng session và kiểm tra question_id chưa tồn tại; selected_id thuộc snapshot; server time; chỉ nhận đáp án đầu trước hạn; matching 5 cặp ×20, quiz 10 câu ×10, không cộng vào độ chính xác học |
-| Cộng đồng | FK membership, post/comment cùng nhóm; report đúng một target; giới hạn chữ; audit append-only | Membership active, nhóm active, quyền tác giả/moderator, optimistic version, rate limit; nội dung plain text, escape khi hiển thị |
 | Thông báo | Event key và delivery duy nhất; event/device cùng user; retry ≤3; một account active/installation | Kiểm tra trạng thái plan/task, scheduleVersion, giờ yên lặng, ≤3 sự kiện/ngày/user, claim có hạn, retry, token revocation và xác nhận thiết bị |
 
 Các trạng thái trong CHECK là tập giá trị hợp lệ; trừ những trigger nêu trên, đồ thị chuyển trạng thái được kiểm soát bởi service. Đây không phải hệ thống API/RLS đã hoàn chỉnh.
@@ -242,7 +233,7 @@ Tra từ: chuẩn hóa Unicode NFC, case theo ngôn ngữ và chính sách pinyi
 
 Phiên mobile lấy độ chính xác từ đáp án đầu trong practice_answers, nối phiên/khóa/ngôn ngữ và lọc skill của exercise; không đếm retry hoặc cộng đôi vào attempts. Biểu đồ thời lượng lấy từ study_sessions, độ chính xác lấy từ attempts (`sum(correct_items)/sum(total_items)`), từ đã ôn là `count(distinct card.lexeme_id)` qua review_events, điểm kỹ năng lấy từ section_results của attempt graded. Lọc khoảng thời gian `[from,to)` và user/course trước khi group. Session qua nửa đêm cần chia active time theo ngày tại aggregator, không dồn toàn bộ vào ngày bắt đầu. Múi giờ dùng `AT TIME ZONE $timezone`; ngày không có điểm để NULL. Khi xóa thẻ, event bị xóa theo báo cáo, nên thống kê từ đã ôn của thẻ đó cũng mất; nếu muốn giữ lịch sử cần thay chính sách bằng migration riêng.
 
-Index lịch sử attempt, bài đăng/phân trang, assignment due, task calendar, worker queue và media cleanup có trong DDL. Chỉ tạo thêm index sau EXPLAIN ANALYZE trên dữ liệu đại diện; không dùng GIN cho mọi JSONB. Lưu ý các FK phụ chưa có index riêng nếu chưa có truy vấn tương ứng; cân nhắc khi thao tác xóa/lưu trữ tăng tải.
+Index lịch sử attempt, assignment due, task calendar, worker queue và media cleanup có trong DDL. Chỉ tạo thêm index sau EXPLAIN ANALYZE trên dữ liệu đại diện; không dùng GIN cho mọi JSONB. Lưu ý các FK phụ chưa có index riêng nếu chưa có truy vấn tương ứng; cân nhắc khi thao tác xóa/lưu trữ tăng tải.
 
 ## 8. Quyền và vòng đời dữ liệu
 
@@ -252,7 +243,7 @@ Migration dùng owner role trong môi trường phát triển. Production nên t
 
 | Dữ liệu | Chính sách |
 |---|---|
-| Password/OTP/refresh token | Do provider quản lý; không có plaintext hoặc token trong bảng learning |
+| Password/OTP/refresh token | Backend chỉ lưu password hash bcrypt, OTP/reset hash và refresh hash; Google token không lưu |
 | Nội dung học đã publish | Giữ revision để giải thích lịch sử; archive thay vì xóa |
 | Audio phát âm | Media expires_at ≤24h; worker xóa ngay sau xử lý nếu được, retry không kéo dài quá 24h; giữ feedback/metrics hợp lệ |
 | Audio kiểm tra đang upload/chưa nộp | Đặt expires_at ngắn theo thời hạn attempt và cửa sổ retry; dọn object mồ côi |
@@ -282,7 +273,10 @@ DataStore giữ activeCourseId, locale và cache cấu hình nhắc có version;
 | [004_community_notifications.sql](../migrations/004_community_notifications.sql) | Community, moderation, notification outbox/delivery, audit |
 | [005_integrity.sql](../migrations/005_integrity.sql) | Publication freeze, validation, retention guard, deferred grade checks, thu hồi quyền |
 | [006_simplify_to_51.sql](../migrations/006_simplify_to_51.sql) | Chuyển dữ liệu từ 14 bảng phụ, giữ 51 bảng và view tiến độ |
-| [007_mobile_practice.sql](../migrations/007_mobile_practice.sql) | Hai bảng phiên/đáp án, guard hoàn thành, view tiến độ và tắt cộng đồng |(../seeds/001_reference_data.sql) | zh/en và 13 tính năng trong languages.capabilities |
+| [007_mobile_practice.sql](../migrations/007_mobile_practice.sql) | Hai bảng phiên/đáp án, guard hoàn thành, view tiến độ và tắt cộng đồng |
+| [008_auth_users.sql](../migrations/008_auth_users.sql) | Hồ sơ và 5 bảng auth |
+| [009_remove_community.sql](../migrations/009_remove_community.sql) | Xóa 5 bảng community và feature flags |
+| [001_reference_data.sql](../seeds/001_reference_data.sql) | zh/en và 12 tính năng trong languages.capabilities |
 
 Không seed tài khoản admin hay mật khẩu mặc định. Không bịa source_hash của giáo trình, ngày thẩm định hoặc tự publish 22 bài chưa biên soạn. Dữ liệu fixture trong test có nhãn test và chỉ sống trong bộ nhớ.
 

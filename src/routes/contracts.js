@@ -1,4 +1,4 @@
-// Contract-first scaffolds. Services still return 501 until implemented.
+// Shared request/response contracts. Auth and users are implemented; other modules remain scaffolds.
 // Keep request schemas here so HTTP validation and OpenAPI stay aligned.
 const str = (maxLength = 255) => ({ type: 'string', minLength: 1, maxLength });
 const uuid = { type: 'string', format: 'uuid' };
@@ -36,14 +36,15 @@ const featureFlags = object({
   listening: optional(bool), reading: optional(bool), writing: optional(bool),
   speaking: optional(bool), pronunciation: optional(bool), ocr: optional(bool),
   assessment: optional(bool), games: optional(bool), planner: optional(bool),
-  community: optional(bool),
 });
 const answerValue = { oneOf: [str(200), array(str(100), 100)] };
 const scheduleWindow = object({ weekday: integer(1, 7), start: str(5), end: str(5) });
 const assessmentResponse = object({ itemId: uuid, value: { oneOf: [str(50000), array(str(100), 100)] } });
 
 export const dataSchemas = {
-  UserProfile: object({ id: uuid, displayName: str(120), email: nullable(str(320)), preferredLanguage: nullable(language), timezone: str(100), roles: array(str(40)) }),
+  UserProfile: object({ id: uuid, displayName: str(100), email: nullable(str(320)), preferredLanguage: nullable(language),
+    timezone: str(100), uiLocale: str(10), explanationLocale: str(10), roles: array(str(40)), createdAt: dateTime, updatedAt: dateTime }),
+  AuthSession: object({ accessToken: str(4096), refreshToken: str(64), expiresAt: dateTime, user: ref('UserProfile') }),
   Language: object({ code: language, name: str(80), capabilities: featureFlags }),
   Course: object({ id: uuid, languageCode: language, title: str(200), level: str(40), status: str(40), featureFlags }),
   Unit: object({ id: uuid, courseId: uuid, title: str(200), order: integer() }),
@@ -71,9 +72,6 @@ export const dataSchemas = {
   CourseProgress: object({ courseId: uuid, completedLessons: integer(), totalLessons: integer(), percent: number() }),
   Stats: object({ from: date, to: date, timezone: str(100), activeSeconds: integer(), completedLessons: integer(), reviewedLexemes: integer(), accuracy: nullable(number()) }),
   StudySession: object({ id: uuid, courseId: uuid, status: str(40), startedAt: dateTime, activeSeconds: integer() }),
-  CommunityGroup: object({ id: uuid, name: str(200), description: nullable(str(2000)), memberCount: integer() }),
-  CommunityPost: object({ id: uuid, groupId: uuid, authorId: uuid, text: str(10000), createdAt: dateTime, commentCount: integer() }),
-  CommunityComment: object({ id: uuid, postId: uuid, authorId: uuid, text: str(5000), createdAt: dateTime }),
 };
 
 function operation(method, path, handler, summary, options = {}) {
@@ -87,18 +85,28 @@ const del = (path, handler, summary, options) => operation('delete', path, handl
 
 export const contracts = {
   auth: [
-    post('/register', 'register', 'Đăng ký tài khoản', { public: true, body: object({ email: { type: 'string', format: 'email' }, password: str(128), displayName: str(120) }), data: receipt }),
-    post('/otp/verify', 'verifyOtp', 'Xác minh mã OTP', { public: true, body: object({ email: { type: 'string', format: 'email' }, code: str(20) }), data: confirmation }),
-    post('/login', 'login', 'Đăng nhập', { public: true, body: object({ email: { type: 'string', format: 'email' }, password: str(128) }), data: object({ accessToken: str(4096), refreshToken: str(4096), expiresAt: dateTime, user: ref('UserProfile') }) }),
+    post('/register', 'register', 'Đăng ký tài khoản và gửi OTP email', { public: true, status: 201, body: object({ email: { type: 'string', format: 'email', maxLength: 320 }, password: { ...str(72), minLength: 8, description: 'Tối đa 72 byte UTF-8.' }, displayName: str(100) }), data: receipt }),
+    post('/otp/request', 'requestOtp', 'Gửi lại mã OTP email', { public: true, body: object({ email: { type: 'string', format: 'email', maxLength: 320 } }), data: confirmation }),
+    post('/otp/verify', 'verifyOtp', 'Xác minh mã OTP', { public: true, body: object({ email: { type: 'string', format: 'email', maxLength: 320 }, code: { type: 'string', pattern: '^[0-9]{6}$' } }), data: confirmation }),
+    post('/login', 'login', 'Đăng nhập và cấp phiên JWT', { public: true, body: object({ email: { type: 'string', format: 'email', maxLength: 320 }, password: str(128) }), data: ref('AuthSession') }),
+    post('/google', 'googleLogin', 'Đăng nhập bằng Google ID token đã xác minh', { public: true, body: object({ idToken: str(10000) }), data: ref('AuthSession') }),
+    post('/google/link', 'linkGoogle', 'Liên kết Google với tài khoản đang đăng nhập', { body: object({ idToken: str(10000) }), data: confirmation }),
+    get('/google/authorize', 'googleAuthorize', 'Chuyển tới Google OAuth 2.0 với PKCE', { public: true, redirect: true, data: confirmation }),
+    get('/google/callback', 'googleCallback', 'Nhận authorization code và cấp phiên JWT', { public: true, query: object({
+      state: str(128), code: optional(str(4096)), error: optional(str(200)), error_description: optional(str(1000)),
+      scope: optional(str(2000)), authuser: optional(str(10)), prompt: optional(str(100)), hd: optional(str(255)),
+    }), data: ref('AuthSession') }),
     post('/token/refresh', 'refreshToken', 'Làm mới access token', { public: true, body: object({ refreshToken: str(4096) }), data: object({ accessToken: str(4096), refreshToken: str(4096), expiresAt: dateTime }) }),
     post('/logout', 'logout', 'Đăng xuất', { data: confirmation }),
     post('/password/reset-request', 'requestPasswordReset', 'Yêu cầu đặt lại mật khẩu', { public: true, body: object({ email: { type: 'string', format: 'email' } }), data: confirmation }),
-    post('/password/reset', 'resetPassword', 'Đặt lại mật khẩu', { public: true, body: object({ token: str(4096), newPassword: str(128) }), data: confirmation }),
+    post('/password/reset', 'resetPassword', 'Đặt lại mật khẩu và thu hồi các phiên', { public: true, body: object({ token: str(4096), newPassword: { ...str(72), minLength: 8, description: 'Tối đa 72 byte UTF-8.' } }), data: confirmation }),
   ],
   users: [
     get('/me', 'getProfile', 'Hồ sơ người dùng', { data: ref('UserProfile') }),
-    patch('/me', 'updateProfile', 'Cập nhật hồ sơ', { body: object({ displayName: optional(str(120)), preferredLanguage: optional(language), timezone: optional(str(100)) }), data: ref('UserProfile') }),
-    patch('/me/preferences', 'updatePreferences', 'Cập nhật tùy chọn học', { body: object({ preferredLanguage: optional(language), timezone: optional(str(100)) }), data: ref('UserProfile') }),
+    patch('/me', 'updateProfile', 'Cập nhật hồ sơ', { body: object({ displayName: optional(str(100)), preferredLanguage: optional(language), timezone: optional(str(100)),
+      uiLocale: optional(values('vi', 'en', 'zh')), explanationLocale: optional(values('vi', 'en', 'zh')) }), data: ref('UserProfile') }),
+    patch('/me/preferences', 'updatePreferences', 'Cập nhật tùy chọn học', { body: object({ preferredLanguage: optional(language), timezone: optional(str(100)),
+      uiLocale: optional(values('vi', 'en', 'zh')), explanationLocale: optional(values('vi', 'en', 'zh')) }), data: ref('UserProfile') }),
     get('/roles', 'listRoles', 'Danh sách vai trò', { roles: ['content_admin'], query: object({ userId: uuid }), data: array(str(40)) }),
     post('/roles', 'assignRole', 'Gán vai trò', { roles: ['content_admin'], body: object({ userId: uuid, role: values('learner', 'content_admin', 'reviewer') }), data: confirmation }),
     del('/roles/:role', 'revokeRole', 'Thu hồi vai trò', { roles: ['content_admin'], query: object({ userId: uuid }), data: confirmation }),
@@ -211,16 +219,6 @@ export const contracts = {
     post('/study-sessions', 'startStudySession', 'Bắt đầu phiên học', { body: object({ courseId: uuid, clientRequestId: requestId }), data: ref('StudySession') }),
     post('/study-sessions/:sessionId/heartbeat', 'heartbeatStudySession', 'Gửi heartbeat phiên học', { body: object({ activeSeconds: integer(0, 120) }), data: ref('StudySession') }),
     post('/study-sessions/:sessionId/end', 'endStudySession', 'Kết thúc phiên học', { data: ref('StudySession') }),
-  ],
-  community: [
-    get('/groups', 'listGroups', 'Danh sách nhóm', { query: pagination, data: page(ref('CommunityGroup')) }),
-    post('/groups/:groupId/join', 'joinGroup', 'Tham gia nhóm', { data: confirmation }),
-    post('/groups/:groupId/leave', 'leaveGroup', 'Rời nhóm', { data: confirmation }),
-    get('/groups/:groupId/posts', 'listPosts', 'Bài đăng trong nhóm', { query: pagination, data: page(ref('CommunityPost')) }),
-    post('/posts', 'createPost', 'Đăng bài', { body: object({ groupId: uuid, text: str(10000), clientRequestId: requestId }), data: ref('CommunityPost') }),
-    post('/posts/:postId/comments', 'addComment', 'Bình luận', { body: object({ text: str(5000), clientRequestId: requestId }), data: ref('CommunityComment') }),
-    post('/reports', 'reportContent', 'Báo cáo nội dung', { body: object({ postId: optional(uuid), commentId: optional(uuid), reason: str(2000) }), data: receipt }),
-    post('/reports/:reportId/moderate', 'moderateReport', 'Kiểm duyệt báo cáo', { roles: ['content_admin'], body: object({ action: values('dismiss', 'hide', 'remove'), note: optional(str(2000)) }), data: receipt }),
   ],
 };
 
