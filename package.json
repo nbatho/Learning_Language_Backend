@@ -17,6 +17,8 @@
     "db:migrations": "node scripts/migrate-db.js --list",
     "db:migrate": "node scripts/migrate-db.js",
     "db:seed": "node scripts/seed-db.js",
+    "db:import:cedict": "node scripts/import-cedict.js",
+    "db:import:wiktionary-en": "node scripts/import-wiktionary-en.js",
     "test:db": "node --test tests/database.test.js tests/database-simplification.test.js tests/database-mobile-practice.test.js tests/database-remove-community.test.js",
     "db:docs": "node scripts/build-database-reference.js",
     "api:docs": "node scripts/build-openapi.js"
