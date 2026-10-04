@@ -89,11 +89,12 @@ test('business routes validate input and fail closed until services and auth are
   await request(app).get('/api/v2/unknown-route').expect(404);
 });
 
-test('verified routes enforce roles before reaching unfinished services', async () => {
-  const app = createApp({ config, verifyAccessToken: async () => ({ id: 'learner-id', roles: ['learner'] }) });
-  const learner = await request(app).get('/api/v2/courses').set('Authorization', 'Bearer valid').expect(501);
-  assert.equal(learner.body.error.code, 'NOT_IMPLEMENTED');
-  await request(app).get('/api/v2/courses?limit=10&languageCode=zh').set('Authorization', 'Bearer valid').expect(501);
+test('verified courses routes work and unfinished services still enforce roles', async () => {
+  const app = createApp({ config, pool: { query: async () => ({ rows: [] }) },
+    verifyAccessToken: async () => ({ id: 'learner-id', roles: ['learner'] }) });
+  const learner = await request(app).get('/api/v2/courses').set('Authorization', 'Bearer valid').expect(200);
+  assert.deepEqual(learner.body.data, { items: [], nextCursor: null });
+  await request(app).get('/api/v2/courses?limit=10&languageCode=zh').set('Authorization', 'Bearer valid').expect(200);
   await request(app).get('/api/v2/courses?limit=invalid').set('Authorization', 'Bearer valid').expect(422);
   const forbidden = await request(app).post('/api/v2/lessons/550e8400-e29b-41d4-a716-446655440000/publish')
     .set('Authorization', 'Bearer valid').send({ expectedVersion: 1 }).expect(403);
