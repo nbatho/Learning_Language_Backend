@@ -40,14 +40,15 @@ export function createRepository(db = getPool()) {
       // Accepts one lexemeId (returns one DTO) or lexemeIds (returns DTOs in the given order).
       const { lexemeId, lexemeIds = [lexemeId], locale = 'vi' } = params;
       if (!lexemeIds.length) return [];
-      const { rows } = await db.query(`SELECT l.id, l.language_code AS "languageCode", l.text, l.pronunciation, l.attributes
+      const { rows } = await db.query(`SELECT l.id, l.language_code AS "languageCode", l.text, l.pronunciation,
+        l.pronunciation_type AS "pronunciationType", l.attributes
         FROM learning.learning_lexemes l
         JOIN learning.learning_content_imports i ON i.id = l.import_id AND i.status = 'approved'
         JOIN learning.learning_languages lang ON lang.code = l.language_code
           AND lang.enabled AND lang.capabilities->'features'->>'vocabulary' = 'true'
         WHERE l.id = ANY($1::uuid[])`, [lexemeIds]);
       const { rows: meaningRows } = await db.query(`SELECT lexeme_id AS "lexemeId", locale,
-        sense_index AS "senseIndex", gloss
+        sense_index AS "senseIndex", gloss, part_of_speech AS "partOfSpeech"
         FROM learning.learning_meanings WHERE lexeme_id = ANY($1::uuid[])
         ORDER BY lexeme_id, locale, sense_index`, [lexemeIds]);
       const byId = new Map(rows.map(({ attributes, ...lexeme }) => {
@@ -56,7 +57,8 @@ export function createRepository(db = getPool()) {
         // Prefer the learner's explanation locale, then Vietnamese, then any reviewed locale.
         const chosen = [locale, 'vi'].find((code) => locales.includes(code)) ?? locales[0];
         const meanings = senses.filter((meaning) => meaning.locale === chosen)
-          .map(({ senseIndex, gloss }) => ({ senseIndex, gloss, examples: [] }));
+          .map(({ senseIndex, locale: senseLocale, partOfSpeech, gloss }) => ({
+            senseIndex, locale: senseLocale, partOfSpeech: partOfSpeech ?? null, gloss, examples: [] }));
         // Only public example text/translation leaves the server; other attributes stay internal.
         const examples = Array.isArray(attributes.examples) ? attributes.examples : [];
         for (const example of examples) {
@@ -67,8 +69,11 @@ export function createRepository(db = getPool()) {
           target.examples.push(item.translation ? `${item.text} — ${item.translation}` : item.text);
         }
         const audio = attributes.audioUrl ?? attributes.audioPath;
-        return [lexeme.id, { ...lexeme,
-          meanings: meanings.map(({ gloss, examples: list }) => (list.length ? { gloss, examples: list } : { gloss })),
+        // Traditional forms are stored for zh (CC-CEDICT); other languages return an empty list.
+        const traditional = Array.isArray(attributes.traditional)
+          ? attributes.traditional.filter((form) => typeof form === 'string' && form.trim()).slice(0, 20) : [];
+        return [lexeme.id, { ...lexeme, traditional,
+          meanings: meanings.map(({ examples: list, ...meaning }) => (list.length ? { ...meaning, examples: list } : meaning)),
           audioUrl: typeof audio === 'string' && audio ? audio : null }];
       }));
       const items = lexemeIds.map((id) => byId.get(id)).filter(Boolean);

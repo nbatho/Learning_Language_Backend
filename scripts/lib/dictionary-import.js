@@ -38,19 +38,22 @@ export async function insertLexemes(client, { importId, languageCode, pronunciat
   return { inserted: fresh.length, skippedExisting: lexemes.length - fresh.length, meanings };
 }
 
-async function inspect(client, { manifestKey, languageCode }) {
+async function inspect(client, { manifestKey, languageCodes }) {
   const { rows: imports } = await client.query(`SELECT i.manifest_key, i.status, i.created_at,
-      (SELECT count(*)::int FROM learning.learning_lexemes l WHERE l.import_id = i.id) AS lexemes
+      (SELECT count(*)::int FROM learning.learning_lexemes l WHERE l.import_id = i.id) AS lexemes,
+      (SELECT count(*)::int FROM learning.learning_topics t WHERE t.import_id = i.id) AS topics
     FROM learning.learning_content_imports i WHERE i.manifest_key = $1 ORDER BY i.created_at`, [manifestKey]);
   const { rows: [totals] } = await client.query(`SELECT
-      (SELECT count(*)::int FROM learning.learning_lexemes WHERE language_code = $1) AS language_lexemes,
-      pg_size_pretty(pg_database_size(current_database())) AS database_size`, [languageCode]);
+      (SELECT count(*)::int FROM learning.learning_lexemes WHERE language_code = ANY($1::text[])) AS language_lexemes,
+      pg_size_pretty(pg_database_size(current_database())) AS database_size`, [languageCodes]);
   console.log(JSON.stringify({ imports, ...totals }, null, 2));
 }
 
 // CLI: --inspect | --dry-run <file[.gz]> | --apply <file[.gz]>. load(text) returns
-// { lexemes, sourceReferences, report } or throws when the file is not the expected dataset.
+// { lexemes, sourceReferences, report } or throws when the file is not the expected dataset. Imports that
+// are not lexemes (topics) return insert(client, importId) instead of lexemes; languageCode may be a list.
 export async function runDictionaryImport({ script, manifestKey, authorName, languageCode, pronunciationType, lockKey, load }) {
+  const languageCodes = [].concat(languageCode);
   const [mode, file] = process.argv.slice(2);
   if (!['--inspect', '--dry-run', '--apply'].includes(mode) || (mode !== '--inspect' && !file)) {
     console.error(`Usage: node scripts/${script} --inspect | --dry-run <file[.gz]> | --apply <file[.gz]>`);
@@ -62,21 +65,24 @@ export async function runDictionaryImport({ script, manifestKey, authorName, lan
   try {
     client = await getPool().connect();
     if (mode === '--inspect') {
-      await inspect(client, { manifestKey, languageCode });
+      await inspect(client, { manifestKey, languageCodes });
       return;
     }
     const raw = await readFile(file);
     const text = (file.endsWith('.gz') ? gunzipSync(raw) : raw).toString('utf8');
     const manifestHash = createHash('sha256').update(text).digest('hex');
-    const { lexemes, sourceReferences, report } = load(text);
+    const { lexemes, sourceReferences, report, insert } = load(text);
+    const counts = lexemes ? { lexemes: lexemes.length } : {};
 
     const migrations = await readMigrations();
     const { rows: applied } = await client.query('SELECT name, checksum FROM learning.schema_migrations ORDER BY name');
     if (applied.length !== migrations.length || applied.some((row, i) => row.name !== migrations[i].name || row.checksum !== migrations[i].checksum)) {
       throw new Error('Target database migrations do not match the repository migrations');
     }
-    const { rows: [language] } = await client.query('SELECT 1 FROM learning.learning_languages WHERE code = $1', [languageCode]);
-    if (!language) throw new Error(`Target database has no ${languageCode} reference language; run db:seed first`);
+    const { rows: languages } = await client.query('SELECT code FROM learning.learning_languages WHERE code = ANY($1::text[])', [languageCodes]);
+    if (languages.length !== languageCodes.length) {
+      throw new Error(`Target database lacks reference languages ${languageCodes.join(', ')}; run db:seed first`);
+    }
 
     await client.query('BEGIN');
     transactionOpen = true;
@@ -93,11 +99,14 @@ export async function runDictionaryImport({ script, manifestKey, authorName, lan
         (manifest_key, manifest_hash, source_references, authored_by, status, validation_report)
       VALUES ($1, $2, $3::jsonb, $4, 'draft', $5::jsonb) RETURNING id`,
     [manifestKey, manifestHash, JSON.stringify(sourceReferences.map((source) => ({ ...source, sha256: manifestHash }))), author.id,
-      JSON.stringify({ publicationBlocked: true, ...report, lexemes: lexemes.length })]);
-    const result = await insertLexemes(client, { importId: contentImport.id, languageCode, pronunciationType, lexemes });
+      JSON.stringify({ publicationBlocked: true, ...report, ...counts })]);
+    const result = insert
+      ? await insert(client, contentImport.id)
+      : await insertLexemes(client, { importId: contentImport.id, languageCode, pronunciationType, lexemes });
     await client.query('UPDATE learning.learning_content_imports SET validation_report = validation_report || $2::jsonb WHERE id = $1',
-      [contentImport.id, JSON.stringify({ insertedLexemes: result.inserted, skippedExistingHeadwords: result.skippedExisting, meanings: result.meanings })]);
-    const summary = { importId: contentImport.id, status: 'draft', ...report, lexemes: lexemes.length, ...result };
+      [contentImport.id, JSON.stringify(insert ? result
+        : { insertedLexemes: result.inserted, skippedExistingHeadwords: result.skippedExisting, meanings: result.meanings })]);
+    const summary = { importId: contentImport.id, status: 'draft', ...report, ...counts, ...result };
     await client.query(mode === '--apply' ? 'COMMIT' : 'ROLLBACK');
     transactionOpen = false;
     console.log(JSON.stringify({ mode: mode === '--apply' ? 'applied' : 'dry_run_rolled_back', ...summary }, null, 2));

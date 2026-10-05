@@ -74,10 +74,12 @@ test('import skips course words and the API repository serves Vietnamese senses 
   const repository = createRepository(db);
   const found = await repository.searchLexemes({ languageCode: 'en', text: 'ru', limit: 5, locale: 'vi' });
   assert.deepEqual(found.items.map((item) => item.text), ['run']);
+  assert.equal(found.items[0].pronunciationType, 'ipa');
+  assert.deepEqual(found.items[0].traditional, []);
   assert.deepEqual(found.items[0].meanings, [
-    { gloss: 'Sự chạy.', examples: ['at a run — đang chạy'] },
-    { gloss: 'Chạy.', examples: ['to run down a slope — chạy xuống con đường dốc', 'to run fast'] },
-    { gloss: 'Sự chạy.' },
+    { senseIndex: 1, locale: 'vi', partOfSpeech: 'noun', gloss: 'Sự chạy.', examples: ['at a run — đang chạy'] },
+    { senseIndex: 2, locale: 'vi', partOfSpeech: 'verb', gloss: 'Chạy.', examples: ['to run down a slope — chạy xuống con đường dốc', 'to run fast'] },
+    { senseIndex: 3, locale: 'vi', partOfSpeech: 'verb', gloss: 'Sự chạy.' },
   ]);
   const byGloss = await repository.searchLexemes({ languageCode: 'en', text: 'đánh bóng', limit: 5, locale: 'vi' });
   assert.deepEqual(byGloss.items.map((item) => item.text), ['polish']);

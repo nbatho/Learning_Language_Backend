@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { buildLexemes, normalizePinyin, parseCedict, toDisplayPinyin } from '../scripts/lib/cedict.js';
 import { insertLexemes } from '../scripts/lib/dictionary-import.js';
+import { createRepository } from '../src/modules/vocabulary/vocabulary.repository.js';
 
 const sample = `# CC-CEDICT
 #! format=ts
@@ -80,4 +81,12 @@ test('import skips headwords already in the dictionary and stores English senses
   assert.deepEqual(rows.find((row) => row.stable_key === 'zh:行|xing2'), { stable_key: 'zh:行|xing2', pronunciation: 'xíng',
     normalized_pronunciation: 'xing', glosses: ['to walk; to go', 'OK!'], english: true });
   await assert.rejects(insertLexemes(db, { importId: cedict, languageCode: 'zh', pronunciationType: 'pinyin', lexemes: [{ ...lexemes[0], stableKey: 'zh:学习', normalizedText: 'new' }] }), /already belongs/);
+
+  const { rows: [reviewer] } = await db.query(`INSERT INTO learning.learning_users (display_name) VALUES ('Reviewer') RETURNING id`);
+  await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [cedict, reviewer.id]);
+  const { rows: [hair] } = await db.query(`SELECT id FROM learning.learning_lexemes WHERE stable_key = 'zh:发|fa4'`);
+  assert.deepEqual(await createRepository(db).getLexeme({ lexemeId: hair.id, locale: 'vi' }), {
+    id: hair.id, languageCode: 'zh', text: '发', pronunciation: 'fà', pronunciationType: 'pinyin', traditional: ['髮'],
+    meanings: [{ senseIndex: 1, locale: 'en', partOfSpeech: null, gloss: 'hair' }], audioUrl: null,
+  });
 });
