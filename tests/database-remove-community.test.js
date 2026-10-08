@@ -32,7 +32,7 @@ test('009 removes populated community tables and flags while preserving users, a
     await add('learning_community_reports', { group_id: group.id, comment_id: comment.id, reporter_id: user.id, reason: 'Removed report' });
     const audit = await add('learning_audit_events', { actor_id: user.id, action: 'moderation.hide', entity_type: 'community_report', entity_id: post.id });
     const before = (await db.query("SELECT tablename FROM pg_tables WHERE schemaname='learning' ORDER BY tablename")).rows.map(r => r.tablename);
-    assert.deepEqual(await applyMigrations(db, migrations, sql => db.exec(sql)), ['009_remove_community.sql']);
+    assert.deepEqual(await applyMigrations(db, migrations.slice(0, 9), sql => db.exec(sql)), ['009_remove_community.sql']);
     const after = (await db.query("SELECT tablename FROM pg_tables WHERE schemaname='learning' ORDER BY tablename")).rows.map(r => r.tablename);
     assert.deepEqual(after, before.filter(name => !name.startsWith('learning_community_')));
     assert.equal(after.length, 54); // 53 application tables plus migration history.
@@ -46,7 +46,7 @@ test('009 removes populated community tables and flags while preserving users, a
       assert.equal(isFeatureEnabled('community', capabilities, { community: true }), false);
       assert.equal(isFeatureEnabled('writing', capabilities), true);
     }
-    assert.deepEqual(await applyMigrations(db, migrations, sql => db.exec(sql)), []);
+    assert.deepEqual(await applyMigrations(db, migrations.slice(0, 9), sql => db.exec(sql)), []);
   } finally {
     await db.close();
   }

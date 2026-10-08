@@ -41,7 +41,8 @@ export async function insertLexemes(client, { importId, languageCode, pronunciat
 async function inspect(client, { manifestKey, languageCodes }) {
   const { rows: imports } = await client.query(`SELECT i.manifest_key, i.status, i.created_at,
       (SELECT count(*)::int FROM learning.learning_lexemes l WHERE l.import_id = i.id) AS lexemes,
-      (SELECT count(*)::int FROM learning.learning_topics t WHERE t.import_id = i.id) AS topics
+      (SELECT count(*)::int FROM learning.learning_topics t WHERE t.import_id = i.id) AS topics,
+      (SELECT count(*)::int FROM learning.learning_meanings m WHERE m.import_id = i.id) AS meanings
     FROM learning.learning_content_imports i WHERE i.manifest_key = $1 ORDER BY i.created_at`, [manifestKey]);
   const { rows: [totals] } = await client.query(`SELECT
       (SELECT count(*)::int FROM learning.learning_lexemes WHERE language_code = ANY($1::text[])) AS language_lexemes,

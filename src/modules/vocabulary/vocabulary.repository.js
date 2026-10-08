@@ -23,7 +23,9 @@ export function createRepository(db = getPool()) {
           JOIN learning.learning_content_imports i ON i.id = l.import_id AND i.status = 'approved'
           WHERE l.language_code = $1 AND (l.normalized_text LIKE $3 OR l.normalized_pronunciation LIKE $3
             OR EXISTS (SELECT 1 FROM learning.learning_meanings m WHERE m.lexeme_id = l.id
-              AND to_tsvector('simple', m.gloss) @@ plainto_tsquery('simple', $2)))) matches
+              AND to_tsvector('simple', m.gloss) @@ plainto_tsquery('simple', $2)
+              AND (m.import_id IS NULL OR EXISTS (SELECT 1 FROM learning.learning_content_imports mi
+                WHERE mi.id = m.import_id AND mi.status = 'approved'))))) matches
         WHERE $4::int IS NULL OR (rank, sort_text, id) >
           ($4::int, (SELECT normalized_text FROM learning.learning_lexemes WHERE id = $5::uuid), $5::uuid)
         ORDER BY rank, sort_text, id LIMIT $6`,
@@ -49,7 +51,9 @@ export function createRepository(db = getPool()) {
         WHERE l.id = ANY($1::uuid[])`, [lexemeIds]);
       const { rows: meaningRows } = await db.query(`SELECT lexeme_id AS "lexemeId", locale,
         sense_index AS "senseIndex", gloss, part_of_speech AS "partOfSpeech"
-        FROM learning.learning_meanings WHERE lexeme_id = ANY($1::uuid[])
+        FROM learning.learning_meanings m WHERE lexeme_id = ANY($1::uuid[])
+          AND (m.import_id IS NULL OR EXISTS (SELECT 1 FROM learning.learning_content_imports i
+            WHERE i.id = m.import_id AND i.status = 'approved'))
         ORDER BY lexeme_id, locale, sense_index`, [lexemeIds]);
       const byId = new Map(rows.map(({ attributes, ...lexeme }) => {
         const senses = meaningRows.filter((meaning) => meaning.lexemeId === lexeme.id);

@@ -1123,11 +1123,13 @@ Chỉ mục:
 | sense_index | integer | NO | — |
 | gloss | text | NO | — |
 | part_of_speech | text | YES | — |
+| import_id | uuid | YES | — |
 
 Ràng buộc:
 
 - `learning_meanings_gloss_not_null`: `NOT NULL gloss`
 - `learning_meanings_id_not_null`: `NOT NULL id`
+- `learning_meanings_import_id_fkey`: `FOREIGN KEY (import_id) REFERENCES learning.learning_content_imports(id)`
 - `learning_meanings_lexeme_id_fkey`: `FOREIGN KEY (lexeme_id) REFERENCES learning.learning_lexemes(id)`
 - `learning_meanings_lexeme_id_locale_sense_index_key`: `UNIQUE (lexeme_id, locale, sense_index)`
 - `learning_meanings_lexeme_id_not_null`: `NOT NULL lexeme_id`
@@ -1139,6 +1141,7 @@ Ràng buộc:
 Chỉ mục:
 
 - `CREATE INDEX learning_gloss_search ON learning.learning_meanings USING gin (to_tsvector('simple'::regconfig, gloss))`
+- `CREATE INDEX learning_meanings_import ON learning.learning_meanings USING btree (import_id) WHERE (import_id IS NOT NULL)`
 - `CREATE UNIQUE INDEX learning_meanings_lexeme_id_locale_sense_index_key ON learning.learning_meanings USING btree (lexeme_id, locale, sense_index)`
 - `CREATE UNIQUE INDEX learning_meanings_pkey ON learning.learning_meanings USING btree (id)`
 
