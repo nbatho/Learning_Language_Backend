@@ -7572,6 +7572,15 @@ paths:
                 courseId:
                   type: string
                   format: uuid
+                resourceKind:
+                  type: string
+                  enum:
+                    - lesson
+                    - review
+                    - pronunciation
+                    - game
+                    - assessment
+                    - self_practice
                 clientRequestId:
                   type: string
                   minLength: 1

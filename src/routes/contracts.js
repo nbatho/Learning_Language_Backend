@@ -219,7 +219,7 @@ export const contracts = {
     get('/lessons/:lessonId', 'getLessonProgress', 'Tiến độ bài học', { data: ref('LessonProgress') }),
     get('/stats/weekly', 'getWeeklyStats', 'Thống kê tuần', { query: object({ courseId: optional(uuid), from: date, timezone: str(100) }), data: ref('Stats') }),
     get('/stats/monthly', 'getMonthlyStats', 'Thống kê tháng', { query: object({ courseId: optional(uuid), from: date, timezone: str(100) }), data: ref('Stats') }),
-    post('/study-sessions', 'startStudySession', 'Bắt đầu phiên học', { body: object({ courseId: uuid, clientRequestId: requestId }), data: ref('StudySession') }),
+    post('/study-sessions', 'startStudySession', 'Bắt đầu phiên học', { body: object({ courseId: uuid, resourceKind: optional(values('lesson', 'review', 'pronunciation', 'game', 'assessment', 'self_practice')), clientRequestId: requestId }), data: ref('StudySession') }),
     post('/study-sessions/:sessionId/heartbeat', 'heartbeatStudySession', 'Gửi heartbeat phiên học', { body: object({ activeSeconds: integer(0, 120) }), data: ref('StudySession') }),
     post('/study-sessions/:sessionId/end', 'endStudySession', 'Kết thúc phiên học', { data: ref('StudySession') }),
   ],

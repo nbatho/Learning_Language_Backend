@@ -1,7 +1,6 @@
 import * as service from './progress.service.js';
 import { sendData } from '../../shared/http/respond.js';
 
-// TODO: Đăng ký route và schema validation cho từng hàm trước khi mở API.
 export async function getCourseProgress(req, res) {
   const result = await service.getCourseProgress({ user: req.user, input: req.validated });
   return sendData(res, result);
