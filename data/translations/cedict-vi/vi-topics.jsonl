@@ -1,0 +1,1107 @@
+{"id":"zh:动物","text":"动物","pinyin":"dòngwù","en":["animal"],"vi":["động vật"]}
+{"id":"zh:兽","text":"兽","pinyin":"shòu","en":["beast","animal","beastly","bestial"],"vi":["thú, dã thú","động vật","(tính) thú vật","(tính) tàn bạo như thú"]}
+{"id":"zh:宠物","text":"宠物","pinyin":"chǒngwù","en":["house pet"],"vi":["thú cưng, vật nuôi trong nhà"]}
+{"id":"zh:狗","text":"狗","pinyin":"gǒu","en":["dog","CL:隻|只[zhi1],條|条[tiao2]"],"vi":["con chó","lượng từ: 隻|只[zhi1], 條|条[tiao2]"]}
+{"id":"zh:猫|mao1","text":"猫","pinyin":"māo","en":["cat (CL:隻|只[zhi1])","(dialect) to hide oneself","(loanword) (coll.) modem"],"vi":["con mèo (lượng từ: 隻|只[zhi1])","(phương ngữ) trốn, ẩn nấp","(từ mượn) (khẩu ngữ) modem"]}
+{"id":"zh:鸟|niao3","text":"鸟","pinyin":"niǎo","en":["bird","CL:隻|只[zhi1],群[qun2]","\"bird\" radical in Chinese characters (Kangxi radical 196)","(dialect) to pay attention to","(intensifier) damned","goddamn"],"vi":["con chim","lượng từ: 隻|只[zhi1], 群[qun2]","bộ \"điểu\" trong chữ Hán (bộ thủ Khang Hy số 196)","(phương ngữ) để ý, đếm xỉa đến","(từ nhấn mạnh) chết tiệt","quỷ tha ma bắt"]}
+{"id":"zh:小鸟","text":"小鸟","pinyin":"xiǎoniǎo","en":["small bird","young bird (hatchling, nestling, fledgling, chick)","(fig.) penis (kiddie term)","(golf) birdie"],"vi":["chim nhỏ","chim non (mới nở, chim con, chim mới tập bay)","(nghĩa bóng) dương vật (cách nói với trẻ em)","(gôn) birdie (ít hơn chuẩn một gậy)"]}
+{"id":"zh:牛","text":"牛","pinyin":"niú","en":["surname Niu","ox","cow","bull","CL:條|条[tiao2],頭|头[tou2]","newton (abbr. for 牛頓|牛顿[niu2 dun4])","(slang) awesome"],"vi":["họ Ngưu","bò đực (đã thiến), trâu bò","bò cái","bò đực","lượng từ: 條|条[tiao2], 頭|头[tou2]","newton (viết tắt của 牛頓|牛顿[niu2 dun4])","(tiếng lóng) đỉnh, cừ"]}
+{"id":"zh:猪","text":"猪","pinyin":"zhū","en":["hog","pig","swine","CL:口[kou3],頭|头[tou2]"],"vi":["lợn, heo","con lợn","lợn, heo (nói chung)","lượng từ: 口[kou3], 頭|头[tou2]"]}
+{"id":"zh:羊","text":"羊","pinyin":"yáng","en":["surname Yang","sheep; goat","CL:頭|头[tou2],隻|只[zhi1]"],"vi":["họ Dương","cừu; dê","lượng từ: 頭|头[tou2], 隻|只[zhi1]"]}
+{"id":"zh:羔羊","text":"羔羊","pinyin":"gāoyáng","en":["sheep","lamb"],"vi":["cừu","cừu non"]}
+{"id":"zh:山羊","text":"山羊","pinyin":"shānyáng","en":["goat","(gymnastics) small-sized vaulting horse"],"vi":["con dê","(thể dục dụng cụ) ngựa nhảy loại nhỏ"]}
+{"id":"zh:鸭","text":"鸭","pinyin":"yā","en":["duck (CL:隻|只[zhi1])","(slang) male prostitute"],"vi":["con vịt (lượng từ: 隻|只[zhi1])","(tiếng lóng) trai bao"]}
+{"id":"zh:鸭子","text":"鸭子","pinyin":"yāzi","en":["duck (CL:隻|只[zhi1])","(slang) male prostitute"],"vi":["con vịt (lượng từ: 隻|只[zhi1])","(tiếng lóng) trai bao"]}
+{"id":"zh:兔","text":"兔","pinyin":"tù","en":["rabbit"],"vi":["con thỏ"]}
+{"id":"zh:兔子","text":"兔子","pinyin":"tùzi","en":["hare","rabbit","CL:隻|只[zhi1]"],"vi":["thỏ rừng","con thỏ","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:老鼠","text":"老鼠","pinyin":"lǎoshǔ","en":["rat; mouse (CL:隻|只[zhi1])"],"vi":["con chuột (lượng từ: 隻|只[zhi1])"]}
+{"id":"zh:虎","text":"虎","pinyin":"hǔ","en":["tiger","CL:隻|只[zhi1]"],"vi":["con hổ","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:老虎","text":"老虎","pinyin":"lǎohǔ","en":["tiger","CL:隻|只[zhi1]"],"vi":["con hổ","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:狮子|shi1zi5","text":"狮子","pinyin":"shīzi","en":["lion","CL:隻|只[zhi1],頭|头[tou2]"],"vi":["sư tử","lượng từ: 隻|只[zhi1], 頭|头[tou2]"]}
+{"id":"zh:象","text":"象","pinyin":"xiàng","en":["elephant","CL:隻|只[zhi1]","shape","form","appearance","to imitate"],"vi":["con voi","lượng từ: 隻|只[zhi1]","hình dạng","hình thức","vẻ ngoài, hình tượng","bắt chước, mô phỏng"]}
+{"id":"zh:大象","text":"大象","pinyin":"dàxiàng","en":["elephant","CL:頭|头[tou2]"],"vi":["con voi","lượng từ: 頭|头[tou2]"]}
+{"id":"zh:猴子","text":"猴子","pinyin":"hóuzi","en":["monkey","CL:隻|只[zhi1]"],"vi":["con khỉ","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:猴","text":"猴","pinyin":"hóu","en":["monkey","CL:隻|只[zhi1]"],"vi":["con khỉ","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:熊","text":"熊","pinyin":"xióng","en":["surname Xiong","bear","(coll.) to scold; to rebuke","(coll.) weak; incapable"],"vi":["họ Hùng","con gấu","(khẩu ngữ) mắng, trách mắng","(khẩu ngữ) yếu kém; bất tài"]}
+{"id":"zh:北极熊","text":"北极熊","pinyin":"běijíxióng","en":["polar bear"],"vi":["gấu Bắc Cực"]}
+{"id":"zh:熊猫","text":"熊猫","pinyin":"xióngmāo","en":["panda","CL:隻|只[zhi1]"],"vi":["gấu trúc","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:大熊猫","text":"大熊猫","pinyin":"dàxióngmāo","en":["giant panda (Ailuropoda melanoleuca)"],"vi":["gấu trúc lớn (Ailuropoda melanoleuca)"]}
+{"id":"zh:狼","text":"狼","pinyin":"láng","en":["wolf","CL:匹[pi3],隻|只[zhi1],條|条[tiao2]"],"vi":["con sói","lượng từ: 匹[pi3], 隻|只[zhi1], 條|条[tiao2]"]}
+{"id":"zh:狐狸","text":"狐狸","pinyin":"húli","en":["fox; (fig.) sly or crafty person"],"vi":["con cáo; (nghĩa bóng) kẻ ranh mãnh, xảo quyệt"]}
+{"id":"zh:狐","text":"狐","pinyin":"hú","en":["fox"],"vi":["con cáo"]}
+{"id":"zh:蛇|she2","text":"蛇","pinyin":"shé","en":["snake","serpent","CL:條|条[tiao2]"],"vi":["con rắn","rắn (nói chung)","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:青蛙","text":"青蛙","pinyin":"qīngwā","en":["frog (CL:隻|只[zhi1])","(old) (slang) ugly guy"],"vi":["con ếch (lượng từ: 隻|只[zhi1])","(cũ) (tiếng lóng) anh chàng xấu trai"]}
+{"id":"zh:蛙","text":"蛙","pinyin":"wā","en":["frog","CL:隻|只[zhi1]"],"vi":["con ếch","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:海龟","text":"海龟","pinyin":"hǎiguī","en":["turtle","Internet slang for 海歸|海归[hai3 gui1]"],"vi":["rùa biển","tiếng lóng mạng chỉ 海歸|海归[hai3 gui1] (người du học về nước)"]}
+{"id":"zh:龟|gui1","text":"龟","pinyin":"guī","en":["tortoise; turtle","(coll.) cuckold"],"vi":["con rùa","(khẩu ngữ) kẻ bị cắm sừng"]}
+{"id":"zh:鲸","text":"鲸","pinyin":"jīng","en":["whale"],"vi":["cá voi"]}
+{"id":"zh:鲸鱼","text":"鲸鱼","pinyin":"jīngyú","en":["whale","CL:條|条[tiao2]"],"vi":["cá voi","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:海豚","text":"海豚","pinyin":"hǎitún","en":["dolphin"],"vi":["cá heo"]}
+{"id":"zh:鲨鱼","text":"鲨鱼","pinyin":"shāyú","en":["shark"],"vi":["cá mập"]}
+{"id":"zh:鲨","text":"鲨","pinyin":"shā","en":["shark"],"vi":["cá mập"]}
+{"id":"zh:蝴蝶","text":"蝴蝶","pinyin":"húdié","en":["butterfly","CL:隻|只[zhi1]"],"vi":["con bướm","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:蜜蜂","text":"蜜蜂","pinyin":"mìfēng","en":["bee","honeybee","CL:隻|只[zhi1],群[qun2]"],"vi":["con ong","ong mật","lượng từ: 隻|只[zhi1], 群[qun2]"]}
+{"id":"zh:蜂","text":"蜂","pinyin":"fēng","en":["bee","wasp"],"vi":["con ong","ong bắp cày"]}
+{"id":"zh:蚂蚁","text":"蚂蚁","pinyin":"mǎyǐ","en":["ant"],"vi":["con kiến"]}
+{"id":"zh:蚁","text":"蚁","pinyin":"yǐ","en":["ant"],"vi":["con kiến"]}
+{"id":"zh:蜘蛛","text":"蜘蛛","pinyin":"zhīzhū","en":["spider"],"vi":["con nhện"]}
+{"id":"zh:蚊子","text":"蚊子","pinyin":"wénzi","en":["mosquito"],"vi":["con muỗi"]}
+{"id":"zh:蚊","text":"蚊","pinyin":"wén","en":["mosquito"],"vi":["con muỗi"]}
+{"id":"zh:鹿","text":"鹿","pinyin":"lù","en":["deer"],"vi":["con hươu, con nai"]}
+{"id":"zh:骆驼","text":"骆驼","pinyin":"luòtuo","en":["camel (CL:峰[feng1],匹[pi3],頭|头[tou2])","(coll.) blockhead; ninny"],"vi":["lạc đà (lượng từ: 峰[feng1], 匹[pi3], 頭|头[tou2])","(khẩu ngữ) kẻ đần độn; ngốc nghếch"]}
+{"id":"zh:驼","text":"驼","pinyin":"tuó","en":["hump or hunchbacked","camel"],"vi":["gù lưng, có bướu","lạc đà"]}
+{"id":"zh:长颈鹿","text":"长颈鹿","pinyin":"chángjǐnglù","en":["giraffe","CL:隻|只[zhi1]"],"vi":["hươu cao cổ","lượng từ: 隻|只[zhi1]"]}
+{"id":"zh:斑马","text":"斑马","pinyin":"bānmǎ","en":["zebra","CL:匹[pi3]"],"vi":["ngựa vằn","lượng từ: 匹[pi3]"]}
+{"id":"zh:袋鼠","text":"袋鼠","pinyin":"dàishǔ","en":["kangaroo"],"vi":["chuột túi, kangaroo"]}
+{"id":"zh:企鹅","text":"企鹅","pinyin":"qǐ'é","en":["penguin"],"vi":["chim cánh cụt"]}
+{"id":"zh:枭","text":"枭","pinyin":"xiāo","en":["owl","valiant","trafficker"],"vi":["chim cú","dũng mãnh","kẻ buôn lậu"]}
+{"id":"zh:猫头鹰","text":"猫头鹰","pinyin":"māotóuyīng","en":["owl"],"vi":["con cú mèo"]}
+{"id":"zh:老鹰","text":"老鹰","pinyin":"lǎoyīng","en":["(coll.) eagle; hawk; any similar bird of prey"],"vi":["(khẩu ngữ) đại bàng; diều hâu; các loài chim săn mồi tương tự"]}
+{"id":"zh:飞鹰","text":"飞鹰","pinyin":"fēiyīng","en":["eagle"],"vi":["chim ưng, đại bàng"]}
+{"id":"zh:鹦鹉","text":"鹦鹉","pinyin":"yīngwǔ","en":["parrot"],"vi":["con vẹt"]}
+{"id":"zh:昆虫","text":"昆虫","pinyin":"kūnchóng","en":["insect","CL:隻|只[zhi1],群[qun2],堆[dui1]"],"vi":["côn trùng","lượng từ: 隻|只[zhi1], 群[qun2], 堆[dui1]"]}
+{"id":"zh:虫子","text":"虫子","pinyin":"chóngzi","en":["insect","bug","worm","CL:條|条[tiao2],隻|只[zhi1]"],"vi":["côn trùng","sâu bọ","con sâu, con giun","lượng từ: 條|条[tiao2], 隻|只[zhi1]"]}
+{"id":"zh:身体","text":"身体","pinyin":"shēntǐ","en":["the body","one's health"],"vi":["thân thể, cơ thể","sức khỏe"]}
+{"id":"zh:体|ti3","text":"体","pinyin":"tǐ","en":["body","form","style","system","substance","to experience","aspect (linguistics)"],"vi":["thân thể, cơ thể","hình thể","thể loại, phong cách","hệ thống, thể chế","chất, vật chất","trải nghiệm, thể nghiệm","thể (ngôn ngữ học)"]}
+{"id":"zh:头|tou2","text":"头","pinyin":"tóu","en":["head","hair style","the top","end","beginning or end","a stub","remnant","chief","boss","side","aspect","first","leading","classifier for pigs or livestock","CL:個|个[ge4]"],"vi":["đầu","kiểu tóc","đỉnh, phần trên cùng","đầu mút","đầu hoặc cuối","mẩu, đoạn thừa","phần còn sót lại","người đứng đầu","sếp, ông chủ","phía, bên","phương diện","đầu tiên, thứ nhất","dẫn đầu","lượng từ cho lợn hoặc gia súc","lượng từ: 個|个[ge4]"]}
+{"id":"zh:首","text":"首","pinyin":"shǒu","en":["head","chief","first (occasion, thing etc)","classifier for poems, songs etc"],"vi":["đầu","người đứng đầu","đầu tiên (lần, việc…)","lượng từ cho bài thơ, bài hát…"]}
+{"id":"zh:面","text":"面","pinyin":"miàn","en":["face","side","surface","aspect","top","classifier for objects with flat surfaces such as drums, mirrors, flags etc","flour","noodles","(of food) soft (not crunchy)","(slang) (of a person) ineffectual","spineless"],"vi":["mặt","phía, bên","bề mặt","phương diện","mặt trên","lượng từ cho vật có mặt phẳng như trống, gương, cờ…","bột mì","mì sợi","(món ăn) mềm, bở (không giòn)","(tiếng lóng) (người) nhu nhược, vô dụng","hèn nhát, không có chính kiến"]}
+{"id":"zh:脸","text":"脸","pinyin":"liǎn","en":["face","CL:張|张[zhang1],個|个[ge4]"],"vi":["mặt, khuôn mặt","lượng từ: 張|张[zhang1], 個|个[ge4]"]}
+{"id":"zh:眼睛","text":"眼睛","pinyin":"yǎnjing","en":["eye","CL:隻|只[zhi1],雙|双[shuang1]"],"vi":["mắt","lượng từ: 隻|只[zhi1], 雙|双[shuang1]"]}
+{"id":"zh:目","text":"目","pinyin":"mù","en":["eye","(literary) to look; to regard","eye (of a net); mesh","mesh size; grit size (abbr. for 目數|目数[mu4 shu4])","item; section","list; catalogue","(taxonomy) order","name; title"],"vi":["mắt","(văn viết) nhìn; coi như","mắt lưới","cỡ mắt lưới; độ mịn của hạt (viết tắt của 目數|目数[mu4 shu4])","mục; tiết","danh mục; mục lục","(phân loại học) bộ","tên; tiêu đề"]}
+{"id":"zh:耳朵","text":"耳朵","pinyin":"ěrduo","en":["ear","CL:隻|只[zhi1],個|个[ge4],對|对[dui4]","handle (on a cup)"],"vi":["tai","lượng từ: 隻|只[zhi1], 個|个[ge4], 對|对[dui4]","quai (của cốc, chén)"]}
+{"id":"zh:耳","text":"耳","pinyin":"ěr","en":["ear","handle (archaeology)","and that is all (Classical Chinese)"],"vi":["tai","quai (khảo cổ học)","mà thôi (Hán văn cổ)"]}
+{"id":"zh:鼻子","text":"鼻子","pinyin":"bízi","en":["nose","CL:個|个[ge4],隻|只[zhi1]"],"vi":["mũi","lượng từ: 個|个[ge4], 隻|只[zhi1]"]}
+{"id":"zh:鼻","text":"鼻","pinyin":"bí","en":["nose"],"vi":["mũi"]}
+{"id":"zh:口","text":"口","pinyin":"kǒu","en":["mouth","classifier for things with mouths (people, domestic animals, cannons, wells etc)","classifier for bites or mouthfuls"],"vi":["miệng","lượng từ cho vật có miệng (người, gia súc, khẩu pháo, cái giếng…)","lượng từ chỉ miếng cắn, ngụm"]}
+{"id":"zh:嘴","text":"嘴","pinyin":"zuǐ","en":["mouth","beak","nozzle","spout (of teapot etc)","CL:張|张[zhang1],個|个[ge4]"],"vi":["miệng","mỏ (chim)","vòi phun","vòi (ấm trà…)","lượng từ: 張|张[zhang1], 個|个[ge4]"]}
+{"id":"zh:牙","text":"牙","pinyin":"yá","en":["tooth","ivory","CL:顆|颗[ke1]"],"vi":["răng","ngà","lượng từ: 顆|颗[ke1]"]}
+{"id":"zh:牙齿","text":"牙齿","pinyin":"yáchǐ","en":["tooth","dental","CL:顆|颗[ke1]"],"vi":["răng","(thuộc) răng, nha khoa","lượng từ: 顆|颗[ke1]"]}
+{"id":"zh:舌头","text":"舌头","pinyin":"shétou","en":["tongue","CL:個|个[ge4]","enemy soldier captured for the purpose of extracting information"],"vi":["cái lưỡi","lượng từ: 個|个[ge4]","tù binh địch bắt về để khai thác tin tức"]}
+{"id":"zh:舌|she2","text":"舌","pinyin":"shé","en":["tongue"],"vi":["cái lưỡi"]}
+{"id":"zh:嘴唇","text":"嘴唇","pinyin":"zuǐchún","en":["lip","CL:片[pian4]"],"vi":["môi","lượng từ: 片[pian4]"]}
+{"id":"zh:唇","text":"唇","pinyin":"chún","en":["lip"],"vi":["môi"]}
+{"id":"zh:发|fa4","text":"发","pinyin":"fà","en":["hair","Taiwan pr. [fa3]"],"vi":["tóc","cách đọc ở Đài Loan: [fa3]"]}
+{"id":"zh:毛","text":"毛","pinyin":"máo","en":["surname Mao","hair","feather","down","wool","mildew","mold","coarse or semifinished","young","raw","careless","unthinking","nervous","scared","(of currency) to devalue or depreciate","classifier for Chinese fractional monetary unit ( = 角[jiao3] , = one-tenth of a yuan or 10 fen 分[fen1])"],"vi":["họ Mao","lông, tóc","lông vũ","lông tơ","len","mốc","nấm mốc","thô, chưa hoàn thiện","non, nhỏ","sống, chưa chế biến","cẩu thả","thiếu suy nghĩ","bồn chồn","sợ hãi","(tiền tệ) mất giá","lượng từ cho đơn vị tiền lẻ của Trung Quốc ( = 角[jiao3], = một phần mười nhân dân tệ hay 10 phân 分[fen1])"]}
+{"id":"zh:脖子","text":"脖子","pinyin":"bózi","en":["neck","CL:個|个[ge4]"],"vi":["cổ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:颈|jing3","text":"颈","pinyin":"jǐng","en":["neck"],"vi":["cổ"]}
+{"id":"zh:肩膀","text":"肩膀","pinyin":"jiānbǎng","en":["shoulder"],"vi":["vai"]}
+{"id":"zh:肩","text":"肩","pinyin":"jiān","en":["shoulder","to shoulder (responsibilities etc)"],"vi":["vai","gánh vác (trách nhiệm…)"]}
+{"id":"zh:手臂","text":"手臂","pinyin":"shǒubì","en":["arm (from shoulder to wrist); (fig.) assistant; helper"],"vi":["cánh tay (từ vai đến cổ tay); (nghĩa bóng) trợ thủ; người giúp việc"]}
+{"id":"zh:胳膊","text":"胳膊","pinyin":"gēbo","en":["arm","CL:隻|只[zhi1],條|条[tiao2],雙|双[shuang1]"],"vi":["cánh tay","lượng từ: 隻|只[zhi1], 條|条[tiao2], 雙|双[shuang1]"]}
+{"id":"zh:手","text":"手","pinyin":"shǒu","en":["hand","(formal) to hold","person engaged in certain types of work","person skilled in certain types of work","personal(ly)","convenient","classifier for skill","CL:雙|双[shuang1],隻|只[zhi1]"],"vi":["tay, bàn tay","(trang trọng) cầm, nắm","người làm một loại công việc nhất định","người giỏi một việc nhất định, tay nghề","tự tay, đích thân","tiện tay, thuận tiện","lượng từ cho kỹ năng, ngón nghề","lượng từ: 雙|双[shuang1], 隻|只[zhi1]"]}
+{"id":"zh:指","text":"指","pinyin":"zhǐ","en":["finger","to point at or to","to indicate or refer to","to depend on","to count on","(of hair) to stand on end"],"vi":["ngón tay","chỉ vào, chỉ về","chỉ ra, ám chỉ","dựa vào","trông cậy vào","(tóc) dựng đứng"]}
+{"id":"zh:手指","text":"手指","pinyin":"shǒuzhǐ","en":["finger","CL:個|个[ge4],隻|只[zhi1]"],"vi":["ngón tay","lượng từ: 個|个[ge4], 隻|只[zhi1]"]}
+{"id":"zh:腿","text":"腿","pinyin":"tuǐ","en":["leg","CL:條|条[tiao2]","hip bone","old variant of 腿[tui3]"],"vi":["chân (cẳng chân, đùi)","lượng từ: 條|条[tiao2]","xương hông","dị thể cũ của 腿[tui3]"]}
+{"id":"zh:脚|jiao3","text":"脚","pinyin":"jiǎo","en":["foot","leg (of an animal or an object)","base (of an object)","CL:雙|双[shuang1],隻|只[zhi1]","classifier for kicks"],"vi":["bàn chân","chân (của động vật hoặc đồ vật)","chân đế (của đồ vật)","lượng từ: 雙|双[shuang1], 隻|只[zhi1]","lượng từ chỉ cú đá"]}
+{"id":"zh:膝盖","text":"膝盖","pinyin":"xīgài","en":["knee","(Internet slang) to kneel down (in admiration)"],"vi":["đầu gối","(tiếng lóng mạng) quỳ xuống (bái phục)"]}
+{"id":"zh:膝","text":"膝","pinyin":"xī","en":["knee"],"vi":["đầu gối"]}
+{"id":"zh:背部","text":"背部","pinyin":"bèibù","en":["back (of a human or other vertebrate, or of an object)"],"vi":["lưng (của người, động vật có xương sống hoặc đồ vật)"]}
+{"id":"zh:后背","text":"后背","pinyin":"hòubèi","en":["the back (human anatomy)","the back part of sth"],"vi":["lưng (giải phẫu người)","mặt sau của vật"]}
+{"id":"zh:胸","text":"胸","pinyin":"xiōng","en":["chest","bosom","heart","mind","thorax"],"vi":["ngực","bầu ngực","tấm lòng","tâm trí, lòng dạ","lồng ngực"]}
+{"id":"zh:胸部","text":"胸部","pinyin":"xiōngbù","en":["chest","bosom"],"vi":["ngực","bầu ngực"]}
+{"id":"zh:胃","text":"胃","pinyin":"wèi","en":["stomach","CL:個|个[ge4]"],"vi":["dạ dày","lượng từ: 個|个[ge4]"]}
+{"id":"zh:腹","text":"腹","pinyin":"fù","en":["abdomen","stomach","belly"],"vi":["bụng","dạ dày","bụng (phần bụng)"]}
+{"id":"zh:心","text":"心","pinyin":"xīn","en":["heart","mind","intention","center","core","CL:顆|颗[ke1],個|个[ge4]"],"vi":["tim, trái tim","tâm trí, lòng","ý định, tâm ý","trung tâm","cốt lõi","lượng từ: 顆|颗[ke1], 個|个[ge4]"]}
+{"id":"zh:内心","text":"内心","pinyin":"nèixīn","en":["heart; innermost being","(math.) incenter"],"vi":["trong lòng; nội tâm","(toán học) tâm đường tròn nội tiếp"]}
+{"id":"zh:皮肤","text":"皮肤","pinyin":"pífū","en":["skin","CL:層|层[ceng2],塊|块[kuai4]"],"vi":["da","lượng từ: 層|层[ceng2], 塊|块[kuai4]"]}
+{"id":"zh:皮","text":"皮","pinyin":"pí","en":["surname Pi","skin; peel; rind; outer layer","leather; hide; fur","cover; wrapping; outer covering","(of food) no longer crisp; soggy","(coll.) naughty; mischievous","pico- (10⁻¹²)"],"vi":["họ Bì","da; vỏ; vỏ quả; lớp ngoài","da thuộc; da sống; lông thú","bìa; giấy gói; lớp bọc ngoài","(đồ ăn) không còn giòn; ỉu","(khẩu ngữ) nghịch ngợm; tinh nghịch","pico- (10⁻¹²)"]}
+{"id":"zh:骨头","text":"骨头","pinyin":"gǔtou","en":["bone","CL:根[gen1],塊|块[kuai4]","moral character","bitterness","Taiwan pr. [gu2 tou5]"],"vi":["xương","lượng từ: 根[gen1], 塊|块[kuai4]","khí phách, cốt cách","nỗi cay đắng","cách đọc ở Đài Loan: [gu2 tou5]"]}
+{"id":"zh:骨|gu3","text":"骨","pinyin":"gǔ","en":["bone"],"vi":["xương"]}
+{"id":"zh:血","text":"血","pinyin":"xuè","en":["blood","colloquial pr. [xie3]","CL:滴[di1],片[pian4]"],"vi":["máu","cách đọc khẩu ngữ: [xie3]","lượng từ: 滴[di1], 片[pian4]"]}
+{"id":"zh:血液","text":"血液","pinyin":"xuèyè","en":["blood","(fig.) lifeblood"],"vi":["máu","(nghĩa bóng) huyết mạch"]}
+{"id":"zh:大脑","text":"大脑","pinyin":"dànǎo","en":["brain","cerebrum"],"vi":["não, bộ não","đại não"]}
+{"id":"zh:脑","text":"脑","pinyin":"nǎo","en":["brain","mind","head","essence"],"vi":["não","đầu óc, trí óc","đầu","tinh túy"]}
+{"id":"zh:肺","text":"肺","pinyin":"fèi","en":["lung","CL:個|个[ge4]"],"vi":["phổi","lượng từ: 個|个[ge4]"]}
+{"id":"zh:肝","text":"肝","pinyin":"gān","en":["liver (CL:葉|叶[ye4])","(slang) to put in long hours, typically late into the night, playing (a video game)","(of a video game) involving a lot of repetition in order to progress; grindy"],"vi":["gan (lượng từ: 葉|叶[ye4])","(tiếng lóng) cày game nhiều giờ, thường đến khuya","(trò chơi điện tử) phải lặp đi lặp lại nhiều để tiến bộ; cày cuốc"]}
+{"id":"zh:肝脏","text":"肝脏","pinyin":"gānzàng","en":["liver"],"vi":["gan"]}
+{"id":"zh:趾","text":"趾","pinyin":"zhǐ","en":["toe"],"vi":["ngón chân"]}
+{"id":"zh:脚趾","text":"脚趾","pinyin":"jiǎozhǐ","en":["toe"],"vi":["ngón chân"]}
+{"id":"zh:手肘","text":"手肘","pinyin":"shǒuzhǒu","en":["elbow"],"vi":["khuỷu tay"]}
+{"id":"zh:肘","text":"肘","pinyin":"zhǒu","en":["elbow","pork shoulder"],"vi":["khuỷu tay","giò heo (phần vai)"]}
+{"id":"zh:手腕","text":"手腕","pinyin":"shǒuwàn","en":["wrist","trickery","finesse","ability","skill"],"vi":["cổ tay","thủ đoạn","sự khéo léo","năng lực","kỹ năng, tài khéo"]}
+{"id":"zh:腕","text":"腕","pinyin":"wàn","en":["wrist","(squid, starfish etc) arm"],"vi":["cổ tay","xúc tu, cánh tay (của mực, sao biển…)"]}
+{"id":"zh:脚踝","text":"脚踝","pinyin":"jiǎohuái","en":["ankle"],"vi":["mắt cá chân"]}
+{"id":"zh:喉咙","text":"喉咙","pinyin":"hóulóng","en":["the throat"],"vi":["cổ họng"]}
+{"id":"zh:嗓子","text":"嗓子","pinyin":"sǎngzi","en":["throat","voice","CL:把[ba3]"],"vi":["cổ họng","giọng nói","lượng từ: 把[ba3]"]}
+{"id":"zh:眉毛","text":"眉毛","pinyin":"méimao","en":["eyebrow","CL:根[gen1]"],"vi":["lông mày","lượng từ: 根[gen1]"]}
+{"id":"zh:眉","text":"眉","pinyin":"méi","en":["eyebrow","upper margin"],"vi":["lông mày","lề trên (của trang giấy)"]}
+{"id":"zh:胡子","text":"胡子","pinyin":"húzi","en":["beard","mustache or whiskers","facial hair","CL:撮[zuo3],根[gen1]","(coll.) bandit"],"vi":["râu","ria mép hoặc râu quai nón","râu ria trên mặt","lượng từ: 撮[zuo3], 根[gen1]","(khẩu ngữ) thổ phỉ"]}
+{"id":"zh:胡须","text":"胡须","pinyin":"húxū","en":["beard","CL:根[gen1],綹|绺[liu3]"],"vi":["râu","lượng từ: 根[gen1], 綹|绺[liu3]"]}
+{"id":"zh:衣服","text":"衣服","pinyin":"yīfu","en":["clothes","CL:件[jian4],套[tao4]"],"vi":["quần áo","lượng từ: 件[jian4], 套[tao4]"]}
+{"id":"zh:服|fu2","text":"服","pinyin":"fú","en":["clothes","dress","garment","to serve (in the military, a prison sentence etc)","to obey","to be convinced (by an argument)","to convince","to admire","to acclimatize","to take (medicine)","mourning clothes","to wear mourning clothes"],"vi":["quần áo","trang phục","y phục","phục vụ, thi hành (nghĩa vụ quân sự, án tù…)","phục tùng, tuân theo","tin phục (một lập luận)","thuyết phục","khâm phục","thích nghi (khí hậu, môi trường)","uống (thuốc)","đồ tang","mặc đồ tang, để tang"]}
+{"id":"zh:衬衫","text":"衬衫","pinyin":"chènshān","en":["shirt","blouse","CL:件[jian4]"],"vi":["áo sơ mi","áo cánh (nữ)","lượng từ: 件[jian4]"]}
+{"id":"zh:衬衣","text":"衬衣","pinyin":"chènyī","en":["shirt","CL:件[jian4]"],"vi":["áo sơ mi","lượng từ: 件[jian4]"]}
+{"id":"zh:T恤","text":"T恤","pinyin":"T xù","en":["(loanword) T-shirt"],"vi":["(từ mượn) áo phông, áo thun"]}
+{"id":"zh:裤子","text":"裤子","pinyin":"kùzi","en":["trousers; pants","CL:條|条[tiao2]"],"vi":["quần dài; quần","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:裤","text":"裤","pinyin":"kù","en":["underpants","trousers","pants"],"vi":["quần lót","quần dài","quần"]}
+{"id":"zh:短裤","text":"短裤","pinyin":"duǎnkù","en":["short pants","shorts"],"vi":["quần ngắn","quần đùi, quần soóc"]}
+{"id":"zh:裙子","text":"裙子","pinyin":"qúnzi","en":["skirt","CL:條|条[tiao2]"],"vi":["váy","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:长裙","text":"长裙","pinyin":"chángqún","en":["long skirt; full-length skirt"],"vi":["váy dài; váy dài chấm gót"]}
+{"id":"zh:连衣裙","text":"连衣裙","pinyin":"liányīqún","en":["a one-piece dress"],"vi":["váy liền, đầm liền thân"]}
+{"id":"zh:外套","text":"外套","pinyin":"wàitào","en":["outer garment; jacket; coat","CL:件[jian4]"],"vi":["áo khoác ngoài; áo jacket; áo choàng","lượng từ: 件[jian4]"]}
+{"id":"zh:上衣","text":"上衣","pinyin":"shàngyī","en":["jacket","upper outer garment","CL:件[jian4]"],"vi":["áo khoác","áo ngoài","lượng từ: 件[jian4]"]}
+{"id":"zh:夹克","text":"夹克","pinyin":"jiākè","en":["(loanword) jacket","also pr. [jia2 ke4]"],"vi":["(từ mượn) áo jacket","còn đọc là [jia2 ke4]"]}
+{"id":"zh:毛衣","text":"毛衣","pinyin":"máoyī","en":["(wool) sweater","CL:件[jian4]"],"vi":["áo len","lượng từ: 件[jian4]"]}
+{"id":"zh:帽子","text":"帽子","pinyin":"màozi","en":["hat","cap","(fig.) label","bad name","CL:頂|顶[ding3]"],"vi":["mũ, nón","mũ lưỡi trai","(nghĩa bóng) cái mác, nhãn","tiếng xấu","lượng từ: 頂|顶[ding3]"]}
+{"id":"zh:帽","text":"帽","pinyin":"mào","en":["hat","cap"],"vi":["mũ, nón","mũ lưỡi trai"]}
+{"id":"zh:皮鞋","text":"皮鞋","pinyin":"píxié","en":["leather shoes"],"vi":["giày da"]}
+{"id":"zh:球鞋","text":"球鞋","pinyin":"qiúxié","en":["athletic shoes"],"vi":["giày thể thao"]}
+{"id":"zh:袜子","text":"袜子","pinyin":"wàzi","en":["socks","stockings","CL:隻|只[zhi1],對|对[dui4],雙|双[shuang1]"],"vi":["tất, vớ","tất dài","lượng từ: 隻|只[zhi1], 對|对[dui4], 雙|双[shuang1]"]}
+{"id":"zh:袜","text":"袜","pinyin":"wà","en":["socks","stockings"],"vi":["tất, vớ","tất dài"]}
+{"id":"zh:手套","text":"手套","pinyin":"shǒutào","en":["glove","mitten","CL:雙|双[shuang1],隻|只[zhi1]"],"vi":["găng tay","găng tay hở ngón, bao tay","lượng từ: 雙|双[shuang1], 隻|只[zhi1]"]}
+{"id":"zh:围巾","text":"围巾","pinyin":"wéijīn","en":["scarf","shawl","CL:條|条[tiao2]"],"vi":["khăn quàng cổ","khăn choàng","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:腰带","text":"腰带","pinyin":"yāodài","en":["belt","CL:條|条[tiao2],根[gen1]"],"vi":["thắt lưng, dây lưng","lượng từ: 條|条[tiao2], 根[gen1]"]}
+{"id":"zh:带子","text":"带子","pinyin":"dàizi","en":["belt; band; ribbon; strap; girdle","(coll.) audio or video tape","Farrer's scallop (Chlamys farreri)","comb pen shell (Atrina pectinata)"],"vi":["dây; đai; ruy băng; quai; dải thắt lưng","(khẩu ngữ) băng ghi âm hoặc băng hình","sò điệp Farrer (Chlamys farreri)","sò bút (Atrina pectinata)"]}
+{"id":"zh:领带","text":"领带","pinyin":"lǐngdài","en":["necktie","CL:條|条[tiao2]"],"vi":["cà vạt","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:眼镜","text":"眼镜","pinyin":"yǎnjìng","en":["spectacles","eyeglasses","CL:副[fu4]"],"vi":["kính đeo mắt","mắt kính","lượng từ: 副[fu4]"]}
+{"id":"zh:伞","text":"伞","pinyin":"sǎn","en":["umbrella","parasol","CL:把[ba3]","damask silk","variant of 傘|伞[san3]"],"vi":["cái ô, cái dù","ô che nắng","lượng từ: 把[ba3]","lụa gấm hoa","dị thể của 傘|伞[san3]"]}
+{"id":"zh:雨伞","text":"雨伞","pinyin":"yǔsǎn","en":["umbrella","CL:把[ba3]"],"vi":["ô che mưa, dù","lượng từ: 把[ba3]"]}
+{"id":"zh:袋子","text":"袋子","pinyin":"dàizi","en":["bag"],"vi":["cái túi, bao"]}
+{"id":"zh:手提包","text":"手提包","pinyin":"shǒutíbāo","en":["(hand)bag","hold-all"],"vi":["túi xách tay","túi đựng đồ lớn"]}
+{"id":"zh:包包","text":"包包","pinyin":"bāobāo","en":["(coll.) handbag; purse","(Tw) (coll.) bag one carries (e.g. shoulder bag or backpack)","(coll.) small bump on the skin (pimple, mosquito bite etc)"],"vi":["(khẩu ngữ) túi xách; ví","(Đài Loan) (khẩu ngữ) túi mang theo người (như túi đeo vai, ba lô)","(khẩu ngữ) nốt sưng nhỏ trên da (mụn, vết muỗi đốt…)"]}
+{"id":"zh:皮包","text":"皮包","pinyin":"píbāo","en":["handbag","briefcase"],"vi":["túi xách","cặp tài liệu"]}
+{"id":"zh:钱包","text":"钱包","pinyin":"qiánbāo","en":["purse","wallet"],"vi":["ví tiền (nữ)","ví tiền, bóp"]}
+{"id":"zh:戒指","text":"戒指","pinyin":"jièzhi","en":["(finger) ring"],"vi":["nhẫn (đeo tay)"]}
+{"id":"zh:项链","text":"项链","pinyin":"xiàngliàn","en":["necklace","CL:條|条[tiao2]"],"vi":["dây chuyền, vòng cổ","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:手表","text":"手表","pinyin":"shǒubiǎo","en":["wristwatch","CL:塊|块[kuai4],隻|只[zhi1],個|个[ge4]"],"vi":["đồng hồ đeo tay","lượng từ: 塊|块[kuai4], 隻|只[zhi1], 個|个[ge4]"]}
+{"id":"zh:牛仔裤","text":"牛仔裤","pinyin":"niúzǎikù","en":["jeans","CL:條|条[tiao2]"],"vi":["quần bò, quần jean","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:军装","text":"军装","pinyin":"jūnzhuāng","en":["military uniform"],"vi":["quân phục"]}
+{"id":"zh:校服","text":"校服","pinyin":"xiàofú","en":["school uniform"],"vi":["đồng phục học sinh"]}
+{"id":"zh:睡衣","text":"睡衣","pinyin":"shuìyī","en":["night clothes","pajamas"],"vi":["quần áo ngủ","bộ đồ ngủ, pyjama"]}
+{"id":"zh:靴","text":"靴","pinyin":"xuē","en":["boots"],"vi":["ủng, giày bốt"]}
+{"id":"zh:靴子","text":"靴子","pinyin":"xuēzi","en":["boots"],"vi":["ủng, giày bốt"]}
+{"id":"zh:颜色","text":"颜色","pinyin":"yánsè","en":["color","countenance","appearance","facial expression","pigment","dyestuff"],"vi":["màu sắc","sắc mặt","vẻ ngoài","nét mặt","chất màu","thuốc nhuộm"]}
+{"id":"zh:色|se4","text":"色","pinyin":"sè","en":["color","CL:種|种[zhong3]","look","appearance","sex"],"vi":["màu sắc","lượng từ: 種|种[zhong3]","vẻ, dáng vẻ","bề ngoài","sắc dục, tình dục"]}
+{"id":"zh:红|hong2","text":"红","pinyin":"hóng","en":["surname Hong","red","popular","revolutionary","bonus"],"vi":["họ Hồng","màu đỏ","nổi tiếng, được ưa chuộng","cách mạng","tiền thưởng, hoa hồng"]}
+{"id":"zh:红色","text":"红色","pinyin":"hóngsè","en":["red (color)","revolutionary"],"vi":["màu đỏ","cách mạng"]}
+{"id":"zh:黄","text":"黄","pinyin":"huáng","en":["surname Huang or Hwang","yellow","pornographic","to fall through"],"vi":["họ Hoàng","màu vàng","đồi trụy, khiêu dâm","đổ bể, thất bại"]}
+{"id":"zh:黄色","text":"黄色","pinyin":"huángsè","en":["yellow","vulgar; lewd; pornographic"],"vi":["màu vàng","tục tĩu; dâm ô; khiêu dâm"]}
+{"id":"zh:绿色","text":"绿色","pinyin":"lǜsè","en":["green"],"vi":["màu xanh lá cây"]}
+{"id":"zh:绿|lv4","text":"绿","pinyin":"lǜ","en":["green","(slang) (derived from 綠帽子|绿帽子[lu:4 mao4 zi5]) to cheat on (one's spouse or boyfriend or girlfriend)"],"vi":["màu xanh lá cây","(tiếng lóng) (bắt nguồn từ 綠帽子|绿帽子[lu:4 mao4 zi5]) cắm sừng (vợ, chồng hoặc người yêu)"]}
+{"id":"zh:蓝","text":"蓝","pinyin":"lán","en":["surname Lan","blue","indigo plant"],"vi":["họ Lam","màu xanh lam, xanh dương","cây chàm"]}
+{"id":"zh:蓝色","text":"蓝色","pinyin":"lánsè","en":["blue (color)"],"vi":["màu xanh lam, xanh dương"]}
+{"id":"zh:紫","text":"紫","pinyin":"zǐ","en":["purple","violet"],"vi":["màu tím","màu tím hoa cà"]}
+{"id":"zh:紫色","text":"紫色","pinyin":"zǐsè","en":["purple","violet (color)"],"vi":["màu tím","màu tím hoa cà"]}
+{"id":"zh:粉红","text":"粉红","pinyin":"fěnhóng","en":["pink"],"vi":["màu hồng"]}
+{"id":"zh:粉色","text":"粉色","pinyin":"fěnsè","en":["pink"],"vi":["màu hồng"]}
+{"id":"zh:棕色","text":"棕色","pinyin":"zōngsè","en":["brown"],"vi":["màu nâu"]}
+{"id":"zh:褐色","text":"褐色","pinyin":"hèsè","en":["brown"],"vi":["màu nâu"]}
+{"id":"zh:黑色","text":"黑色","pinyin":"hēisè","en":["black"],"vi":["màu đen"]}
+{"id":"zh:黑","text":"黑","pinyin":"hēi","en":["short name for Heilongjiang 黑龍江|黑龙江[Hei1 long2 jiang1]","black","dark","sinister","secret","shady","illegal","to hide (sth) away","to vilify","(loanword) to hack (computing)"],"vi":["tên gọi tắt của tỉnh Hắc Long Giang 黑龍江|黑龙江[Hei1 long2 jiang1]","màu đen","tối","nham hiểm","bí mật","mờ ám","bất hợp pháp, đen","giấu (vật gì) đi","bôi nhọ","(từ mượn) hack, xâm nhập (máy tính)"]}
+{"id":"zh:白色","text":"白色","pinyin":"báisè","en":["white","fig. reactionary","anti-communist"],"vi":["màu trắng","(nghĩa bóng) phản động","chống cộng"]}
+{"id":"zh:白","text":"白","pinyin":"bái","en":["surname Bai","Bai ethnic group","white","in vain","free of charge","(bound form) (of facts, the truth, a situation) clear; evident (e.g. 真相大白[zhen1 xiang4 da4 bai2])","(bound form) plain; without additions (e.g. 白飯|白饭[bai2 fan4])","(bound form) to explain; to state (e.g. 辯白|辩白[bian4 bai2])","(bound form) to give a disdainful look (e.g. 白了他一眼[bai2 le5 ta1 yi1 yan3])","(bound form) vernacular (e.g. 白話|白话[bai2 hua4])","(bound form) spoken lines in opera (e.g. 念白[nian4 bai2])","(bound form) reactionary; anti-communist (e.g. 白區|白区[bai2 qu1])"],"vi":["họ Bạch","dân tộc Bạch","màu trắng","vô ích, uổng công","miễn phí, không mất tiền","(hình vị ràng buộc) (sự thật, tình hình) rõ ràng; minh bạch (ví dụ 真相大白[zhen1 xiang4 da4 bai2])","(hình vị ràng buộc) trơn, không thêm gì (ví dụ 白飯|白饭[bai2 fan4])","(hình vị ràng buộc) giải thích; trình bày (ví dụ 辯白|辩白[bian4 bai2])","(hình vị ràng buộc) lườm, nhìn khinh bỉ (ví dụ 白了他一眼[bai2 le5 ta1 yi1 yan3])","(hình vị ràng buộc) bạch thoại, văn nói (ví dụ 白話|白话[bai2 hua4])","(hình vị ràng buộc) lời thoại trong kịch hát (ví dụ 念白[nian4 bai2])","(hình vị ràng buộc) phản động; chống cộng (ví dụ 白區|白区[bai2 qu1])"]}
+{"id":"zh:灰色","text":"灰色","pinyin":"huīsè","en":["gray","ash gray","grizzly","pessimistic","gloomy","dispirited","ambiguous"],"vi":["màu xám","màu xám tro","màu hoa râm","bi quan","u ám","chán nản","mập mờ, không rõ ràng"]}
+{"id":"zh:黄金","text":"黄金","pinyin":"huángjīn","en":["gold","golden (opportunity)","prime (time)"],"vi":["vàng (kim loại)","vàng (cơ hội vàng)","giờ vàng (thời điểm tốt nhất)"]}
+{"id":"zh:金","text":"金","pinyin":"jīn","en":["surname Jin","surname Kim (Korean)","Jurchen Jin dynasty (1115–1234)","gold","chemical element Au","generic term for lustrous and ductile metals","money","golden","highly respected","one of the eight categories of ancient musical instruments 八音[ba1 yin1]"],"vi":["họ Kim","họ Kim (Triều Tiên)","nhà Kim của người Nữ Chân (1115–1234)","vàng","nguyên tố hóa học Au","tên gọi chung các kim loại sáng bóng và dễ dát mỏng","tiền bạc","bằng vàng, màu vàng","rất được tôn quý","một trong tám loại nhạc cụ cổ 八音[ba1 yin1]"]}
+{"id":"zh:银","text":"银","pinyin":"yín","en":["silver","silver-colored","relating to money or currency"],"vi":["bạc","màu bạc","liên quan đến tiền bạc, tiền tệ"]}
+{"id":"zh:白银","text":"白银","pinyin":"báiyín","en":["silver"],"vi":["bạc"]}
+{"id":"zh:饮料","text":"饮料","pinyin":"yǐnliào","en":["drink","beverage"],"vi":["đồ uống","thức uống"]}
+{"id":"zh:茶叶","text":"茶叶","pinyin":"cháyè","en":["tea","tea leaves","CL:盒[he2],罐[guan4],包[bao1],片[pian4]"],"vi":["trà","lá trà","lượng từ: 盒[he2], 罐[guan4], 包[bao1], 片[pian4]"]}
+{"id":"zh:咖啡","text":"咖啡","pinyin":"kāfēi","en":["(loanword) coffee","CL:杯[bei1]"],"vi":["(từ mượn) cà phê","lượng từ: 杯[bei1]"]}
+{"id":"zh:牛奶","text":"牛奶","pinyin":"niúnǎi","en":["cow's milk","CL:瓶[ping2],杯[bei1]"],"vi":["sữa bò","lượng từ: 瓶[ping2], 杯[bei1]"]}
+{"id":"zh:汁","text":"汁","pinyin":"zhī","en":["juice"],"vi":["nước ép, dịch"]}
+{"id":"zh:果汁","text":"果汁","pinyin":"guǒzhī","en":["fruit juice"],"vi":["nước ép trái cây"]}
+{"id":"zh:啤酒","text":"啤酒","pinyin":"píjiǔ","en":["beer (loanword)","CL:杯[bei1],瓶[ping2],罐[guan4],桶[tong3],缸[gang1]"],"vi":["bia (từ mượn)","lượng từ: 杯[bei1], 瓶[ping2], 罐[guan4], 桶[tong3], 缸[gang1]"]}
+{"id":"zh:酒","text":"酒","pinyin":"jiǔ","en":["wine (esp. rice wine)","liquor","spirits","alcoholic beverage","CL:杯[bei1],瓶[ping2],罐[guan4],桶[tong3],缸[gang1]"],"vi":["rượu (đặc biệt là rượu gạo)","rượu mạnh","rượu chưng cất","đồ uống có cồn","lượng từ: 杯[bei1], 瓶[ping2], 罐[guan4], 桶[tong3], 缸[gang1]"]}
+{"id":"zh:葡萄酒","text":"葡萄酒","pinyin":"pútaojiǔ","en":["(grape) wine"],"vi":["rượu vang (nho)"]}
+{"id":"zh:汽水","text":"汽水","pinyin":"qìshuǐ","en":["soda pop; carbonated soft drink"],"vi":["nước ngọt có ga; soda"]}
+{"id":"zh:酒精","text":"酒精","pinyin":"jiǔjīng","en":["(coll.) ethanol; ethyl alcohol"],"vi":["(khẩu ngữ) cồn; rượu etylic"]}
+{"id":"zh:乙醇","text":"乙醇","pinyin":"yǐchún","en":["ethanol; ethyl alcohol"],"vi":["etanol; rượu etylic"]}
+{"id":"zh:酸奶","text":"酸奶","pinyin":"suānnǎi","en":["yogurt"],"vi":["sữa chua"]}
+{"id":"zh:冰","text":"冰","pinyin":"bīng","en":["ice","CL:塊|块[kuai4]","to chill sth","(of an object or substance) to feel cold","(of a person) cold","unfriendly","(slang) methamphetamine"],"vi":["băng, nước đá","lượng từ: 塊|块[kuai4]","ướp lạnh, làm lạnh","(đồ vật, chất) lạnh buốt","(người) lạnh lùng","không thân thiện","(tiếng lóng) ma túy đá"]}
+{"id":"zh:杯","text":"杯","pinyin":"bēi","en":["cup","trophy cup","classifier for certain containers of liquids: glass, cup","variant of 杯[bei1]"],"vi":["cái cốc, cái chén","cúp (giải thưởng)","lượng từ cho một số vật chứa chất lỏng: cốc, ly","dị thể của 杯[bei1]"]}
+{"id":"zh:杯子","text":"杯子","pinyin":"bēizi","en":["cup","glass","CL:個|个[ge4],隻|只[zhi1]"],"vi":["cái cốc, cái chén","cái ly","lượng từ: 個|个[ge4], 隻|只[zhi1]"]}
+{"id":"zh:玻璃","text":"玻璃","pinyin":"bōli","en":["glass","CL:張|张[zhang1],塊|块[kuai4]","(slang) male homosexual"],"vi":["thủy tinh, kính","lượng từ: 張|张[zhang1], 塊|块[kuai4]","(tiếng lóng) người đồng tính nam"]}
+{"id":"zh:瓶","text":"瓶","pinyin":"píng","en":["bottle","vase","pitcher","CL:個|个[ge4]","classifier for wine and liquids"],"vi":["chai, lọ","bình hoa","bình rót","lượng từ: 個|个[ge4]","lượng từ cho rượu và chất lỏng"]}
+{"id":"zh:瓶子","text":"瓶子","pinyin":"píngzi","en":["bottle","CL:個|个[ge4]"],"vi":["chai, lọ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:绿茶","text":"绿茶","pinyin":"lǜchá","en":["green tea","(slang) (of a girl) seemingly innocent and charming but actually calculating and manipulative; a girl who has these qualities"],"vi":["trà xanh","(tiếng lóng) (con gái) trông ngây thơ, đáng yêu nhưng thực ra tính toán và thao túng; cô gái có những tính cách đó"]}
+{"id":"zh:矿泉水","text":"矿泉水","pinyin":"kuàngquánshuǐ","en":["mineral water","CL:瓶[ping2],杯[bei1]"],"vi":["nước khoáng","lượng từ: 瓶[ping2], 杯[bei1]"]}
+{"id":"zh:快乐","text":"快乐","pinyin":"kuàilè","en":["happy; joyful"],"vi":["vui vẻ; hạnh phúc"]}
+{"id":"zh:高兴","text":"高兴","pinyin":"gāoxìng","en":["happy","glad","willing (to do sth)","in a cheerful mood"],"vi":["vui vẻ","vui mừng","sẵn lòng (làm việc gì)","tâm trạng phấn khởi"]}
+{"id":"zh:悲伤","text":"悲伤","pinyin":"bēishāng","en":["sad; sorrowful"],"vi":["đau buồn; bi thương"]}
+{"id":"zh:伤感","text":"伤感","pinyin":"shānggǎn","en":["sad","emotional","sentimental","pathos"],"vi":["buồn bã","xúc động","đa cảm","nỗi bi thương"]}
+{"id":"zh:愤怒","text":"愤怒","pinyin":"fènnù","en":["angry","indignant","wrath","ire"],"vi":["tức giận","phẫn nộ","cơn thịnh nộ","cơn giận"]}
+{"id":"zh:生怕","text":"生怕","pinyin":"shēngpà","en":["to fear","afraid","extremely nervous","for fear that","to avoid","so as not to"],"vi":["sợ","e sợ","vô cùng lo lắng","e rằng, chỉ sợ","để tránh","để khỏi"]}
+{"id":"zh:惊讶","text":"惊讶","pinyin":"jīngyà","en":["amazed","astonished","to surprise","amazing","astonishment","awe"],"vi":["kinh ngạc","sửng sốt","làm ngạc nhiên","đáng kinh ngạc","sự kinh ngạc","sự kinh sợ, kính sợ"]}
+{"id":"zh:担心","text":"担心","pinyin":"dānxīn","en":["anxious","worried","uneasy","to worry","to be anxious"],"vi":["lo âu","lo lắng","bất an","lo, lo lắng","băn khoăn, lo âu"]}
+{"id":"zh:焦虑","text":"焦虑","pinyin":"jiāolǜ","en":["anxious","worried","apprehensive"],"vi":["lo âu","lo lắng","lo sợ, e ngại"]}
+{"id":"zh:无聊","text":"无聊","pinyin":"wúliáo","en":["bored","boring","senseless"],"vi":["buồn chán","nhàm chán","vô nghĩa, vô vị"]}
+{"id":"zh:闷|men4","text":"闷","pinyin":"mèn","en":["bored","depressed","melancholy","sealed","airtight","tightly closed"],"vi":["buồn chán","phiền muộn","u sầu","bịt kín","kín khí","đóng chặt"]}
+{"id":"zh:兴奋","text":"兴奋","pinyin":"xīngfèn","en":["excited","excitement","(physiology) excitation"],"vi":["hưng phấn, phấn khích","sự phấn khích","(sinh lý học) sự hưng phấn"]}
+{"id":"zh:紧张","text":"紧张","pinyin":"jǐnzhāng","en":["nervous","keyed up","intense","tense","strained","in short supply","scarce","CL:陣|阵[zhen4]"],"vi":["hồi hộp, lo lắng","căng thẳng tinh thần","dữ dội, khẩn trương","căng thẳng","căng, gượng gạo","khan hiếm, thiếu hụt","hiếm, khan","lượng từ: 陣|阵[zhen4]"]}
+{"id":"zh:孤独","text":"孤独","pinyin":"gūdú","en":["lonely","solitary"],"vi":["cô đơn","cô độc"]}
+{"id":"zh:寂寞","text":"寂寞","pinyin":"jìmò","en":["lonely","lonesome","(of a place) quiet","silent"],"vi":["cô đơn","hiu quạnh","(nơi chốn) vắng lặng","im lìm"]}
+{"id":"zh:自豪","text":"自豪","pinyin":"zìháo","en":["proud (of one's achievements etc)"],"vi":["tự hào (về thành tựu của mình…)"]}
+{"id":"zh:傲","text":"傲","pinyin":"ào","en":["proud","arrogant","to despise","unyielding","to defy"],"vi":["kiêu hãnh","kiêu ngạo","coi thường","không chịu khuất phục","bất chấp, thách thức"]}
+{"id":"zh:嫉妒","text":"嫉妒","pinyin":"jídù","en":["to be jealous of; to envy"],"vi":["ghen tị; đố kỵ"]}
+{"id":"zh:爱","text":"爱","pinyin":"ài","en":["to love; to be fond of; to like","affection","to be inclined (to do sth); to tend to (happen)"],"vi":["yêu; quý mến; thích","tình cảm, lòng yêu thương","hay, thường (làm việc gì); dễ (xảy ra)"]}
+{"id":"zh:爱情","text":"爱情","pinyin":"àiqíng","en":["romance; love (romantic)","CL:份[fen4]"],"vi":["tình yêu (nam nữ)","lượng từ: 份[fen4]"]}
+{"id":"zh:恨","text":"恨","pinyin":"hèn","en":["to hate","to regret"],"vi":["căm ghét, hận","hối hận, ân hận"]}
+{"id":"zh:仇恨","text":"仇恨","pinyin":"chóuhèn","en":["to hate","hatred","enmity","hostility"],"vi":["căm thù","lòng căm thù","mối thù","sự thù địch"]}
+{"id":"zh:畏惧","text":"畏惧","pinyin":"wèijù","en":["to fear","to dread","foreboding"],"vi":["sợ hãi","khiếp sợ","linh cảm điều chẳng lành"]}
+{"id":"zh:惧","text":"惧","pinyin":"jù","en":["to fear"],"vi":["sợ hãi"]}
+{"id":"zh:喜乐","text":"喜乐","pinyin":"xǐlè","en":["joy"],"vi":["niềm vui, hỷ lạc"]}
+{"id":"zh:乐趣","text":"乐趣","pinyin":"lèqù","en":["delight; pleasure; joy"],"vi":["niềm vui; thú vui; lạc thú"]}
+{"id":"zh:希望","text":"希望","pinyin":"xīwàng","en":["to hope","a hope; a wish"],"vi":["hy vọng, mong muốn","niềm hy vọng; điều mong ước"]}
+{"id":"zh:善良","text":"善良","pinyin":"shànliáng","en":["good and honest","kindhearted"],"vi":["lương thiện","tốt bụng, hiền lành"]}
+{"id":"zh:友好","text":"友好","pinyin":"yǒuhǎo","en":["friendly; amicable","close friend"],"vi":["thân thiện; hữu hảo","bạn thân"]}
+{"id":"zh:友善","text":"友善","pinyin":"yǒushàn","en":["friendly"],"vi":["thân thiện"]}
+{"id":"zh:客气","text":"客气","pinyin":"kèqi","en":["polite","courteous","formal","modest"],"vi":["lịch sự","nhã nhặn","khách sáo","khiêm tốn"]}
+{"id":"zh:礼貌","text":"礼貌","pinyin":"lǐmào","en":["courtesy; politeness; manners","courteous; polite"],"vi":["phép lịch sự; lễ phép; cách cư xử","lịch sự; lễ phép"]}
+{"id":"zh:老实","text":"老实","pinyin":"lǎoshi","en":["honest; sincere","well-behaved","naive; gullible"],"vi":["thật thà; chân thành","ngoan ngoãn, biết điều","ngây thơ; cả tin"]}
+{"id":"zh:诚实","text":"诚实","pinyin":"chéngshí","en":["honest"],"vi":["thành thật, trung thực"]}
+{"id":"zh:勇敢","text":"勇敢","pinyin":"yǒnggǎn","en":["brave; courageous"],"vi":["dũng cảm; can đảm"]}
+{"id":"zh:勇","text":"勇","pinyin":"yǒng","en":["brave"],"vi":["dũng cảm"]}
+{"id":"zh:懒","text":"懒","pinyin":"lǎn","en":["lazy"],"vi":["lười biếng"]}
+{"id":"zh:懒惰","text":"懒惰","pinyin":"lǎnduò","en":["idle","lazy"],"vi":["nhàn rỗi","lười biếng"]}
+{"id":"zh:害羞","text":"害羞","pinyin":"hàixiū","en":["shy","embarrassed","bashful"],"vi":["xấu hổ, e thẹn","ngượng ngùng","bẽn lẽn"]}
+{"id":"zh:羞涩","text":"羞涩","pinyin":"xiūsè","en":["shy; bashful"],"vi":["e thẹn; bẽn lẽn"]}
+{"id":"zh:聪明","text":"聪明","pinyin":"cōngming","en":["intelligent; clever; bright","acute (of sight and hearing)"],"vi":["thông minh; lanh lợi; sáng dạ","tinh (mắt), thính (tai)"]}
+{"id":"zh:巧妙","text":"巧妙","pinyin":"qiǎomiào","en":["ingenious; clever","ingenuity; artifice"],"vi":["khéo léo; tài tình","sự khéo léo; mưu mẹo"]}
+{"id":"zh:灵敏","text":"灵敏","pinyin":"língmǐn","en":["smart","clever","sensitive","keen","quick","sharp"],"vi":["lanh lợi","thông minh","nhạy cảm","nhạy bén","nhanh nhẹn","sắc sảo"]}
+{"id":"zh:精明","text":"精明","pinyin":"jīngmíng","en":["astute; shrewd; smart"],"vi":["tinh tường; khôn ngoan; lanh lợi"]}
+{"id":"zh:蠢","text":"蠢","pinyin":"chǔn","en":["variant of 蠢[chun3]","stupid","sluggish","clumsy","to wiggle (of worms)","to move in a disorderly fashion"],"vi":["dị thể của 蠢[chun3]","ngu ngốc","chậm chạp","vụng về","ngọ nguậy (như sâu bọ)","chuyển động lộn xộn"]}
+{"id":"zh:笨","text":"笨","pinyin":"bèn","en":["stupid","foolish","silly","slow-witted","clumsy"],"vi":["ngốc","dại dột","ngớ ngẩn","chậm hiểu","vụng về"]}
+{"id":"zh:冷静","text":"冷静","pinyin":"lěngjìng","en":["calm; cool-headed; dispassionate","(of a place) deserted; quiet"],"vi":["bình tĩnh; điềm tĩnh; khách quan","(nơi chốn) vắng vẻ; yên tĩnh"]}
+{"id":"zh:平静","text":"平静","pinyin":"píngjìng","en":["calm; tranquil; serene"],"vi":["bình lặng; yên tĩnh; thanh thản"]}
+{"id":"zh:诙谐","text":"诙谐","pinyin":"huīxié","en":["humorous","jocular","zany"],"vi":["hài hước","dí dỏm","khôi hài, kỳ quặc"]}
+{"id":"zh:幽默","text":"幽默","pinyin":"yōumò","en":["(loanword) humor","humorous"],"vi":["(từ mượn) sự hài hước","hài hước, khôi hài"]}
+{"id":"zh:严肃","text":"严肃","pinyin":"yánsù","en":["(of an atmosphere etc) solemn; grave; serious","(of a manner etc) earnest; severe; exacting","to strictly enforce"],"vi":["(bầu không khí…) trang nghiêm; nghiêm trọng; nghiêm túc","(thái độ…) nghiêm chỉnh; nghiêm khắc; khắt khe","chấp hành nghiêm ngặt"]}
+{"id":"zh:认真","text":"认真","pinyin":"rènzhēn","en":["conscientious","earnest","serious","to take seriously","to take to heart"],"vi":["tận tâm","chăm chỉ, chân thành","nghiêm túc","coi là thật, nghiêm túc với","để tâm, để bụng"]}
+{"id":"zh:累|lei4","text":"累","pinyin":"lèi","en":["tired","weary","to strain","to wear out","to work hard"],"vi":["mệt","mệt mỏi","làm căng, gắng sức","làm hao mòn, làm kiệt sức","làm việc vất vả"]}
+{"id":"zh:疲倦","text":"疲倦","pinyin":"píjuàn","en":["to tire","tired"],"vi":["mệt mỏi, uể oải","mệt"]}
+{"id":"zh:环境","text":"环境","pinyin":"huánjìng","en":["environment","circumstances","surroundings","CL:個|个[ge4]","ambient"],"vi":["môi trường","hoàn cảnh","xung quanh, khung cảnh","lượng từ: 個|个[ge4]","(thuộc) môi trường xung quanh"]}
+{"id":"zh:公害","text":"公害","pinyin":"gōnghài","en":["environmental pollution","social scourge; blight on society"],"vi":["ô nhiễm môi trường","tai họa xã hội; tệ nạn xã hội"]}
+{"id":"zh:水污染","text":"水污染","pinyin":"shuǐwūrǎn","en":["water pollution"],"vi":["ô nhiễm nước"]}
+{"id":"zh:气候","text":"气候","pinyin":"qìhòu","en":["(meteorology) climate","(fig.) climate; prevailing conditions (in human affairs)"],"vi":["(khí tượng học) khí hậu","(nghĩa bóng) bầu không khí; tình hình chung (trong đời sống xã hội)"]}
+{"id":"zh:气候变化","text":"气候变化","pinyin":"qìhòubiànhuà","en":["climate change"],"vi":["biến đổi khí hậu"]}
+{"id":"zh:全球变暖","text":"全球变暖","pinyin":"quánqiúbiànnuǎn","en":["global warming (PRC usage)","written 全球暖化 in Taiwan"],"vi":["sự nóng lên toàn cầu (cách dùng ở Trung Quốc đại lục)","ở Đài Loan viết là 全球暖化"]}
+{"id":"zh:回收","text":"回收","pinyin":"huíshōu","en":["to recycle","to reclaim","to retrieve","to recover","to recall (a defective product)"],"vi":["tái chế","thu hồi, khai hoang","lấy lại","thu hồi, phục hồi","thu hồi (sản phẩm lỗi)"]}
+{"id":"zh:浪费","text":"浪费","pinyin":"làngfèi","en":["to waste","to squander"],"vi":["lãng phí","phung phí"]}
+{"id":"zh:废物","text":"废物","pinyin":"fèiwù","en":["rubbish; waste material","useless person"],"vi":["rác; phế liệu","người vô dụng, đồ bỏ đi"]}
+{"id":"zh:垃圾","text":"垃圾","pinyin":"lājī","en":["trash","refuse","garbage","(coll.) of poor quality","Taiwan pr. [le4 se4]"],"vi":["rác","đồ phế thải","rác rưởi","(khẩu ngữ) kém chất lượng","cách đọc ở Đài Loan: [le4 se4]"]}
+{"id":"zh:塑料","text":"塑料","pinyin":"sùliào","en":["plastic; plastics (general term for synthetic polymer materials)"],"vi":["nhựa; chất dẻo (tên gọi chung các vật liệu polyme tổng hợp)"]}
+{"id":"zh:能源","text":"能源","pinyin":"néngyuán","en":["energy sources; energy"],"vi":["nguồn năng lượng; năng lượng"]}
+{"id":"zh:能量","text":"能量","pinyin":"néngliàng","en":["energy","capabilities"],"vi":["năng lượng","năng lực"]}
+{"id":"zh:再生能源","text":"再生能源","pinyin":"zàishēngnéngyuán","en":["renewable energy source"],"vi":["nguồn năng lượng tái tạo"]}
+{"id":"zh:太阳能","text":"太阳能","pinyin":"tàiyángnéng","en":["solar energy"],"vi":["năng lượng mặt trời"]}
+{"id":"zh:化石燃料","text":"化石燃料","pinyin":"huàshíránliào","en":["fossil fuel"],"vi":["nhiên liệu hóa thạch"]}
+{"id":"zh:碳","text":"碳","pinyin":"tàn","en":["carbon (chemistry)"],"vi":["cacbon (hóa học)"]}
+{"id":"zh:排放","text":"排放","pinyin":"páifàng","en":["to arrange in order","to emit; to discharge (exhaust gas, waste water etc)","(of animals) to ovulate; to discharge semen"],"vi":["sắp xếp theo thứ tự","thải ra; xả (khí thải, nước thải…)","(động vật) rụng trứng; xuất tinh"]}
+{"id":"zh:砍伐","text":"砍伐","pinyin":"kǎnfá","en":["to hew","to cut down"],"vi":["chặt, đốn","đốn hạ (cây)"]}
+{"id":"zh:保育","text":"保育","pinyin":"bǎoyù","en":["to look after (children); childcare","to protect (wildlife, cultural heritage etc); conservation"],"vi":["chăm sóc (trẻ em); nuôi dạy trẻ","bảo vệ (động vật hoang dã, di sản văn hóa…); bảo tồn"]}
+{"id":"zh:物种","text":"物种","pinyin":"wùzhǒng","en":["species"],"vi":["loài, giống loài"]}
+{"id":"zh:绝种","text":"绝种","pinyin":"juézhǒng","en":["extinct (species)","extinction"],"vi":["tuyệt chủng (loài)","sự tuyệt chủng"]}
+{"id":"zh:野生动物","text":"野生动物","pinyin":"yěshēngdòngwù","en":["wild animal"],"vi":["động vật hoang dã"]}
+{"id":"zh:栖息地","text":"栖息地","pinyin":"qīxīdì","en":["habitat"],"vi":["môi trường sống, nơi cư trú (của sinh vật)"]}
+{"id":"zh:干旱","text":"干旱","pinyin":"gānhàn","en":["drought","(of land, climate etc) arid; dry"],"vi":["hạn hán","(đất đai, khí hậu…) khô hạn; khô cằn"]}
+{"id":"zh:旱灾","text":"旱灾","pinyin":"hànzāi","en":["drought"],"vi":["nạn hạn hán"]}
+{"id":"zh:生态系统","text":"生态系统","pinyin":"shēngtàixìtǒng","en":["ecosystem"],"vi":["hệ sinh thái"]}
+{"id":"zh:生态环境","text":"生态环境","pinyin":"shēngtàihuánjìng","en":["ecosystem","natural environment"],"vi":["hệ sinh thái","môi trường tự nhiên"]}
+{"id":"zh:永续","text":"永续","pinyin":"yǒngxù","en":["sustainable","perpetual"],"vi":["bền vững","lâu dài, vĩnh viễn"]}
+{"id":"zh:可持续","text":"可持续","pinyin":"kěchíxù","en":["sustainable"],"vi":["bền vững"]}
+{"id":"zh:温室效应","text":"温室效应","pinyin":"wēnshìxiàoyìng","en":["greenhouse effect"],"vi":["hiệu ứng nhà kính"]}
+{"id":"zh:自然资源","text":"自然资源","pinyin":"zìránzīyuán","en":["natural resource"],"vi":["tài nguyên thiên nhiên"]}
+{"id":"zh:臭氧","text":"臭氧","pinyin":"chòuyǎng","en":["ozone (O₃)"],"vi":["ozon (O₃)"]}
+{"id":"zh:家庭","text":"家庭","pinyin":"jiātíng","en":["family; household","CL:戶|户[hu4]"],"vi":["gia đình; hộ gia đình","lượng từ: 戶|户[hu4]"]}
+{"id":"zh:家族","text":"家族","pinyin":"jiāzú","en":["family","clan"],"vi":["gia tộc, dòng họ","thị tộc"]}
+{"id":"zh:母亲","text":"母亲","pinyin":"mǔqīn","en":["mother"],"vi":["mẹ"]}
+{"id":"zh:母","text":"母","pinyin":"mǔ","en":["mother","elderly female relative","origin","source","(of animals) female"],"vi":["mẹ","bậc nữ trưởng bối trong họ","nguồn gốc","cội nguồn","(động vật) cái, mái"]}
+{"id":"zh:父亲","text":"父亲","pinyin":"fùqīn","en":["father","also pr. [fu4 qin5]","CL:個|个[ge4]"],"vi":["cha, bố","còn đọc là [fu4 qin5]","lượng từ: 個|个[ge4]"]}
+{"id":"zh:父母","text":"父母","pinyin":"fùmǔ","en":["father and mother; parents"],"vi":["cha mẹ; bố mẹ"]}
+{"id":"zh:儿子","text":"儿子","pinyin":"érzi","en":["son"],"vi":["con trai"]}
+{"id":"zh:儿|er2","text":"儿","pinyin":"ér","en":["child","son"],"vi":["trẻ con, con","con trai"]}
+{"id":"zh:女儿","text":"女儿","pinyin":"nǚ'ér","en":["daughter"],"vi":["con gái"]}
+{"id":"zh:弟弟","text":"弟弟","pinyin":"dìdi","en":["younger brother","CL:個|个[ge4],位[wei4]"],"vi":["em trai","lượng từ: 個|个[ge4], 位[wei4]"]}
+{"id":"zh:姐姐","text":"姐姐","pinyin":"jiějie","en":["older sister","CL:個|个[ge4]"],"vi":["chị gái","lượng từ: 個|个[ge4]"]}
+{"id":"zh:妹妹","text":"妹妹","pinyin":"mèimei","en":["younger sister","young woman","CL:個|个[ge4]"],"vi":["em gái","cô gái trẻ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:弟","text":"弟","pinyin":"dì","en":["younger brother","junior male","I (modest word in letter)"],"vi":["em trai","nam giới vai dưới","tôi (từ khiêm xưng trong thư)"]}
+{"id":"zh:姐","text":"姐","pinyin":"jiě","en":["older sister"],"vi":["chị gái"]}
+{"id":"zh:妹","text":"妹","pinyin":"mèi","en":["younger sister"],"vi":["em gái"]}
+{"id":"zh:爷爷","text":"爷爷","pinyin":"yéye","en":["(coll.) paternal grandfather; grandpa"],"vi":["(khẩu ngữ) ông nội; ông"]}
+{"id":"zh:祖父","text":"祖父","pinyin":"zǔfù","en":["father's father","paternal grandfather"],"vi":["cha của cha","ông nội"]}
+{"id":"zh:祖母","text":"祖母","pinyin":"zǔmǔ","en":["father's mother; paternal grandmother"],"vi":["mẹ của cha; bà nội"]}
+{"id":"zh:姥姥","text":"姥姥","pinyin":"lǎolao","en":["(coll.) mother's mother; maternal grandmother"],"vi":["(khẩu ngữ) mẹ của mẹ; bà ngoại"]}
+{"id":"zh:孙","text":"孙","pinyin":"sūn","en":["surname Sun","grandson","descendant"],"vi":["họ Tôn","cháu trai (cháu nội)","con cháu, hậu duệ"]}
+{"id":"zh:孙子|sun1zi5","text":"孙子","pinyin":"sūnzi","en":["grandson","son's son"],"vi":["cháu trai","con trai của con trai, cháu nội trai"]}
+{"id":"zh:孙女","text":"孙女","pinyin":"sūnnǚ","en":["son's daughter","granddaughter"],"vi":["con gái của con trai","cháu gái (cháu nội)"]}
+{"id":"zh:外孙女","text":"外孙女","pinyin":"wàisūnnǚ","en":["daughter's daughter","granddaughter"],"vi":["con gái của con gái","cháu gái (cháu ngoại)"]}
+{"id":"zh:叔","text":"叔","pinyin":"shū","en":["uncle","father's younger brother","husband's younger brother","Taiwan pr. [shu2]"],"vi":["chú","em trai của bố, chú ruột","em trai của chồng","cách đọc ở Đài Loan: [shu2]"]}
+{"id":"zh:老伯","text":"老伯","pinyin":"lǎobó","en":["uncle (polite form of address for older male)"],"vi":["bác (cách xưng hô lịch sự với đàn ông lớn tuổi)"]}
+{"id":"zh:舅妈","text":"舅妈","pinyin":"jiùmā","en":["(coll.) aunt","maternal uncle's wife"],"vi":["(khẩu ngữ) mợ","vợ của cậu, mợ"]}
+{"id":"zh:婶婶","text":"婶婶","pinyin":"shěnshen","en":["wife of father's younger brother; aunt"],"vi":["vợ của chú (em trai bố); thím"]}
+{"id":"zh:表哥","text":"表哥","pinyin":"biǎogē","en":["older male cousin through a female relative"],"vi":["anh họ (con của cô, cậu, dì; nhiều tuổi hơn mình)"]}
+{"id":"zh:表姐","text":"表姐","pinyin":"biǎojiě","en":["older female cousin through a female relative"],"vi":["chị họ (con của cô, cậu, dì; nhiều tuổi hơn mình)"]}
+{"id":"zh:丈夫","text":"丈夫","pinyin":"zhàngfu","en":["husband"],"vi":["chồng"]}
+{"id":"zh:老公|lao3gong1","text":"老公","pinyin":"lǎogōng","en":["(coll.) husband"],"vi":["(khẩu ngữ) chồng, ông xã"]}
+{"id":"zh:妻子|qi1zi5","text":"妻子","pinyin":"qīzi","en":["wife"],"vi":["vợ"]}
+{"id":"zh:老婆","text":"老婆","pinyin":"lǎopó","en":["(coll.) wife"],"vi":["(khẩu ngữ) vợ, bà xã"]}
+{"id":"zh:孩子","text":"孩子","pinyin":"háizi","en":["child"],"vi":["trẻ con, đứa trẻ, con"]}
+{"id":"zh:儿童","text":"儿童","pinyin":"értóng","en":["child"],"vi":["trẻ em, nhi đồng"]}
+{"id":"zh:娃娃","text":"娃娃","pinyin":"wáwa","en":["baby","small child","doll"],"vi":["em bé","trẻ nhỏ","búp bê"]}
+{"id":"zh:娃","text":"娃","pinyin":"wá","en":["baby","doll"],"vi":["em bé","búp bê"]}
+{"id":"zh:亲戚","text":"亲戚","pinyin":"qīnqi","en":["a relative (i.e. family relation)","CL:門|门[men2],個|个[ge4],位[wei4]"],"vi":["họ hàng, bà con","lượng từ: 門|门[men2], 個|个[ge4], 位[wei4]"]}
+{"id":"zh:近亲","text":"近亲","pinyin":"jìnqīn","en":["close relative"],"vi":["họ hàng gần, người thân gần"]}
+{"id":"zh:侄子","text":"侄子","pinyin":"zhízi","en":["brother's son; nephew"],"vi":["con trai của anh/em trai; cháu trai"]}
+{"id":"zh:侄","text":"侄","pinyin":"zhí","en":["brother's son; nephew"],"vi":["con trai của anh/em trai; cháu trai"]}
+{"id":"zh:侄女","text":"侄女","pinyin":"zhínǚ","en":["brother's daughter; niece"],"vi":["con gái của anh/em trai; cháu gái"]}
+{"id":"zh:双胞胎","text":"双胞胎","pinyin":"shuāngbāotāi","en":["twin","CL:對|对[dui4]"],"vi":["sinh đôi, cặp song sinh","lượng từ: 對|对[dui4]"]}
+{"id":"zh:婚姻","text":"婚姻","pinyin":"hūnyīn","en":["marriage; matrimony","CL:樁|桩[zhuang1],次[ci4]"],"vi":["hôn nhân","lượng từ: 樁|桩[zhuang1], 次[ci4]"]}
+{"id":"zh:婚事","text":"婚事","pinyin":"hūnshì","en":["wedding","marriage","CL:門|门[men2],樁|桩[zhuang1]"],"vi":["đám cưới, việc cưới xin","hôn sự, hôn nhân","lượng từ: 門|门[men2], 樁|桩[zhuang1]"]}
+{"id":"zh:婚礼","text":"婚礼","pinyin":"hūnlǐ","en":["wedding ceremony","wedding","CL:場|场[chang3]"],"vi":["lễ cưới, hôn lễ","đám cưới","lượng từ: 場|场[chang3]"]}
+{"id":"zh:食物","text":"食物","pinyin":"shíwù","en":["food"],"vi":["thức ăn, đồ ăn"]}
+{"id":"zh:食品","text":"食品","pinyin":"shípǐn","en":["foodstuff; food; provisions"],"vi":["thực phẩm; đồ ăn; lương thực"]}
+{"id":"zh:大米","text":"大米","pinyin":"dàmǐ","en":["(husked) rice"],"vi":["gạo (đã xay)"]}
+{"id":"zh:水稻","text":"水稻","pinyin":"shuǐdào","en":["rice","paddy","CL:株[zhu1]"],"vi":["lúa nước","lúa (ruộng nước)","lượng từ: 株[zhu1]"]}
+{"id":"zh:面条","text":"面条","pinyin":"miàntiáo","en":["noodles"],"vi":["mì sợi"]}
+{"id":"zh:拉面","text":"拉面","pinyin":"lāmiàn","en":["pulled noodles","ramen"],"vi":["mì kéo sợi","mì ramen"]}
+{"id":"zh:面包","text":"面包","pinyin":"miànbāo","en":["bread","CL:片[pian4],塊|块[kuai4]"],"vi":["bánh mì","lượng từ: 片[pian4], 塊|块[kuai4]"]}
+{"id":"zh:土司","text":"土司","pinyin":"tǔsī","en":["sliced bread (loanword from \"toast\")","government-appointed hereditary tribal headman in the Yuan, Ming and Qing dynasties"],"vi":["bánh mì sandwich cắt lát (từ mượn của \"toast\")","thổ ty (thủ lĩnh bộ tộc thế tập do triều đình bổ nhiệm thời Nguyên, Minh, Thanh)"]}
+{"id":"zh:肉","text":"肉","pinyin":"ròu","en":["meat","flesh","pulp (of a fruit)","(coll.) (of a fruit) squashy","(of a person) flabby","irresolute","Kangxi radical 130"],"vi":["thịt","thịt (của người, động vật)","cùi, thịt quả","(khẩu ngữ) (quả) nhũn, bở","(người) nhão, béo bệu","chậm chạp, thiếu quyết đoán","bộ thủ Khang Hy số 130"]}
+{"id":"zh:牛肉","text":"牛肉","pinyin":"niúròu","en":["beef"],"vi":["thịt bò"]}
+{"id":"zh:猪肉","text":"猪肉","pinyin":"zhūròu","en":["pork"],"vi":["thịt lợn, thịt heo"]}
+{"id":"zh:肉丝","text":"肉丝","pinyin":"ròusī","en":["shredded meat","shredded pork"],"vi":["thịt thái sợi","thịt lợn thái sợi"]}
+{"id":"zh:鸡","text":"鸡","pinyin":"jī","en":["fowl","chicken","CL:隻|只[zhi1]","(slang) prostitute"],"vi":["gia cầm","con gà","lượng từ: 隻|只[zhi1]","(tiếng lóng) gái mại dâm"]}
+{"id":"zh:鱼","text":"鱼","pinyin":"yú","en":["surname Yu","fish (CL:條|条[tiao2],尾[wei3])","used in the names of various aquatic animals that are not fish (including abalone 鮑魚|鲍鱼[bao4 yu2], alligators and crocodiles 鱷魚|鳄鱼[e4 yu2] and octopi 章魚|章鱼[zhang1 yu2])"],"vi":["họ Ngư","con cá (lượng từ: 條|条[tiao2], 尾[wei3])","dùng trong tên một số động vật dưới nước không phải cá (như bào ngư 鮑魚|鲍鱼[bao4 yu2], cá sấu 鱷魚|鳄鱼[e4 yu2], bạch tuộc 章魚|章鱼[zhang1 yu2])"]}
+{"id":"zh:蛋","text":"蛋","pinyin":"dàn","en":["egg","CL:個|个[ge4],打[da2]","oval-shaped thing"],"vi":["trứng","lượng từ: 個|个[ge4], 打[da2]","vật hình bầu dục"]}
+{"id":"zh:鸡蛋","text":"鸡蛋","pinyin":"jīdàn","en":["(chicken) egg","hen's egg","CL:個|个[ge4],打[da2]"],"vi":["trứng (gà)","trứng gà mái","lượng từ: 個|个[ge4], 打[da2]"]}
+{"id":"zh:菜","text":"菜","pinyin":"cài","en":["vegetable; greens (CL:棵[ke1])","dish (of food) (CL:樣|样[yang4],道[dao4],盤|盘[pan2])","(of one's skills etc) weak; poor","(coll.) (one's) type"],"vi":["rau; rau xanh (lượng từ: 棵[ke1])","món ăn (lượng từ: 樣|样[yang4], 道[dao4], 盤|盘[pan2])","(kỹ năng…) kém; yếu","(khẩu ngữ) gu, mẫu người (mình thích)"]}
+{"id":"zh:水果","text":"水果","pinyin":"shuǐguǒ","en":["fruit"],"vi":["trái cây, hoa quả"]}
+{"id":"zh:果","text":"果","pinyin":"guǒ","en":["fruit","result","resolute","indeed","if really"],"vi":["quả, trái cây","kết quả","quả quyết","quả nhiên","nếu quả thật"]}
+{"id":"zh:苹果","text":"苹果","pinyin":"píngguǒ","en":["Apple (American tech company)","apple","CL:個|个[ge4],顆|颗[ke1]"],"vi":["Apple (công ty công nghệ Mỹ)","quả táo","lượng từ: 個|个[ge4], 顆|颗[ke1]"]}
+{"id":"zh:香蕉","text":"香蕉","pinyin":"xiāngjiāo","en":["banana","CL:根[gen1],把[ba3]"],"vi":["quả chuối","lượng từ: 根[gen1], 把[ba3]"]}
+{"id":"zh:葡萄","text":"葡萄","pinyin":"pútao","en":["grape"],"vi":["quả nho"]}
+{"id":"zh:西瓜","text":"西瓜","pinyin":"xīguā","en":["watermelon","CL:顆|颗[ke1]"],"vi":["dưa hấu","lượng từ: 顆|颗[ke1]"]}
+{"id":"zh:草莓","text":"草莓","pinyin":"cǎoméi","en":["strawberry","CL:顆|颗[ke1]","(Tw) hickey","love bite"],"vi":["dâu tây","lượng từ: 顆|颗[ke1]","(Đài Loan) vết hôn","dấu hickey"]}
+{"id":"zh:梨","text":"梨","pinyin":"lí","en":["pear","CL:個|个[ge4]"],"vi":["quả lê","lượng từ: 個|个[ge4]"]}
+{"id":"zh:梨子","text":"梨子","pinyin":"lízi","en":["pear","CL:個|个[ge4]"],"vi":["quả lê","lượng từ: 個|个[ge4]"]}
+{"id":"zh:桃子","text":"桃子","pinyin":"táozi","en":["peach"],"vi":["quả đào"]}
+{"id":"zh:桃","text":"桃","pinyin":"táo","en":["peach"],"vi":["quả đào"]}
+{"id":"zh:芒果","text":"芒果","pinyin":"mángguǒ","en":["(loanword) mango"],"vi":["(từ mượn) quả xoài"]}
+{"id":"zh:柠檬","text":"柠檬","pinyin":"níngméng","en":["lemon"],"vi":["quả chanh vàng"]}
+{"id":"zh:番茄","text":"番茄","pinyin":"fānqié","en":["tomato"],"vi":["cà chua"]}
+{"id":"zh:西红柿","text":"西红柿","pinyin":"xīhóngshì","en":["tomato"],"vi":["cà chua"]}
+{"id":"zh:土豆","text":"土豆","pinyin":"tǔdòu","en":["potato","(Tw) peanut (CL:顆|颗[ke1])"],"vi":["khoai tây","(Đài Loan) lạc, đậu phộng (lượng từ: 顆|颗[ke1])"]}
+{"id":"zh:马铃薯","text":"马铃薯","pinyin":"mǎlíngshǔ","en":["potato"],"vi":["khoai tây"]}
+{"id":"zh:胡萝卜","text":"胡萝卜","pinyin":"húluóbo","en":["carrot"],"vi":["cà rốt"]}
+{"id":"zh:洋葱","text":"洋葱","pinyin":"yángcōng","en":["onion (Allium cepa)","bulb onion"],"vi":["hành tây (Allium cepa)","củ hành tây"]}
+{"id":"zh:葱","text":"葱","pinyin":"cōng","en":["scallion","green onion"],"vi":["hành lá","hành xanh"]}
+{"id":"zh:蒜","text":"蒜","pinyin":"suàn","en":["garlic","CL:頭|头[tou2],瓣[ban4]"],"vi":["tỏi","lượng từ: 頭|头[tou2], 瓣[ban4]"]}
+{"id":"zh:大蒜","text":"大蒜","pinyin":"dàsuàn","en":["garlic","CL:瓣[ban4],頭|头[tou2]"],"vi":["tỏi","lượng từ: 瓣[ban4], 頭|头[tou2]"]}
+{"id":"zh:白菜","text":"白菜","pinyin":"báicài","en":["Chinese cabbage, esp. napa cabbage (Brassica rapa subsp. pekinensis)","sometimes used to refer to bok choy (Brassica rapa subsp. chinensis)","CL:棵[ke1]"],"vi":["cải thảo, đặc biệt là cải bắp Trung Quốc (Brassica rapa subsp. pekinensis)","đôi khi dùng để chỉ cải chíp/cải thìa (Brassica rapa subsp. chinensis)","lượng từ: 棵[ke1]"]}
+{"id":"zh:卷心菜","text":"卷心菜","pinyin":"juǎnxīncài","en":["cabbage (Brassica oleracea var. capitata) (CL:棵[ke1])"],"vi":["bắp cải (Brassica oleracea var. capitata) (lượng từ: 棵[ke1])"]}
+{"id":"zh:蘑菇","text":"蘑菇","pinyin":"mógu","en":["mushroom","to pester","to dawdle"],"vi":["nấm","quấy rầy, làm phiền","lề mề, chần chừ"]}
+{"id":"zh:菌|jun4","text":"菌","pinyin":"jùn","en":["mushroom"],"vi":["nấm"]}
+{"id":"zh:玉米","text":"玉米","pinyin":"yùmǐ","en":["corn","maize","CL:粒[li4]"],"vi":["ngô, bắp","bắp ngô","lượng từ: 粒[li4]"]}
+{"id":"zh:豆子","text":"豆子","pinyin":"dòuzi","en":["bean","pea","CL:顆|颗[ke1]"],"vi":["hạt đậu","đậu Hà Lan","lượng từ: 顆|颗[ke1]"]}
+{"id":"zh:豆类","text":"豆类","pinyin":"dòulèi","en":["bean"],"vi":["các loại đậu"]}
+{"id":"zh:汤|tang1","text":"汤","pinyin":"tāng","en":["surname Tang","soup","hot or boiling water","decoction of medicinal herbs","water in which sth has been boiled"],"vi":["họ Thang","canh, súp","nước nóng, nước sôi","thuốc sắc (từ thảo dược)","nước luộc (nước đã đun sôi thứ gì)"]}
+{"id":"zh:鸡汤","text":"鸡汤","pinyin":"jītāng","en":["chicken stock","chicken soup","(fig.) chicken soup for the soul – i.e. feel-good motivational stories (often used disparagingly because the stories don't really effect change in people's lives)"],"vi":["nước dùng gà","canh gà, súp gà","(nghĩa bóng) \"canh gà cho tâm hồn\" – những câu chuyện truyền cảm hứng (thường mang nghĩa chê vì không thực sự thay đổi được cuộc sống)"]}
+{"id":"zh:盐","text":"盐","pinyin":"yán","en":["salt","CL:粒[li4]"],"vi":["muối","lượng từ: 粒[li4]"]}
+{"id":"zh:食盐","text":"食盐","pinyin":"shíyán","en":["edible salt; table salt"],"vi":["muối ăn"]}
+{"id":"zh:糖","text":"糖","pinyin":"táng","en":["sugar","sweets","candy","CL:顆|颗[ke1],塊|块[kuai4]"],"vi":["đường","đồ ngọt","kẹo","lượng từ: 顆|颗[ke1], 塊|块[kuai4]"]}
+{"id":"zh:黄油","text":"黄油","pinyin":"huángyóu","en":["butter","CL:盒[he2]"],"vi":["bơ","lượng từ: 盒[he2]"]}
+{"id":"zh:奶油","text":"奶油","pinyin":"nǎiyóu","en":["cream","butter","(coll.) effeminate"],"vi":["kem (sữa)","bơ","(khẩu ngữ) ẻo lả"]}
+{"id":"zh:奶酪","text":"奶酪","pinyin":"nǎilào","en":["cheese","CL:塊|块[kuai4],盒[he2],片[pian4]"],"vi":["phô mai","lượng từ: 塊|块[kuai4], 盒[he2], 片[pian4]"]}
+{"id":"zh:芝士","text":"芝士","pinyin":"zhīshì","en":["(loanword) cheese"],"vi":["(từ mượn) phô mai"]}
+{"id":"zh:蛋糕","text":"蛋糕","pinyin":"dàngāo","en":["cake","CL:塊|块[kuai4],個|个[ge4]"],"vi":["bánh ngọt, bánh gato","lượng từ: 塊|块[kuai4], 個|个[ge4]"]}
+{"id":"zh:糕","text":"糕","pinyin":"gāo","en":["cake"],"vi":["bánh ngọt, bánh"]}
+{"id":"zh:饼干","text":"饼干","pinyin":"bǐnggān","en":["biscuit; cracker; cookie","CL:片[pian4],塊|块[kuai4]"],"vi":["bánh quy; bánh bích quy","lượng từ: 片[pian4], 塊|块[kuai4]"]}
+{"id":"zh:饼","text":"饼","pinyin":"bǐng","en":["round flat cake","cookie","cake","pastry","CL:張|张[zhang1]"],"vi":["bánh tròn dẹt","bánh quy","bánh","bánh nướng","lượng từ: 張|张[zhang1]"]}
+{"id":"zh:巧克力","text":"巧克力","pinyin":"qiǎokèlì","en":["(loanword) chocolate","CL:塊|块[kuai4]"],"vi":["(từ mượn) sô cô la","lượng từ: 塊|块[kuai4]"]}
+{"id":"zh:三明治","text":"三明治","pinyin":"sānmíngzhì","en":["(loanword) sandwich"],"vi":["(từ mượn) bánh sandwich"]}
+{"id":"zh:饺子","text":"饺子","pinyin":"jiǎozi","en":["dumpling","pot-sticker","CL:個|个[ge4],隻|只[zhi1]"],"vi":["sủi cảo, bánh chẻo","há cảo áp chảo","lượng từ: 個|个[ge4], 隻|只[zhi1]"]}
+{"id":"zh:水饺","text":"水饺","pinyin":"shuǐjiǎo","en":["boiled dumpling (made by wrapping a pasta skin around a filling, like ravioli)"],"vi":["sủi cảo luộc (vỏ bột bọc nhân, giống ravioli)"]}
+{"id":"zh:豆腐","text":"豆腐","pinyin":"dòufu","en":["tofu","bean curd"],"vi":["đậu phụ","đậu hũ"]}
+{"id":"zh:酱油","text":"酱油","pinyin":"jiàngyóu","en":["soy sauce"],"vi":["xì dầu, nước tương"]}
+{"id":"zh:番茄酱","text":"番茄酱","pinyin":"fānqiéjiàng","en":["ketchup","tomato sauce"],"vi":["tương cà","sốt cà chua"]}
+{"id":"zh:早餐","text":"早餐","pinyin":"zǎocān","en":["breakfast","CL:份[fen4],頓|顿[dun4],次[ci4]"],"vi":["bữa sáng","lượng từ: 份[fen4], 頓|顿[dun4], 次[ci4]"]}
+{"id":"zh:早点","text":"早点","pinyin":"zǎodiǎn","en":["breakfast"],"vi":["bữa sáng, điểm tâm"]}
+{"id":"zh:午餐","text":"午餐","pinyin":"wǔcān","en":["lunch","luncheon","CL:份[fen4],頓|顿[dun4],次[ci4]"],"vi":["bữa trưa","bữa ăn trưa","lượng từ: 份[fen4], 頓|顿[dun4], 次[ci4]"]}
+{"id":"zh:午饭","text":"午饭","pinyin":"wǔfàn","en":["lunch","CL:份[fen4],頓|顿[dun4],次[ci4],餐[can1]"],"vi":["cơm trưa, bữa trưa","lượng từ: 份[fen4], 頓|顿[dun4], 次[ci4], 餐[can1]"]}
+{"id":"zh:晚餐","text":"晚餐","pinyin":"wǎncān","en":["evening meal; dinner","CL:份[fen4],頓|顿[dun4],次[ci4]"],"vi":["bữa tối","lượng từ: 份[fen4], 頓|顿[dun4], 次[ci4]"]}
+{"id":"zh:晚饭","text":"晚饭","pinyin":"wǎnfàn","en":["evening meal","dinner","supper","CL:份[fen4],頓|顿[dun4],次[ci4],餐[can1]"],"vi":["cơm tối","bữa tối","bữa ăn khuya, bữa tối nhẹ","lượng từ: 份[fen4], 頓|顿[dun4], 次[ci4], 餐[can1]"]}
+{"id":"zh:餐","text":"餐","pinyin":"cān","en":["meal","to eat","classifier for meals"],"vi":["bữa ăn","ăn","lượng từ cho bữa ăn"]}
+{"id":"zh:零食","text":"零食","pinyin":"língshí","en":["snack; nibbles"],"vi":["đồ ăn vặt"]}
+{"id":"zh:小食","text":"小食","pinyin":"xiǎoshí","en":["snack; nibbles"],"vi":["đồ ăn vặt, món ăn nhẹ"]}
+{"id":"zh:健康","text":"健康","pinyin":"jiànkāng","en":["health","healthy"],"vi":["sức khỏe","khỏe mạnh"]}
+{"id":"zh:运动","text":"运动","pinyin":"yùndòng","en":["to move","to exercise","sports","exercise","motion","movement","campaign","CL:場|场[chang3]"],"vi":["chuyển động, di chuyển","tập thể dục, vận động","thể thao","sự vận động, bài tập","chuyển động (vật lý)","phong trào","chiến dịch, cuộc vận động","lượng từ: 場|场[chang3]"]}
+{"id":"zh:医生","text":"医生","pinyin":"yīshēng","en":["doctor; medical practitioner"],"vi":["bác sĩ; thầy thuốc"]}
+{"id":"zh:医师","text":"医师","pinyin":"yīshī","en":["doctor; physician"],"vi":["bác sĩ; y sĩ"]}
+{"id":"zh:护士","text":"护士","pinyin":"hùshi","en":["nurse"],"vi":["y tá"]}
+{"id":"zh:医院","text":"医院","pinyin":"yīyuàn","en":["hospital","CL:所[suo3],家[jia1],座[zuo4]"],"vi":["bệnh viện","lượng từ: 所[suo3], 家[jia1], 座[zuo4]"]}
+{"id":"zh:医学","text":"医学","pinyin":"yīxué","en":["medicine","medical science","study of medicine"],"vi":["y học","khoa học y tế","ngành y"]}
+{"id":"zh:药","text":"药","pinyin":"yào","en":["leaf of the iris","variant of 藥|药[yao4]","medicine","drug","substance used for a specific purpose (e.g. poisoning, explosion, fermenting)","CL:種|种[zhong3],服[fu4],味[wei4]","to poison"],"vi":["lá cây diên vĩ","dị thể của 藥|药[yao4]","thuốc","dược phẩm, thuốc men","chất dùng cho mục đích cụ thể (như thuốc độc, thuốc nổ, men)","lượng từ: 種|种[zhong3], 服[fu4], 味[wei4]","đầu độc"]}
+{"id":"zh:病","text":"病","pinyin":"bìng","en":["illness","CL:場|场[chang2]","disease","to fall ill","defect"],"vi":["bệnh, ốm","lượng từ: 場|场[chang2]","bệnh tật","bị ốm, ngã bệnh","khuyết điểm, khuyết tật"]}
+{"id":"zh:症|zheng4","text":"症","pinyin":"zhèng","en":["disease","illness"],"vi":["bệnh","chứng bệnh"]}
+{"id":"zh:疾病","text":"疾病","pinyin":"jíbìng","en":["disease; sickness; ailment"],"vi":["bệnh tật; ốm đau; bệnh"]}
+{"id":"zh:高烧","text":"高烧","pinyin":"gāoshāo","en":["(medicine) high fever"],"vi":["(y học) sốt cao"]}
+{"id":"zh:咳|ke2","text":"咳","pinyin":"ké","en":["cough"],"vi":["ho"]}
+{"id":"zh:头疼","text":"头疼","pinyin":"tóuténg","en":["headache"],"vi":["đau đầu"]}
+{"id":"zh:痛苦","text":"痛苦","pinyin":"tòngkǔ","en":["pain","suffering","painful","CL:個|个[ge4]"],"vi":["đau đớn","khổ sở, sự đau khổ","đau khổ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:疼痛","text":"疼痛","pinyin":"téngtòng","en":["pain","(of a body part) to be painful; to be sore; to hurt","(of a person) to be in pain"],"vi":["cơn đau","(bộ phận cơ thể) đau; nhức; đau đớn","(người) bị đau"]}
+{"id":"zh:外伤","text":"外伤","pinyin":"wàishāng","en":["injury","wound","trauma"],"vi":["thương tích","vết thương","chấn thương"]}
+{"id":"zh:创伤","text":"创伤","pinyin":"chuāngshāng","en":["wound; injury; trauma"],"vi":["vết thương; thương tích; chấn thương"]}
+{"id":"zh:患者","text":"患者","pinyin":"huànzhě","en":["patient; sufferer"],"vi":["bệnh nhân; người bị bệnh"]}
+{"id":"zh:病人","text":"病人","pinyin":"bìngrén","en":["sick person","patient","invalid","CL:個|个[ge4]"],"vi":["người ốm","bệnh nhân","người bệnh tật, tàn tật","lượng từ: 個|个[ge4]"]}
+{"id":"zh:诊所","text":"诊所","pinyin":"zhěnsuǒ","en":["clinic"],"vi":["phòng khám"]}
+{"id":"zh:药店","text":"药店","pinyin":"yàodiàn","en":["pharmacy; drugstore"],"vi":["hiệu thuốc; nhà thuốc"]}
+{"id":"zh:药房","text":"药房","pinyin":"yàofáng","en":["pharmacy; drugstore","dispensary"],"vi":["hiệu thuốc; nhà thuốc","phòng phát thuốc"]}
+{"id":"zh:疫苗","text":"疫苗","pinyin":"yìmiáo","en":["vaccine"],"vi":["vắc xin"]}
+{"id":"zh:病毒","text":"病毒","pinyin":"bìngdú","en":["virus"],"vi":["virus, vi rút"]}
+{"id":"zh:外科","text":"外科","pinyin":"wàikē","en":["surgery (branch of medicine)"],"vi":["ngoại khoa (chuyên ngành y)"]}
+{"id":"zh:手术","text":"手术","pinyin":"shǒushù","en":["(surgical) operation","surgery","CL:個|个[ge4]"],"vi":["ca phẫu thuật, cuộc mổ","phẫu thuật","lượng từ: 個|个[ge4]"]}
+{"id":"zh:救护车","text":"救护车","pinyin":"jiùhùchē","en":["ambulance","CL:輛|辆[liang4]"],"vi":["xe cứu thương","lượng từ: 輛|辆[liang4]"]}
+{"id":"zh:症状","text":"症状","pinyin":"zhèngzhuàng","en":["symptom (of an illness)"],"vi":["triệu chứng (bệnh)"]}
+{"id":"zh:医疗","text":"医疗","pinyin":"yīliáo","en":["medical treatment"],"vi":["điều trị y tế, chữa bệnh"]}
+{"id":"zh:疗法","text":"疗法","pinyin":"liáofǎ","en":["therapy; treatment"],"vi":["liệu pháp; phương pháp điều trị"]}
+{"id":"zh:生病","text":"生病","pinyin":"shēngbìng","en":["to fall ill"],"vi":["bị ốm, sinh bệnh"]}
+{"id":"zh:过敏","text":"过敏","pinyin":"guòmǐn","en":["(medicine) allergic; hypersensitive","(fig.) oversensitive; prone to overreact"],"vi":["(y học) dị ứng; quá mẫn","(nghĩa bóng) quá nhạy cảm; dễ phản ứng thái quá"]}
+{"id":"zh:癌症","text":"癌症","pinyin":"áizhèng","en":["cancer"],"vi":["bệnh ung thư"]}
+{"id":"zh:癌","text":"癌","pinyin":"ái","en":["cancer; (esp.) carcinoma"],"vi":["ung thư; (đặc biệt là) ung thư biểu mô"]}
+{"id":"zh:糖尿病","text":"糖尿病","pinyin":"tángniàobìng","en":["diabetes; diabetes mellitus"],"vi":["bệnh tiểu đường; đái tháo đường"]}
+{"id":"zh:牙医","text":"牙医","pinyin":"yáyī","en":["dentist"],"vi":["nha sĩ"]}
+{"id":"zh:药丸","text":"药丸","pinyin":"yàowán","en":["pill","CL:粒[li4]"],"vi":["viên thuốc","lượng từ: 粒[li4]"]}
+{"id":"zh:安眠药","text":"安眠药","pinyin":"ānmiányào","en":["sleeping pill","CL:粒[li4]"],"vi":["thuốc ngủ","lượng từ: 粒[li4]"]}
+{"id":"zh:饮食","text":"饮食","pinyin":"yǐnshí","en":["eating and drinking","food and drink; diet"],"vi":["ăn uống","đồ ăn thức uống; chế độ ăn"]}
+{"id":"zh:锻炼","text":"锻炼","pinyin":"duànliàn","en":["to toughen","to temper","to engage in physical exercise","to work out","(fig.) to develop one's skills","to train oneself"],"vi":["tôi luyện","rèn (kim loại)","tập thể dục, rèn luyện thân thể","tập luyện","(nghĩa bóng) rèn luyện kỹ năng","tự rèn luyện"]}
+{"id":"zh:房子","text":"房子","pinyin":"fángzi","en":["house","building (single- or two-story)","apartment","room","CL:棟|栋[dong4],幢[zhuang4],座[zuo4],套[tao4],間|间[jian1]"],"vi":["nhà, ngôi nhà","tòa nhà (một hoặc hai tầng)","căn hộ","phòng","lượng từ: 棟|栋[dong4], 幢[zhuang4], 座[zuo4], 套[tao4], 間|间[jian1]"]}
+{"id":"zh:房","text":"房","pinyin":"fáng","en":["surname Fang","house","room","CL:間|间[jian1]","branch of an extended family","classifier for family members (or concubines)"],"vi":["họ Phòng","nhà","phòng","lượng từ: 間|间[jian1]","chi (trong một đại gia đình)","lượng từ cho thành viên gia đình (hoặc vợ lẽ)"]}
+{"id":"zh:家里","text":"家里","pinyin":"jiālǐ","en":["home"],"vi":["nhà, trong nhà"]}
+{"id":"zh:室","text":"室","pinyin":"shì","en":["surname Shi","room","work unit","grave","scabbard","family or clan","one of the 28 constellations of Chinese astronomy"],"vi":["họ Thất","phòng, buồng","đơn vị công tác, phòng ban","mộ, huyệt","bao kiếm","gia đình hoặc dòng họ","sao Thất, một trong 28 chòm sao (nhị thập bát tú) của thiên văn học Trung Hoa"]}
+{"id":"zh:房间","text":"房间","pinyin":"fángjiān","en":["room","CL:間|间[jian1]"],"vi":["căn phòng","lượng từ: 間|间[jian1]"]}
+{"id":"zh:卧室","text":"卧室","pinyin":"wòshì","en":["bedroom","CL:間|间[jian1]"],"vi":["phòng ngủ","lượng từ: 間|间[jian1]"]}
+{"id":"zh:寝室","text":"寝室","pinyin":"qǐnshì","en":["bedroom","dormitory","CL:間|间[jian1]"],"vi":["phòng ngủ","ký túc xá","lượng từ: 間|间[jian1]"]}
+{"id":"zh:厨房","text":"厨房","pinyin":"chúfáng","en":["kitchen","CL:間|间[jian1]"],"vi":["nhà bếp","lượng từ: 間|间[jian1]"]}
+{"id":"zh:厨","text":"厨","pinyin":"chú","en":["kitchen"],"vi":["nhà bếp"]}
+{"id":"zh:浴室","text":"浴室","pinyin":"yùshì","en":["bathroom; shower room (CL:間|间[jian1])","bathhouse"],"vi":["phòng tắm (lượng từ: 間|间[jian1])","nhà tắm công cộng"]}
+{"id":"zh:卫生间","text":"卫生间","pinyin":"wèishēngjiān","en":["bathroom","toilet","WC","CL:間|间[jian1]"],"vi":["phòng tắm","nhà vệ sinh","WC","lượng từ: 間|间[jian1]"]}
+{"id":"zh:客厅","text":"客厅","pinyin":"kètīng","en":["living room; sitting room","CL:間|间[jian1]"],"vi":["phòng khách","lượng từ: 間|间[jian1]"]}
+{"id":"zh:铺|pu4","text":"铺","pinyin":"pù","en":["variant of 鋪|铺[pu4]","store","plank bed","place to sleep","shop","(old) relay station"],"vi":["dị thể của 鋪|铺[pu4]","cửa hàng, cửa hiệu","giường ván","chỗ ngủ","tiệm, quán","(cũ) trạm dịch"]}
+{"id":"zh:厅","text":"厅","pinyin":"tīng","en":["(reception) hall","living room","office","provincial government department"],"vi":["sảnh (tiếp khách)","phòng khách","văn phòng","sở (cơ quan chính quyền cấp tỉnh)"]}
+{"id":"zh:门","text":"门","pinyin":"mén","en":["surname Men","gate; door; doorway; gateway; opening (CL:扇[shan4])","valve; switch; other door-like or gate-like structure","way to do sth; knack; method; approach","family; household; lineage","(bound form) sect; school; faction (religious or academic)","(bound form) class; category; division; phylum","classifier for courses, fields of study, branches of technology, relatives by marriage, guns etc","(suffix) -gate (scandal)"],"vi":["họ Môn","cổng; cửa; lối vào; cửa ngõ; lỗ hổng (lượng từ: 扇[shan4])","van; công tắc; các cấu trúc giống cửa, cổng","cách làm; bí quyết; phương pháp; cách tiếp cận","gia đình; hộ; dòng dõi","(hình vị ràng buộc) môn phái; trường phái; phe phái (tôn giáo hoặc học thuật)","(hình vị ràng buộc) loại; hạng mục; phân ngành; ngành (sinh vật)","lượng từ cho môn học, lĩnh vực nghiên cứu, ngành kỹ thuật, thông gia, súng pháo…","(hậu tố) -gate (vụ bê bối)"]}
+{"id":"zh:户","text":"户","pinyin":"hù","en":["a household","door","family"],"vi":["hộ, hộ gia đình","cửa","gia đình"]}
+{"id":"zh:窗口","text":"窗口","pinyin":"chuāngkǒu","en":["window","opening providing restricted access (e.g. customer service window)","computer operating system window","fig. medium","intermediary","showpiece","testing ground"],"vi":["cửa sổ","ô cửa giao dịch (ví dụ quầy dịch vụ khách hàng)","cửa sổ (hệ điều hành máy tính)","(nghĩa bóng) phương tiện, kênh","trung gian","nơi trưng bày, hình mẫu","nơi thí điểm"]}
+{"id":"zh:窗户","text":"窗户","pinyin":"chuānghu","en":["window","CL:個|个[ge4],扇[shan4]"],"vi":["cửa sổ","lượng từ: 個|个[ge4], 扇[shan4]"]}
+{"id":"zh:墙","text":"墙","pinyin":"qiáng","en":["wall (CL:面[mian4],堵[du3])","(slang) to block (a website) (usu. in the passive: 被牆|被墙[bei4 qiang2])"],"vi":["bức tường (lượng từ: 面[mian4], 堵[du3])","(tiếng lóng) chặn (một trang web) (thường dùng ở thể bị động: 被牆|被墙[bei4 qiang2])"]}
+{"id":"zh:墙壁","text":"墙壁","pinyin":"qiángbì","en":["wall"],"vi":["bức tường"]}
+{"id":"zh:地面","text":"地面","pinyin":"dìmiàn","en":["floor","ground","surface"],"vi":["sàn nhà","mặt đất","bề mặt"]}
+{"id":"zh:地板","text":"地板","pinyin":"dìbǎn","en":["floor"],"vi":["sàn nhà"]}
+{"id":"zh:屋顶","text":"屋顶","pinyin":"wūdǐng","en":["roof"],"vi":["mái nhà"]}
+{"id":"zh:阶","text":"阶","pinyin":"jiē","en":["rank or step","stairs"],"vi":["bậc, cấp bậc","bậc thềm, cầu thang"]}
+{"id":"zh:桌","text":"桌","pinyin":"zhuō","en":["table","desk","classifier for tables of guests at a banquet etc"],"vi":["cái bàn","bàn làm việc, bàn học","lượng từ cho bàn tiệc (số bàn khách trong bữa tiệc…)"]}
+{"id":"zh:椅","text":"椅","pinyin":"yǐ","en":["chair"],"vi":["cái ghế"]}
+{"id":"zh:床","text":"床","pinyin":"chuáng","en":["bed; couch (furniture that one can lie down on) (CL:張|张[zhang1])","bed; bottom (of rivers, oceans, gardens etc)","frame; chassis","classifier for blankets, quilts etc"],"vi":["giường; đi văng (đồ nội thất có thể nằm) (lượng từ: 張|张[zhang1])","lòng, đáy (sông, biển, luống vườn…)","khung; bệ máy","lượng từ cho chăn, mền…"]}
+{"id":"zh:沙发","text":"沙发","pinyin":"shāfā","en":["(loanword) sofa (CL:條|条[tiao2],張|张[zhang1])","(Internet slang) first reply to a forum post"],"vi":["(từ mượn) ghế sofa (lượng từ: 條|条[tiao2], 張|张[zhang1])","(tiếng lóng mạng) người trả lời đầu tiên của bài đăng trên diễn đàn"]}
+{"id":"zh:书桌","text":"书桌","pinyin":"shūzhuō","en":["desk","CL:張|张[zhang1]"],"vi":["bàn học, bàn làm việc","lượng từ: 張|张[zhang1]"]}
+{"id":"zh:台子","text":"台子","pinyin":"táizi","en":["desk","(pool etc) table","platform","stand"],"vi":["bàn","bàn (bi-a…)","bục, sân khấu","giá, kệ"]}
+{"id":"zh:灯","text":"灯","pinyin":"dēng","en":["lamp","light","lantern","CL:盞|盏[zhan3]"],"vi":["đèn","ánh đèn","đèn lồng","lượng từ: 盞|盏[zhan3]"]}
+{"id":"zh:路灯","text":"路灯","pinyin":"lùdēng","en":["street lamp","street light"],"vi":["đèn đường","đèn chiếu sáng đường phố"]}
+{"id":"zh:冰箱","text":"冰箱","pinyin":"bīngxiāng","en":["refrigerator","(old) icebox"],"vi":["tủ lạnh","(cũ) thùng đá"]}
+{"id":"zh:电视","text":"电视","pinyin":"diànshì","en":["television; TV","CL:臺|台[tai2],部[bu4]"],"vi":["truyền hình; tivi","lượng từ: 臺|台[tai2], 部[bu4]"]}
+{"id":"zh:镜子","text":"镜子","pinyin":"jìngzi","en":["mirror","CL:面[mian4],個|个[ge4]"],"vi":["cái gương","lượng từ: 面[mian4], 個|个[ge4]"]}
+{"id":"zh:镜","text":"镜","pinyin":"jìng","en":["mirror","lens"],"vi":["gương","thấu kính"]}
+{"id":"zh:柜|gui4","text":"柜","pinyin":"guì","en":["cupboard","cabinet","wardrobe"],"vi":["tủ chén, tủ","tủ (đựng đồ)","tủ quần áo"]}
+{"id":"zh:柜子","text":"柜子","pinyin":"guìzi","en":["cupboard","cabinet"],"vi":["tủ chén, tủ","tủ (đựng đồ)"]}
+{"id":"zh:架子","text":"架子","pinyin":"jiàzi","en":["shelf","frame","stand","framework","airs","arrogance"],"vi":["giá, kệ","khung","giá đỡ","khung sườn, bố cục","điệu bộ, làm cao","sự kiêu căng"]}
+{"id":"zh:货架","text":"货架","pinyin":"huòjià","en":["shelf for goods","shop shelf"],"vi":["giá để hàng","kệ hàng trong cửa hàng"]}
+{"id":"zh:钥匙","text":"钥匙","pinyin":"yàoshi","en":["key","CL:把[ba3]"],"vi":["chìa khóa","lượng từ: 把[ba3]"]}
+{"id":"zh:钥","text":"钥","pinyin":"yuè","en":["key","also pr. [yao4]"],"vi":["chìa khóa","còn đọc là [yao4]"]}
+{"id":"zh:厕所","text":"厕所","pinyin":"cèsuǒ","en":["toilet; lavatory","CL:間|间[jian1],處|处[chu4]"],"vi":["nhà vệ sinh; nhà xí","lượng từ: 間|间[jian1], 處|处[chu4]"]}
+{"id":"zh:淋浴","text":"淋浴","pinyin":"línyù","en":["to take a shower","shower"],"vi":["tắm vòi sen","vòi sen, sự tắm vòi sen"]}
+{"id":"zh:毛巾","text":"毛巾","pinyin":"máojīn","en":["towel","CL:條|条[tiao2]"],"vi":["khăn mặt, khăn tắm","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:巾","text":"巾","pinyin":"jīn","en":["towel","general purpose cloth","women's headcovering (old)","Kangxi radical 50"],"vi":["khăn","khăn vải đa dụng","khăn trùm đầu của phụ nữ (cũ)","bộ thủ Khang Hy số 50"]}
+{"id":"zh:枕头","text":"枕头","pinyin":"zhěntou","en":["pillow"],"vi":["cái gối"]}
+{"id":"zh:被子","text":"被子","pinyin":"bèizi","en":["blanket; quilt","CL:條|条[tiao2],床[chuang2]"],"vi":["chăn; mền","lượng từ: 條|条[tiao2], 床[chuang2]"]}
+{"id":"zh:毛毯","text":"毛毯","pinyin":"máotǎn","en":["blanket"],"vi":["chăn lông, chăn len"]}
+{"id":"zh:碗","text":"碗","pinyin":"wǎn","en":["bowl","cup","CL:隻|只[zhi1],個|个[ge4]"],"vi":["cái bát, cái chén","chén nhỏ","lượng từ: 隻|只[zhi1], 個|个[ge4]"]}
+{"id":"zh:盘","text":"盘","pinyin":"pán","en":["tray; plate; dish","(finance) (bound form) market prices","(computing) (bound form) disk","to coil (a rope, pigtail etc)","to check; to examine; to investigate","to transfer; to sell (property)","to shift; to move (sth big and heavy)","classifier for things resembling a plate or dish","classifier for coils","classifier for games or matches (chess, table tennis etc)"],"vi":["khay; đĩa; món ăn","(tài chính) (hình vị ràng buộc) giá thị trường","(máy tính) (hình vị ràng buộc) đĩa, ổ đĩa","cuộn, quấn (dây thừng, bím tóc…)","kiểm tra; xem xét; điều tra","sang nhượng; bán (tài sản)","dời; chuyển (vật to nặng)","lượng từ cho vật giống cái đĩa, cái khay","lượng từ cho cuộn","lượng từ cho ván, trận (cờ, bóng bàn…)"]}
+{"id":"zh:盘子","text":"盘子","pinyin":"pánzi","en":["tray","plate","dish","CL:個|个[ge4]"],"vi":["khay","đĩa","món ăn (đựng trên đĩa)","lượng từ: 個|个[ge4]"]}
+{"id":"zh:筷子","text":"筷子","pinyin":"kuàizi","en":["chopsticks","CL:對|对[dui4],根[gen1],把[ba3],雙|双[shuang1]"],"vi":["đũa","lượng từ: 對|对[dui4], 根[gen1], 把[ba3], 雙|双[shuang1]"]}
+{"id":"zh:勺","text":"勺","pinyin":"sháo","en":["spoon","ladle","CL:把[ba3]","abbr. for 公勺[gong1 shao2], centiliter (unit of volume)"],"vi":["cái thìa, cái muỗng","cái muôi","lượng từ: 把[ba3]","viết tắt của 公勺[gong1 shao2], xentilít (đơn vị thể tích)"]}
+{"id":"zh:勺子","text":"勺子","pinyin":"sháozi","en":["spoon; ladle","CL:把[ba3]"],"vi":["cái thìa; cái muôi","lượng từ: 把[ba3]"]}
+{"id":"zh:叉|cha1","text":"叉","pinyin":"chā","en":["fork","pitchfork","prong","pick","cross","intersect","\"X\""],"vi":["cái nĩa","cái chĩa","ngạnh, răng (của nĩa)","cái cuốc chim","dấu gạch chéo","giao nhau, cắt nhau","dấu \"X\""]}
+{"id":"zh:刀","text":"刀","pinyin":"dāo","en":["surname Dao","knife; blade; single-edged sword; cutlass (CL:把[ba3])","(slang) (loanword) dollar","classifier for sets of one hundred sheets (of paper)","classifier for knife cuts or stabs","(Internet slang) to bargain; to ask for a small discount (esp. on second-hand marketplaces)","(Internet slang) to knife (sb) (often used hyperbolically, as in 想刀他[xiang3 dao1 ta1] \"I could kill him!\")"],"vi":["họ Đao","dao; lưỡi dao; đao một lưỡi; mã tấu (lượng từ: 把[ba3])","(tiếng lóng) (từ mượn) đô la","lượng từ cho xấp giấy một trăm tờ","lượng từ cho nhát dao, nhát đâm","(tiếng lóng mạng) mặc cả; xin bớt chút giá (đặc biệt trên chợ đồ cũ)","(tiếng lóng mạng) muốn đâm ai (thường nói quá, như trong 想刀他[xiang3 dao1 ta1] \"tức muốn giết hắn!\")"]}
+{"id":"zh:刀子","text":"刀子","pinyin":"dāozi","en":["knife","CL:把[ba3]"],"vi":["con dao","lượng từ: 把[ba3]"]}
+{"id":"zh:锅","text":"锅","pinyin":"guō","en":["pot; pan; wok; cauldron","pot-shaped thing","CL:口[kou3],隻|只[zhi1]"],"vi":["nồi; chảo; chảo sâu lòng; vạc","vật hình cái nồi","lượng từ: 口[kou3], 隻|只[zhi1]"]}
+{"id":"zh:壶","text":"壶","pinyin":"hú","en":["pot","classifier for bottled liquid"],"vi":["ấm, bình","lượng từ cho chất lỏng đựng trong bình"]}
+{"id":"zh:币","text":"币","pinyin":"bì","en":["money","coins","currency","silk"],"vi":["tiền","đồng xu","tiền tệ","lụa (cổ)"]}
+{"id":"zh:金钱","text":"金钱","pinyin":"jīnqián","en":["money","currency"],"vi":["tiền bạc","tiền tệ"]}
+{"id":"zh:价格","text":"价格","pinyin":"jiàgé","en":["price"],"vi":["giá cả"]}
+{"id":"zh:价|jia4","text":"价","pinyin":"jià","en":["price","value","(chemistry) valence"],"vi":["giá","giá trị","(hóa học) hóa trị"]}
+{"id":"zh:费用","text":"费用","pinyin":"fèiyòng","en":["cost","expenditure","expense","CL:筆|笔[bi3],個|个[ge4]"],"vi":["chi phí","khoản chi tiêu","phí tổn","lượng từ: 筆|笔[bi3], 個|个[ge4]"]}
+{"id":"zh:费","text":"费","pinyin":"fèi","en":["surname Fei","to cost","to spend","fee","wasteful","expenses"],"vi":["họ Phí","tốn, tốn kém","tiêu, tiêu tốn","phí","lãng phí","chi phí"]}
+{"id":"zh:便宜|pian2yi5","text":"便宜","pinyin":"piányi","en":["cheap; inexpensive","a petty advantage","to let sb off lightly"],"vi":["rẻ; không đắt","món lợi nhỏ","bỏ qua cho ai, tha cho ai nhẹ nhàng"]}
+{"id":"zh:低廉","text":"低廉","pinyin":"dīlián","en":["cheap","inexpensive","low"],"vi":["rẻ","giá rẻ","thấp"]}
+{"id":"zh:昂贵","text":"昂贵","pinyin":"ángguì","en":["expensive","costly"],"vi":["đắt","đắt đỏ"]}
+{"id":"zh:贵","text":"贵","pinyin":"guì","en":["short name for Guizhou 貴州|贵州[Gui4 zhou1]","expensive","(bound form) highly valued; precious","(bound form) noble; of high rank","(prefix) (honorific) your"],"vi":["tên gọi tắt của tỉnh Quý Châu 貴州|贵州[Gui4 zhou1]","đắt","(hình vị ràng buộc) quý giá; quý báu","(hình vị ràng buộc) cao quý; địa vị cao","(tiền tố) (kính ngữ) quý (của ngài)"]}
+{"id":"zh:买","text":"买","pinyin":"mǎi","en":["to buy","to purchase"],"vi":["mua","mua sắm"]}
+{"id":"zh:购买","text":"购买","pinyin":"gòumǎi","en":["to purchase; to buy"],"vi":["mua; mua sắm"]}
+{"id":"zh:卖","text":"卖","pinyin":"mài","en":["to sell","to betray","to spare no effort","to show off or flaunt"],"vi":["bán","phản bội, bán đứng","dốc hết sức","khoe khoang, phô trương"]}
+{"id":"zh:销售","text":"销售","pinyin":"xiāoshòu","en":["to sell","to market","sales (representative, agreement etc)"],"vi":["bán, tiêu thụ","tiếp thị","bán hàng (nhân viên bán hàng, hợp đồng bán…)"]}
+{"id":"zh:支付","text":"支付","pinyin":"zhīfù","en":["to pay (money)"],"vi":["chi trả, thanh toán (tiền)"]}
+{"id":"zh:付","text":"付","pinyin":"fù","en":["surname Fu","to pay","to hand over to","classifier for pairs or sets of things"],"vi":["họ Phó","trả tiền","giao cho","lượng từ cho đôi, bộ"]}
+{"id":"zh:现金","text":"现金","pinyin":"xiànjīn","en":["cash"],"vi":["tiền mặt"]}
+{"id":"zh:硬币","text":"硬币","pinyin":"yìngbì","en":["coin","CL:枚[mei2]"],"vi":["đồng xu","lượng từ: 枚[mei2]"]}
+{"id":"zh:信用卡","text":"信用卡","pinyin":"xìnyòngkǎ","en":["credit card"],"vi":["thẻ tín dụng"]}
+{"id":"zh:业务","text":"业务","pinyin":"yèwù","en":["business","professional work","service","CL:項|项[xiang4]"],"vi":["nghiệp vụ, công việc kinh doanh","công việc chuyên môn","dịch vụ","lượng từ: 項|项[xiang4]"]}
+{"id":"zh:商业","text":"商业","pinyin":"shāngyè","en":["business","trade","commerce"],"vi":["kinh doanh","buôn bán","thương mại"]}
+{"id":"zh:贸易","text":"贸易","pinyin":"màoyì","en":["(commercial) trade","CL:個|个[ge4]"],"vi":["mậu dịch, thương mại","lượng từ: 個|个[ge4]"]}
+{"id":"zh:交易","text":"交易","pinyin":"jiāoyì","en":["to deal; to trade; to transact","transaction; deal","CL:筆|笔[bi3]"],"vi":["giao dịch; buôn bán; mua bán","cuộc giao dịch; thương vụ","lượng từ: 筆|笔[bi3]"]}
+{"id":"zh:经济","text":"经济","pinyin":"jīngjì","en":["economy","economic"],"vi":["kinh tế, nền kinh tế","(thuộc) kinh tế"]}
+{"id":"zh:盈利","text":"盈利","pinyin":"yínglì","en":["profit","gain","to make profits"],"vi":["lợi nhuận","tiền lời, lãi","kiếm lời, có lãi"]}
+{"id":"zh:获利","text":"获利","pinyin":"huòlì","en":["profit","to obtain benefits","benefits obtained"],"vi":["lợi nhuận","thu lợi","lợi ích thu được"]}
+{"id":"zh:税","text":"税","pinyin":"shuì","en":["taxes","duties"],"vi":["thuế","thuế quan"]}
+{"id":"zh:投资","text":"投资","pinyin":"tóuzī","en":["investment","to invest"],"vi":["sự đầu tư, khoản đầu tư","đầu tư"]}
+{"id":"zh:贷款","text":"贷款","pinyin":"dàikuǎn","en":["a loan","CL:筆|笔[bi3]","to provide a loan (e.g. bank)","to raise a loan (from e.g. a bank)"],"vi":["khoản vay","lượng từ: 筆|笔[bi3]","cho vay (ví dụ ngân hàng)","vay tiền (ví dụ từ ngân hàng)"]}
+{"id":"zh:债务","text":"债务","pinyin":"zhàiwù","en":["debt","liability","amount due","indebtedness"],"vi":["nợ","nghĩa vụ nợ","số tiền phải trả","tình trạng mắc nợ"]}
+{"id":"zh:债","text":"债","pinyin":"zhài","en":["debt","CL:筆|笔[bi3]"],"vi":["nợ","lượng từ: 筆|笔[bi3]"]}
+{"id":"zh:预算","text":"预算","pinyin":"yùsuàn","en":["budget"],"vi":["ngân sách, dự toán"]}
+{"id":"zh:顾客","text":"顾客","pinyin":"gùkè","en":["customer; client","CL:位[wei4]"],"vi":["khách hàng","lượng từ: 位[wei4]"]}
+{"id":"zh:客","text":"客","pinyin":"kè","en":["customer; visitor; guest","classifier for servings or portions (when ordering food)"],"vi":["khách hàng; khách đến thăm; khách","lượng từ cho suất, phần (khi gọi món ăn)"]}
+{"id":"zh:产品","text":"产品","pinyin":"chǎnpǐn","en":["goods","merchandise","product","CL:個|个[ge4]"],"vi":["hàng hóa","hàng buôn bán","sản phẩm","lượng từ: 個|个[ge4]"]}
+{"id":"zh:广告","text":"广告","pinyin":"guǎnggào","en":["to advertise","a commercial","advertisement","CL:項|项[xiang4]"],"vi":["quảng cáo","đoạn quảng cáo","bài, tin quảng cáo","lượng từ: 項|项[xiang4]"]}
+{"id":"zh:折扣","text":"折扣","pinyin":"zhékòu","en":["discount"],"vi":["giảm giá, chiết khấu"]}
+{"id":"zh:收据","text":"收据","pinyin":"shōujù","en":["receipt","CL:張|张[zhang1]"],"vi":["biên lai","lượng từ: 張|张[zhang1]"]}
+{"id":"zh:发票","text":"发票","pinyin":"fāpiào","en":["invoice; receipt; bill","uniform invoice (abbr. for 統一發票|统一发票[tong3 yi1 fa1 piao4])"],"vi":["hóa đơn; biên lai; phiếu thanh toán","hóa đơn thống nhất (viết tắt của 統一發票|统一发票[tong3 yi1 fa1 piao4])"]}
+{"id":"zh:购物","text":"购物","pinyin":"gòuwù","en":["shopping"],"vi":["mua sắm"]}
+{"id":"zh:收入","text":"收入","pinyin":"shōurù","en":["to take in","income","revenue","CL:筆|笔[bi3],個|个[ge4]"],"vi":["thu vào","thu nhập","doanh thu","lượng từ: 筆|笔[bi3], 個|个[ge4]"]}
+{"id":"zh:保险","text":"保险","pinyin":"bǎoxiǎn","en":["insurance","to insure","safe","secure","be sure","be bound to","CL:份[fen4]"],"vi":["bảo hiểm","mua bảo hiểm","an toàn","chắc chắn","đảm bảo","nhất định sẽ","lượng từ: 份[fen4]"]}
+{"id":"zh:股票","text":"股票","pinyin":"gǔpiào","en":["share certificate","stock (finance)"],"vi":["chứng chỉ cổ phần","cổ phiếu (tài chính)"]}
+{"id":"zh:财务","text":"财务","pinyin":"cáiwù","en":["financial affairs; finance"],"vi":["tài vụ; tài chính"]}
+{"id":"zh:财政","text":"财政","pinyin":"cáizhèng","en":["public finance; government finance"],"vi":["tài chính công; tài chính nhà nước"]}
+{"id":"zh:外销","text":"外销","pinyin":"wàixiāo","en":["to export","to sell abroad"],"vi":["xuất khẩu","bán ra nước ngoài"]}
+{"id":"zh:进口","text":"进口","pinyin":"jìnkǒu","en":["to import","imported","entrance","inlet (for the intake of air, water etc)"],"vi":["nhập khẩu","(hàng) nhập khẩu","lối vào","cửa nạp, cửa hút (không khí, nước…)"]}
+{"id":"zh:数|shu4","text":"数","pinyin":"shù","en":["number; figure","several; a few"],"vi":["số; con số","vài; một số"]}
+{"id":"zh:号码","text":"号码","pinyin":"hàomǎ","en":["number","CL:堆[dui1],個|个[ge4]"],"vi":["số, mã số","lượng từ: 堆[dui1], 個|个[ge4]"]}
+{"id":"zh:零","text":"零","pinyin":"líng","en":["zero","nought","zero sign","fractional","fragmentary","odd (of numbers)","(placed between two numbers to indicate a smaller quantity followed by a larger one)","fraction","(in mathematics) remainder (after division)","extra","to wither and fall","to wither"],"vi":["số không","không","ký hiệu số 0","lẻ, phân số","vụn vặt, rời rạc","lẻ (số lẻ)","linh, lẻ (đặt giữa hai số chỉ lượng nhỏ đi sau lượng lớn)","phần lẻ","(toán học) số dư (sau phép chia)","thêm, phụ","tàn và rụng","tàn úa"]}
+{"id":"zh:一个","text":"一个","pinyin":"yīge","en":["a; an; one","the whole (afternoon, summer vacation etc)"],"vi":["một (cái, người…)","cả, suốt (buổi chiều, kỳ nghỉ hè…)"]}
+{"id":"zh:两","text":"两","pinyin":"liǎng","en":["two","both","some","a few","tael, unit of weight equal to 50 grams (modern) or 1⁄16 of a catty 斤[jin1] (old)"],"vi":["hai","cả hai","vài","một vài","lạng, đơn vị trọng lượng bằng 50 gam (hiện đại) hoặc 1⁄16 cân 斤[jin1] (cũ)"]}
+{"id":"zh:四","text":"四","pinyin":"sì","en":["four","4"],"vi":["bốn","4"]}
+{"id":"zh:五","text":"五","pinyin":"wǔ","en":["five","5"],"vi":["năm","5"]}
+{"id":"zh:六|liu4","text":"六","pinyin":"liù","en":["six","6"],"vi":["sáu","6"]}
+{"id":"zh:七","text":"七","pinyin":"qī","en":["seven","7"],"vi":["bảy","7"]}
+{"id":"zh:八","text":"八","pinyin":"bā","en":["eight"],"vi":["tám"]}
+{"id":"zh:九","text":"九","pinyin":"jiǔ","en":["nine","9"],"vi":["chín","9"]}
+{"id":"zh:百","text":"百","pinyin":"bǎi","en":["surname Bai","hundred","numerous","all kinds of"],"vi":["họ Bách","trăm","nhiều","đủ loại"]}
+{"id":"zh:千","text":"千","pinyin":"qiān","en":["thousand","used in 鞦韆|秋千[qiu1 qian1]"],"vi":["nghìn","dùng trong 鞦韆|秋千[qiu1 qian1] (cái đu)"]}
+{"id":"zh:万|wan4","text":"万","pinyin":"wàn","en":["surname Wan","ten thousand","a great number"],"vi":["họ Vạn","mười nghìn, vạn","rất nhiều"]}
+{"id":"zh:百万","text":"百万","pinyin":"bǎiwàn","en":["million"],"vi":["triệu"]}
+{"id":"zh:十亿","text":"十亿","pinyin":"shíyì","en":["one billion","giga-"],"vi":["một tỷ","giga-"]}
+{"id":"zh:半","text":"半","pinyin":"bàn","en":["half","semi-","incomplete","(after a number) and a half"],"vi":["một nửa","bán-","không đầy đủ, dở dang","(sau số đếm) rưỡi"]}
+{"id":"zh:一半","text":"一半","pinyin":"yībàn","en":["half"],"vi":["một nửa"]}
+{"id":"zh:米","text":"米","pinyin":"mǐ","en":["surname Mi","uncooked rice","meter (unit of length)","(slang) Chinese yuan"],"vi":["họ Mễ","gạo (chưa nấu)","mét (đơn vị đo chiều dài)","(tiếng lóng) nhân dân tệ"]}
+{"id":"zh:公里","text":"公里","pinyin":"gōnglǐ","en":["kilometer"],"vi":["kilômét"]}
+{"id":"zh:千米","text":"千米","pinyin":"qiānmǐ","en":["kilometer"],"vi":["kilômét"]}
+{"id":"zh:厘米","text":"厘米","pinyin":"límǐ","en":["centimeter"],"vi":["xentimét"]}
+{"id":"zh:公分","text":"公分","pinyin":"gōngfēn","en":["centimeter (cm)","(old) gram (g)"],"vi":["xentimét (cm)","(cũ) gam (g)"]}
+{"id":"zh:公斤","text":"公斤","pinyin":"gōngjīn","en":["kilogram (kg)"],"vi":["kilôgam (kg)"]}
+{"id":"zh:千克","text":"千克","pinyin":"qiānkè","en":["kilogram"],"vi":["kilôgam"]}
+{"id":"zh:克","text":"克","pinyin":"kè","en":["abbr. for 克羅地亞|克罗地亚[Ke4 luo2 di4 ya4], Croatia","(Tw) abbr. for 克羅埃西亞|克罗埃西亚[Ke4 luo2 ai1 xi1 ya4], Croatia","to be able to","to subdue","to restrain","to overcome","gram","Tibetan unit of land area, about 6 ares","Ke (c. 2000 BC), seventh of the legendary Flame Emperors, 炎帝[Yan2 di4] descended from Shennong 神農|神农[Shen2 nong2] Farmer God","variant of 克[ke4]","to overthrow"],"vi":["viết tắt của 克羅地亞|克罗地亚[Ke4 luo2 di4 ya4], Croatia","(Đài Loan) viết tắt của 克羅埃西亞|克罗埃西亚[Ke4 luo2 ai1 xi1 ya4], Croatia","có thể","chế ngự","kiềm chế","khắc phục, vượt qua","gam","đơn vị đo diện tích đất của Tây Tạng, khoảng 6 a","Khắc (khoảng 2000 TCN), vị thứ bảy trong các Viêm Đế huyền thoại 炎帝[Yan2 di4], dòng dõi của Thần Nông 神農|神农[Shen2 nong2]","dị thể của 克[ke4]","lật đổ"]}
+{"id":"zh:公升","text":"公升","pinyin":"gōngshēng","en":["liter"],"vi":["lít"]}
+{"id":"zh:重量","text":"重量","pinyin":"zhòngliàng","en":["weight"],"vi":["trọng lượng"]}
+{"id":"zh:分量|fen4liang5","text":"分量","pinyin":"fènliang","en":["quantity; weight; measure","(fig.) weight (importance, prestige, authority etc); (of written material) density"],"vi":["số lượng; trọng lượng; phân lượng","(nghĩa bóng) sức nặng (tầm quan trọng, uy tín, quyền lực…); (văn bản) độ dày đặc nội dung"]}
+{"id":"zh:长度","text":"长度","pinyin":"chángdù","en":["length"],"vi":["chiều dài, độ dài"]}
+{"id":"zh:总长|zong3chang2","text":"总长","pinyin":"zǒngcháng","en":["total length"],"vi":["tổng chiều dài"]}
+{"id":"zh:男人","text":"男人","pinyin":"nánrén","en":["a man","a male","men","CL:個|个[ge4]"],"vi":["một người đàn ông","nam giới","đàn ông","lượng từ: 個|个[ge4]"]}
+{"id":"zh:男子","text":"男子","pinyin":"nánzǐ","en":["a man; a male"],"vi":["người đàn ông; nam giới"]}
+{"id":"zh:女人|nv3ren2","text":"女人","pinyin":"nǚrén","en":["woman"],"vi":["phụ nữ, đàn bà"]}
+{"id":"zh:女性","text":"女性","pinyin":"nǚxìng","en":["woman","the female sex"],"vi":["phụ nữ","giới nữ, nữ giới"]}
+{"id":"zh:男孩","text":"男孩","pinyin":"nánhái","en":["boy"],"vi":["bé trai, cậu bé"]}
+{"id":"zh:男孩子","text":"男孩子","pinyin":"nánháizi","en":["boy"],"vi":["bé trai, cậu bé"]}
+{"id":"zh:女孩","text":"女孩","pinyin":"nǚhái","en":["girl; lass"],"vi":["bé gái; cô gái"]}
+{"id":"zh:少女","text":"少女","pinyin":"shàonǚ","en":["girl","young lady"],"vi":["thiếu nữ","cô gái trẻ"]}
+{"id":"zh:网友","text":"网友","pinyin":"wǎngyǒu","en":["online friend","netizen; Internet user"],"vi":["bạn trên mạng","cư dân mạng; người dùng Internet"]}
+{"id":"zh:邻居","text":"邻居","pinyin":"línjū","en":["neighbor"],"vi":["hàng xóm"]}
+{"id":"zh:邻","text":"邻","pinyin":"lín","en":["neighbor","adjacent","close to"],"vi":["hàng xóm, láng giềng","liền kề","gần với"]}
+{"id":"zh:来宾","text":"来宾","pinyin":"láibīn","en":["guest","visitor"],"vi":["khách mời","khách đến thăm"]}
+{"id":"zh:客人","text":"客人","pinyin":"kèrén","en":["visitor; guest","customer"],"vi":["khách đến thăm; khách","khách hàng"]}
+{"id":"zh:生人","text":"生人","pinyin":"shēngrén","en":["stranger","living person","to give birth","to be born (in a certain time or place)"],"vi":["người lạ","người sống","sinh con","sinh ra (vào thời điểm hoặc nơi nào đó)"]}
+{"id":"zh:陌生人","text":"陌生人","pinyin":"mòshēngrén","en":["stranger"],"vi":["người lạ"]}
+{"id":"zh:大人","text":"大人","pinyin":"dàren","en":["adult","grownup","title of respect toward superiors"],"vi":["người lớn","người trưởng thành","đại nhân (tôn xưng với bề trên)"]}
+{"id":"zh:成人","text":"成人","pinyin":"chéngrén","en":["to reach adulthood","an adult"],"vi":["trưởng thành, đến tuổi trưởng thành","người lớn, người trưởng thành"]}
+{"id":"zh:青少年","text":"青少年","pinyin":"qīngshàonián","en":["adolescent","youth","teenager"],"vi":["thanh thiếu niên","tuổi trẻ, thanh niên","thiếu niên (tuổi teen)"]}
+{"id":"zh:人民","text":"人民","pinyin":"rénmín","en":["the people"],"vi":["nhân dân"]}
+{"id":"zh:夫妇","text":"夫妇","pinyin":"fūfù","en":["a (married) couple","husband and wife","CL:對|对[dui4]"],"vi":["vợ chồng, cặp vợ chồng","chồng và vợ","lượng từ: 對|对[dui4]"]}
+{"id":"zh:一对","text":"一对","pinyin":"yīduì","en":["couple; pair"],"vi":["một cặp; một đôi"]}
+{"id":"zh:男友","text":"男友","pinyin":"nányǒu","en":["boyfriend"],"vi":["bạn trai"]}
+{"id":"zh:男朋友","text":"男朋友","pinyin":"nánpéngyou","en":["boyfriend"],"vi":["bạn trai"]}
+{"id":"zh:女友","text":"女友","pinyin":"nǚyǒu","en":["girlfriend"],"vi":["bạn gái"]}
+{"id":"zh:女朋友","text":"女朋友","pinyin":"nǚpéngyou","en":["girlfriend"],"vi":["bạn gái"]}
+{"id":"zh:同事","text":"同事","pinyin":"tóngshì","en":["colleague; co-worker"],"vi":["đồng nghiệp"]}
+{"id":"zh:同学","text":"同学","pinyin":"tóngxué","en":["to study at the same school","fellow student","classmate","CL:位[wei4],個|个[ge4]"],"vi":["học cùng trường","bạn học","bạn cùng lớp","lượng từ: 位[wei4], 個|个[ge4]"]}
+{"id":"zh:敌人","text":"敌人","pinyin":"dírén","en":["enemy","CL:個|个[ge4]"],"vi":["kẻ thù, quân địch","lượng từ: 個|个[ge4]"]}
+{"id":"zh:伙伴","text":"伙伴","pinyin":"huǒbàn","en":["companion; pal","partner; business associate"],"vi":["bạn đồng hành; bạn bè","đối tác; bạn làm ăn"]}
+{"id":"zh:搭档","text":"搭档","pinyin":"dādàng","en":["to cooperate","partner"],"vi":["hợp tác, cộng tác","cộng sự, bạn diễn"]}
+{"id":"zh:公民","text":"公民","pinyin":"gōngmín","en":["citizen"],"vi":["công dân"]}
+{"id":"zh:城市","text":"城市","pinyin":"chéngshì","en":["city; town","CL:座[zuo4]"],"vi":["thành phố; thị trấn","lượng từ: 座[zuo4]"]}
+{"id":"zh:市","text":"市","pinyin":"shì","en":["market","city","municipality (administrative unit)","(literary) to trade; to buy and sell goods"],"vi":["chợ","thành phố","thành phố trực thuộc (đơn vị hành chính)","(văn viết) buôn bán; mua bán hàng hóa"]}
+{"id":"zh:村","text":"村","pinyin":"cūn","en":["village","(dialect) to scold","rustic; boorish"],"vi":["làng, thôn","(phương ngữ) mắng","quê mùa; thô lỗ"]}
+{"id":"zh:村庄","text":"村庄","pinyin":"cūnzhuāng","en":["village","hamlet","CL:座[zuo4]"],"vi":["làng mạc, thôn làng","xóm nhỏ","lượng từ: 座[zuo4]"]}
+{"id":"zh:国家","text":"国家","pinyin":"guójiā","en":["country; nation; state"],"vi":["đất nước; quốc gia; nhà nước"]}
+{"id":"zh:国","text":"国","pinyin":"guó","en":["surname Guo","country; nation; state","(bound form) national"],"vi":["họ Quốc","đất nước; quốc gia; nhà nước","(hình vị ràng buộc) (thuộc) quốc gia"]}
+{"id":"zh:银行","text":"银行","pinyin":"yínháng","en":["bank","CL:家[jia1],個|个[ge4]"],"vi":["ngân hàng","lượng từ: 家[jia1], 個|个[ge4]"]}
+{"id":"zh:邮局","text":"邮局","pinyin":"yóujú","en":["post office","CL:家[jia1],個|个[ge4]"],"vi":["bưu điện","lượng từ: 家[jia1], 個|个[ge4]"]}
+{"id":"zh:邮政局","text":"邮政局","pinyin":"yóuzhèngjú","en":["post office"],"vi":["bưu điện, cục bưu chính"]}
+{"id":"zh:超市","text":"超市","pinyin":"chāoshì","en":["supermarket (abbr. for 超級市場|超级市场[chao1 ji2 shi4 chang3])","CL:家[jia1]"],"vi":["siêu thị (viết tắt của 超級市場|超级市场[chao1 ji2 shi4 chang3])","lượng từ: 家[jia1]"]}
+{"id":"zh:市场","text":"市场","pinyin":"shìchǎng","en":["marketplace; market; bazaar","(economics) market"],"vi":["chợ; thị trường; khu chợ","(kinh tế học) thị trường"]}
+{"id":"zh:商店","text":"商店","pinyin":"shāngdiàn","en":["store; shop","CL:家[jia1]"],"vi":["cửa hàng; cửa hiệu","lượng từ: 家[jia1]"]}
+{"id":"zh:馆","text":"馆","pinyin":"guǎn","en":["building","shop","term for certain service establishments","embassy or consulate","schoolroom (old)","CL:家[jia1]"],"vi":["tòa nhà","cửa hàng, quán","từ chỉ một số cơ sở dịch vụ (quán, hiệu…)","đại sứ quán hoặc lãnh sự quán","trường học tư (cũ)","lượng từ: 家[jia1]"]}
+{"id":"zh:饭店","text":"饭店","pinyin":"fàndiàn","en":["restaurant","hotel","CL:家[jia1]"],"vi":["nhà hàng, quán ăn","khách sạn","lượng từ: 家[jia1]"]}
+{"id":"zh:餐馆","text":"餐馆","pinyin":"cānguǎn","en":["restaurant","CL:家[jia1]"],"vi":["nhà hàng, quán ăn","lượng từ: 家[jia1]"]}
+{"id":"zh:公园","text":"公园","pinyin":"gōngyuán","en":["park (for public recreation)","CL:座[zuo4]"],"vi":["công viên (khu vui chơi công cộng)","lượng từ: 座[zuo4]"]}
+{"id":"zh:花园","text":"花园","pinyin":"huāyuán","en":["garden (for flowers, ornamental plants etc); (landscaped) park; yard with decorative plants","CL:座[zuo4]"],"vi":["vườn hoa (trồng hoa, cây cảnh…); công viên (có cảnh quan); sân vườn trồng cây trang trí","lượng từ: 座[zuo4]"]}
+{"id":"zh:博物馆","text":"博物馆","pinyin":"bówùguǎn","en":["museum"],"vi":["bảo tàng, viện bảo tàng"]}
+{"id":"zh:纪念馆","text":"纪念馆","pinyin":"jìniànguǎn","en":["memorial museum; memorial hall"],"vi":["nhà tưởng niệm; nhà lưu niệm"]}
+{"id":"zh:图书馆","text":"图书馆","pinyin":"túshūguǎn","en":["library","CL:家[jia1],個|个[ge4]"],"vi":["thư viện","lượng từ: 家[jia1], 個|个[ge4]"]}
+{"id":"zh:影院","text":"影院","pinyin":"yǐngyuàn","en":["cinema; movie theater"],"vi":["rạp chiếu phim"]}
+{"id":"zh:电影院","text":"电影院","pinyin":"diànyǐngyuàn","en":["cinema; movie theater","CL:家[jia1],座[zuo4]"],"vi":["rạp chiếu phim","lượng từ: 家[jia1], 座[zuo4]"]}
+{"id":"zh:教堂","text":"教堂","pinyin":"jiàotáng","en":["church; chapel","CL:座[zuo4],所[suo3],間|间[jian1]"],"vi":["nhà thờ; nhà nguyện","lượng từ: 座[zuo4], 所[suo3], 間|间[jian1]"]}
+{"id":"zh:庙","text":"庙","pinyin":"miào","en":["temple","ancestral shrine","CL:座[zuo4]","temple fair","great imperial hall","imperial"],"vi":["đền, miếu","từ đường, nhà thờ tổ","lượng từ: 座[zuo4]","hội chùa, hội đền","điện lớn của hoàng cung","(thuộc) triều đình"]}
+{"id":"zh:寺庙","text":"寺庙","pinyin":"sìmiào","en":["temple","monastery","shrine"],"vi":["chùa chiền, đền miếu","tu viện","miếu thờ"]}
+{"id":"zh:动物园","text":"动物园","pinyin":"dòngwùyuán","en":["zoo"],"vi":["vườn thú, sở thú"]}
+{"id":"zh:办公室","text":"办公室","pinyin":"bàngōngshì","en":["office; business premises"],"vi":["văn phòng; nơi làm việc"]}
+{"id":"zh:办事处","text":"办事处","pinyin":"bànshìchù","en":["office; agency; bureau"],"vi":["văn phòng; cơ quan đại diện; phòng ban"]}
+{"id":"zh:工厂","text":"工厂","pinyin":"gōngchǎng","en":["factory","CL:家[jia1],座[zuo4]"],"vi":["nhà máy, xưởng","lượng từ: 家[jia1], 座[zuo4]"]}
+{"id":"zh:厂|chang3","text":"厂","pinyin":"chǎng","en":["factory","yard","depot","workhouse","works","(industrial) plant"],"vi":["nhà máy","bãi, xưởng","kho, trạm","trại lao động","công xưởng","nhà máy (công nghiệp)"]}
+{"id":"zh:球场","text":"球场","pinyin":"qiúchǎng","en":["stadium","sports ground","court","pitch","field","golf course","CL:個|个[ge4],處|处[chu4]"],"vi":["sân vận động","sân thể thao","sân (bóng rổ, quần vợt…)","sân cỏ (bóng đá…)","sân bóng","sân gôn","lượng từ: 個|个[ge4], 處|处[chu4]"]}
+{"id":"zh:体育场","text":"体育场","pinyin":"tǐyùchǎng","en":["stadium","CL:個|个[ge4],座[zuo4]"],"vi":["sân vận động","lượng từ: 個|个[ge4], 座[zuo4]"]}
+{"id":"zh:广场","text":"广场","pinyin":"guǎngchǎng","en":["public square; plaza"],"vi":["quảng trường"]}
+{"id":"zh:剧场","text":"剧场","pinyin":"jùchǎng","en":["theater","CL:座[zuo4]"],"vi":["nhà hát, rạp hát","lượng từ: 座[zuo4]"]}
+{"id":"zh:剧院","text":"剧院","pinyin":"jùyuàn","en":["theater","CL:家[jia1],座[zuo4]"],"vi":["nhà hát, kịch viện","lượng từ: 家[jia1], 座[zuo4]"]}
+{"id":"zh:咖啡馆","text":"咖啡馆","pinyin":"kāfēiguǎn","en":["café; coffee shop","CL:家[jia1]"],"vi":["quán cà phê","lượng từ: 家[jia1]"]}
+{"id":"zh:书店","text":"书店","pinyin":"shūdiàn","en":["bookstore","CL:家[jia1]"],"vi":["hiệu sách, nhà sách","lượng từ: 家[jia1]"]}
+{"id":"zh:书局","text":"书局","pinyin":"shūjú","en":["bookstore","publishing house"],"vi":["hiệu sách","nhà xuất bản"]}
+{"id":"zh:体育馆","text":"体育馆","pinyin":"tǐyùguǎn","en":["gym","gymnasium","stadium","CL:個|个[ge4]"],"vi":["phòng tập thể dục","nhà thi đấu","sân vận động","lượng từ: 個|个[ge4]"]}
+{"id":"zh:健身房","text":"健身房","pinyin":"jiànshēnfáng","en":["gym; fitness club"],"vi":["phòng gym; câu lạc bộ thể hình"]}
+{"id":"zh:警署","text":"警署","pinyin":"jǐngshǔ","en":["police station (abbr. for 警察署[jing3 cha2 shu3])"],"vi":["đồn cảnh sát (viết tắt của 警察署[jing3 cha2 shu3])"]}
+{"id":"zh:警察局","text":"警察局","pinyin":"jǐngchájú","en":["police station","police department","police headquarters"],"vi":["đồn cảnh sát","sở cảnh sát","trụ sở cảnh sát"]}
+{"id":"zh:植物","text":"植物","pinyin":"zhíwù","en":["plant","vegetation","CL:種|种[zhong3]"],"vi":["thực vật","cây cối, thảm thực vật","lượng từ: 種|种[zhong3]"]}
+{"id":"zh:树","text":"树","pinyin":"shù","en":["tree","CL:棵[ke1]","to cultivate","to set up"],"vi":["cây","lượng từ: 棵[ke1]","trồng, vun trồng","dựng lên, thiết lập"]}
+{"id":"zh:树木","text":"树木","pinyin":"shùmù","en":["tree"],"vi":["cây cối"]}
+{"id":"zh:花","text":"花","pinyin":"huā","en":["surname Hua","flower","blossom","CL:朵[duo3],支[zhi1],束[shu4],把[ba3],盆[pen2],簇[cu4]","fancy pattern","florid","to spend (money, time)","(coll.) lecherous","lustful","variant of 花[hua1]","also pr. [wei3]"],"vi":["họ Hoa","hoa, bông hoa","hoa nở, cây đang ra hoa","lượng từ: 朵[duo3], 支[zhi1], 束[shu4], 把[ba3], 盆[pen2], 簇[cu4]","hoa văn","hoa mỹ, sặc sỡ","tiêu, tốn (tiền, thời gian)","(khẩu ngữ) dâm đãng, trăng hoa","háo sắc","dị thể của 花[hua1]","còn đọc là [wei3]"]}
+{"id":"zh:玫瑰","text":"玫瑰","pinyin":"méiguī","en":["rugosa rose (shrub) (Rosa rugosa) (CL:棵[ke1])","rose flower (CL:朵[duo3])"],"vi":["hoa hồng gai (cây bụi) (Rosa rugosa) (lượng từ: 棵[ke1])","bông hoa hồng (lượng từ: 朵[duo3])"]}
+{"id":"zh:草","text":"草","pinyin":"cǎo","en":["grass","straw","manuscript","draft (of a document)","careless","rough","CL:棵[ke1],撮[zuo3],株[zhu1],根[gen1]"],"vi":["cỏ","rơm","bản thảo","bản nháp (của văn bản)","cẩu thả","sơ sài, thô","lượng từ: 棵[ke1], 撮[zuo3], 株[zhu1], 根[gen1]"]}
+{"id":"zh:叶|ye4","text":"叶","pinyin":"yè","en":["surname Ye","leaf","page","lobe","(historical) period","classifier for small boats"],"vi":["họ Diệp","lá cây","trang (giấy)","thùy (giải phẫu)","(lịch sử) thời kỳ","lượng từ cho thuyền nhỏ"]}
+{"id":"zh:叶子","text":"叶子","pinyin":"yèzi","en":["leaf (CL:片[pian4])","(slang) marijuana"],"vi":["lá cây (lượng từ: 片[pian4])","(tiếng lóng) cần sa"]}
+{"id":"zh:根","text":"根","pinyin":"gēn","en":["root","basis","classifier for long slender objects, e.g. cigarettes, guitar strings","CL:條|条[tiao2]","radical (chemistry)"],"vi":["rễ cây","gốc rễ, cơ sở","lượng từ cho vật dài mảnh, ví dụ điếu thuốc, dây đàn","lượng từ: 條|条[tiao2]","gốc (hóa học)"]}
+{"id":"zh:种子","text":"种子","pinyin":"zhǒngzi","en":["seed","CL:顆|颗[ke1],粒[li4]"],"vi":["hạt giống","lượng từ: 顆|颗[ke1], 粒[li4]"]}
+{"id":"zh:树枝","text":"树枝","pinyin":"shùzhī","en":["branch","twig"],"vi":["cành cây","nhánh cây nhỏ"]}
+{"id":"zh:莲","text":"莲","pinyin":"lián","en":["lotus"],"vi":["hoa sen"]}
+{"id":"zh:荷花","text":"荷花","pinyin":"héhuā","en":["lotus"],"vi":["hoa sen"]}
+{"id":"zh:竹子","text":"竹子","pinyin":"zhúzi","en":["bamboo","CL:棵[ke1],根[gen1]"],"vi":["cây tre, trúc","lượng từ: 棵[ke1], 根[gen1]"]}
+{"id":"zh:松","text":"松","pinyin":"sōng","en":["surname Song","pine","CL:棵[ke1]","loose","to loosen","to relax","floss (dry, fluffy food product made from shredded, seasoned meat or fish, used as a topping or filling)"],"vi":["họ Tùng","cây thông","lượng từ: 棵[ke1]","lỏng, xốp","nới lỏng","thả lỏng, thư giãn","ruốc, chà bông (thịt hoặc cá xé sợi tẩm gia vị, sấy khô tơi, dùng rắc lên món ăn hoặc làm nhân)"]}
+{"id":"zh:兰","text":"兰","pinyin":"lán","en":["surname Lan","abbr. for Lanzhou 蘭州|兰州[Lan2 zhou1], Gansu","orchid (蘭花|兰花 Cymbidium goeringii)","fragrant thoroughwort (蘭草|兰草 Eupatorium fortunei)","lily magnolia (木蘭|木兰)"],"vi":["họ Lan","viết tắt của Lan Châu 蘭州|兰州[Lan2 zhou1], Cam Túc","hoa lan (蘭花|兰花 Cymbidium goeringii)","cỏ mần tưới (蘭草|兰草 Eupatorium fortunei)","mộc lan (木蘭|木兰)"]}
+{"id":"zh:兰花","text":"兰花","pinyin":"lánhuā","en":["cymbidium","orchid"],"vi":["lan kiếm (cymbidium)","hoa lan"]}
+{"id":"zh:向日葵","text":"向日葵","pinyin":"xiàngrìkuí","en":["sunflower (Helianthus annuus)"],"vi":["hoa hướng dương (Helianthus annuus)"]}
+{"id":"zh:郁金香","text":"郁金香","pinyin":"yùjīnxiāng","en":["tulip"],"vi":["hoa tulip, uất kim hương"]}
+{"id":"zh:仙人掌","text":"仙人掌","pinyin":"xiānrénzhǎng","en":["cactus"],"vi":["cây xương rồng"]}
+{"id":"zh:森林","text":"森林","pinyin":"sēnlín","en":["forest","CL:片[pian4]"],"vi":["rừng","lượng từ: 片[pian4]"]}
+{"id":"zh:院子","text":"院子","pinyin":"yuànzi","en":["courtyard","garden","yard","patio","CL:個|个[ge4]","(old) servant"],"vi":["sân trong","vườn","sân","hiên, sân lát gạch","lượng từ: 個|个[ge4]","(cũ) gia nhân, người hầu"]}
+{"id":"zh:学校","text":"学校","pinyin":"xuéxiào","en":["school","CL:所[suo3]"],"vi":["trường học","lượng từ: 所[suo3]"]}
+{"id":"zh:中学","text":"中学","pinyin":"zhōngxué","en":["middle school"],"vi":["trường trung học"]}
+{"id":"zh:大学","text":"大学","pinyin":"dàxué","en":["the Great Learning, one of the Four Books 四書|四书[Si4 shu1] in Confucianism","university; college","CL:所[suo3]"],"vi":["Đại học, một trong Tứ thư 四書|四书[Si4 shu1] của Nho giáo","trường đại học; trường cao đẳng","lượng từ: 所[suo3]"]}
+{"id":"zh:学院","text":"学院","pinyin":"xuéyuàn","en":["college","educational institute","school","faculty","CL:所[suo3]"],"vi":["học viện, trường cao đẳng","viện đào tạo","trường","khoa (trong đại học)","lượng từ: 所[suo3]"]}
+{"id":"zh:笔记本","text":"笔记本","pinyin":"bǐjìběn","en":["notebook (stationery) (CL:本[ben3])","(computing) laptop; notebook (abbr. for 筆記本電腦|笔记本电脑[bi3 ji4 ben3 dian4 nao3])"],"vi":["sổ ghi chép, vở (văn phòng phẩm) (lượng từ: 本[ben3])","(máy tính) máy tính xách tay; laptop (viết tắt của 筆記本電腦|笔记本电脑[bi3 ji4 ben3 dian4 nao3])"]}
+{"id":"zh:院校","text":"院校","pinyin":"yuànxiào","en":["college","academy","educational institution"],"vi":["trường cao đẳng, đại học","học viện","cơ sở giáo dục"]}
+{"id":"zh:大学生","text":"大学生","pinyin":"dàxuéshēng","en":["university student; college student"],"vi":["sinh viên đại học; sinh viên cao đẳng"]}
+{"id":"zh:教师","text":"教师","pinyin":"jiàoshī","en":["teacher","CL:個|个[ge4]"],"vi":["giáo viên","lượng từ: 個|个[ge4]"]}
+{"id":"zh:教室","text":"教室","pinyin":"jiàoshì","en":["classroom","CL:間|间[jian1]"],"vi":["phòng học, lớp học","lượng từ: 間|间[jian1]"]}
+{"id":"zh:课堂","text":"课堂","pinyin":"kètáng","en":["classroom (CL:間|间[jian1]); class session"],"vi":["lớp học, phòng học (lượng từ: 間|间[jian1]); tiết học, buổi học"]}
+{"id":"zh:班级","text":"班级","pinyin":"bānjí","en":["class (group of students)","grade (in school)"],"vi":["lớp (nhóm học sinh)","khối lớp (trong trường)"]}
+{"id":"zh:班","text":"班","pinyin":"bān","en":["surname Ban","team; class; grade","(military) squad","work shift","classifier for groups of people and scheduled transport vehicles"],"vi":["họ Ban","đội; lớp; khối lớp","(quân sự) tiểu đội","ca làm việc","lượng từ cho nhóm người và các chuyến phương tiện chạy theo lịch"]}
+{"id":"zh:课业","text":"课业","pinyin":"kèyè","en":["lesson","schoolwork"],"vi":["bài học","việc học, bài vở"]}
+{"id":"zh:功课","text":"功课","pinyin":"gōngkè","en":["homework","assignment","task","classwork","lesson","study","CL:門|门[men2]"],"vi":["bài tập về nhà","bài tập được giao","nhiệm vụ","bài làm trên lớp","bài học","việc học","lượng từ: 門|门[men2]"]}
+{"id":"zh:作业","text":"作业","pinyin":"zuòyè","en":["school assignment","homework","work","task","operation","CL:個|个[ge4]","to operate"],"vi":["bài tập được giao ở trường","bài tập về nhà","công việc","nhiệm vụ","tác nghiệp, thao tác","lượng từ: 個|个[ge4]","vận hành, tác nghiệp"]}
+{"id":"zh:考试","text":"考试","pinyin":"kǎoshì","en":["to take an exam","exam","CL:次[ci4]"],"vi":["đi thi, dự thi","kỳ thi, bài thi","lượng từ: 次[ci4]"]}
+{"id":"zh:测试","text":"测试","pinyin":"cèshì","en":["to test (machinery etc)","to test (a person's skill in a particular area)","a test","(computing) beta (version of software)"],"vi":["kiểm tra, chạy thử (máy móc…)","kiểm tra, sát hạch (năng lực của ai trong một lĩnh vực)","bài kiểm tra","(máy tính) bản beta (của phần mềm)"]}
+{"id":"zh:试","text":"试","pinyin":"shì","en":["to test","to try","experiment","examination","test"],"vi":["thử, kiểm tra","thử","thí nghiệm","kỳ thi","bài kiểm tra"]}
+{"id":"zh:册","text":"册","pinyin":"cè","en":["book","booklet","classifier for books"],"vi":["sách","cuốn sổ nhỏ","lượng từ cho sách (cuốn, tập)"]}
+{"id":"zh:记事本","text":"记事本","pinyin":"jìshìběn","en":["notebook","paper notepad","laptop computer"],"vi":["sổ tay","sổ ghi chép bằng giấy","máy tính xách tay"]}
+{"id":"zh:钢笔","text":"钢笔","pinyin":"gāngbǐ","en":["fountain pen","CL:支[zhi1]"],"vi":["bút máy","lượng từ: 支[zhi1]"]}
+{"id":"zh:铅笔","text":"铅笔","pinyin":"qiānbǐ","en":["(lead) pencil","CL:支[zhi1],枝[zhi1],桿|杆[gan3]"],"vi":["bút chì","lượng từ: 支[zhi1], 枝[zhi1], 桿|杆[gan3]"]}
+{"id":"zh:橡皮","text":"橡皮","pinyin":"xiàngpí","en":["rubber","an eraser","CL:塊|块[kuai4]"],"vi":["cao su","cục tẩy","lượng từ: 塊|块[kuai4]"]}
+{"id":"zh:尺子","text":"尺子","pinyin":"chǐzi","en":["ruler (measuring instrument)","CL:把[ba3]"],"vi":["thước kẻ (dụng cụ đo)","lượng từ: 把[ba3]"]}
+{"id":"zh:词典","text":"词典","pinyin":"cídiǎn","en":["dictionary","CL:本[ben3],部[bu4]"],"vi":["từ điển","lượng từ: 本[ben3], 部[bu4]"]}
+{"id":"zh:字典","text":"字典","pinyin":"zìdiǎn","en":["Chinese character dictionary (containing entries for single characters, contrasted with a 詞典|词典[ci2 dian3], which has entries for words of one or more characters)","(coll.) dictionary","CL:本[ben3]"],"vi":["tự điển chữ Hán (mỗi mục là một chữ đơn, khác với 詞典|词典[ci2 dian3] có mục từ gồm một hoặc nhiều chữ)","(khẩu ngữ) từ điển","lượng từ: 本[ben3]"]}
+{"id":"zh:黑板","text":"黑板","pinyin":"hēibǎn","en":["blackboard","CL:塊|块[kuai4],個|个[ge4]"],"vi":["bảng đen","lượng từ: 塊|块[kuai4], 個|个[ge4]"]}
+{"id":"zh:课","text":"课","pinyin":"kè","en":["subject","course","CL:門|门[men2]","class","lesson","CL:堂[tang2],節|节[jie2]","to levy","tax","form of divination"],"vi":["môn học","khóa học","lượng từ: 門|门[men2]","giờ học, lớp học","bài học","lượng từ: 堂[tang2], 節|节[jie2]","thu (thuế)","thuế","một hình thức bói toán"]}
+{"id":"zh:学科","text":"学科","pinyin":"xuékē","en":["subject","branch of learning","course","academic discipline"],"vi":["môn học","ngành học","khóa học","chuyên ngành học thuật"]}
+{"id":"zh:数学","text":"数学","pinyin":"shùxué","en":["mathematics"],"vi":["toán học"]}
+{"id":"zh:历史","text":"历史","pinyin":"lìshǐ","en":["history","CL:門|门[men2],段[duan4]"],"vi":["lịch sử","lượng từ: 門|门[men2], 段[duan4]"]}
+{"id":"zh:史","text":"史","pinyin":"shǐ","en":["surname Shi","history","annals","title of an official historian in ancient China"],"vi":["họ Sử","lịch sử","sử biên niên","chức sử quan thời Trung Hoa cổ đại"]}
+{"id":"zh:地理","text":"地理","pinyin":"dìlǐ","en":["geography"],"vi":["địa lý"]}
+{"id":"zh:物理","text":"物理","pinyin":"wùlǐ","en":["physics","physical; relating to the material world"],"vi":["vật lý","(thuộc) vật chất; liên quan đến thế giới vật chất"]}
+{"id":"zh:物理学","text":"物理学","pinyin":"wùlǐxué","en":["physics"],"vi":["vật lý học"]}
+{"id":"zh:化学","text":"化学","pinyin":"huàxué","en":["chemistry","chemical"],"vi":["hóa học","(thuộc) hóa học"]}
+{"id":"zh:生物学","text":"生物学","pinyin":"shēngwùxué","en":["biology"],"vi":["sinh học"]}
+{"id":"zh:文学","text":"文学","pinyin":"wénxué","en":["literature"],"vi":["văn học"]}
+{"id":"zh:科学","text":"科学","pinyin":"kēxué","en":["science","scientific knowledge","scientific","rational","CL:門|门[men2],個|个[ge4],種|种[zhong3]"],"vi":["khoa học","tri thức khoa học","(thuộc) khoa học","hợp lý","lượng từ: 門|门[men2], 個|个[ge4], 種|种[zhong3]"]}
+{"id":"zh:学术","text":"学术","pinyin":"xuéshù","en":["learning","science","academic","CL:個|个[ge4]"],"vi":["học thuật","khoa học","(thuộc) học thuật","lượng từ: 個|个[ge4]"]}
+{"id":"zh:年级","text":"年级","pinyin":"niánjí","en":["grade","year (in school, college etc)","CL:個|个[ge4]"],"vi":["khối lớp","năm học (ở trường, đại học…)","lượng từ: 個|个[ge4]"]}
+{"id":"zh:分数","text":"分数","pinyin":"fēnshù","en":["(exam) grade","mark","score","fraction"],"vi":["điểm (thi)","điểm số","số điểm","phân số"]}
+{"id":"zh:学位","text":"学位","pinyin":"xuéwèi","en":["academic degree","place in school"],"vi":["học vị","chỗ học (suất học ở trường)"]}
+{"id":"zh:硕士","text":"硕士","pinyin":"shuòshì","en":["master's degree","person who has a master's degree","learned person"],"vi":["bằng thạc sĩ","người có bằng thạc sĩ, thạc sĩ","người học rộng"]}
+{"id":"zh:奖学金","text":"奖学金","pinyin":"jiǎngxuéjīn","en":["scholarship","CL:筆|笔[bi3]"],"vi":["học bổng","lượng từ: 筆|笔[bi3]"]}
+{"id":"zh:讲座","text":"讲座","pinyin":"jiǎngzuò","en":["course of lectures; lecture series","chair (academic position)"],"vi":["khóa giảng; loạt bài giảng, tọa đàm","ghế giáo sư (vị trí học thuật)"]}
+{"id":"zh:教授|jiao4shou4","text":"教授","pinyin":"jiàoshòu","en":["professor"],"vi":["giáo sư"]}
+{"id":"zh:知识","text":"知识","pinyin":"zhīshi","en":["knowledge","CL:門|门[men2]","intellectual"],"vi":["kiến thức, tri thức","lượng từ: 門|门[men2]","trí thức"]}
+{"id":"zh:高等教育","text":"高等教育","pinyin":"gāoděngjiàoyù","en":["higher education"],"vi":["giáo dục đại học"]}
+{"id":"zh:义务教育","text":"义务教育","pinyin":"yìwùjiàoyù","en":["compulsory education"],"vi":["giáo dục bắt buộc"]}
+{"id":"zh:研究","text":"研究","pinyin":"yánjiū","en":["research","a study","CL:項|项[xiang4]","to research","to look into"],"vi":["nghiên cứu","công trình nghiên cứu","lượng từ: 項|项[xiang4]","nghiên cứu","xem xét"]}
+{"id":"zh:学","text":"学","pinyin":"xué","en":["to learn","to study","to imitate","science","-ology"],"vi":["học","học tập","bắt chước","khoa học, học thuyết","-học (hậu tố chỉ ngành học)"]}
+{"id":"zh:社会","text":"社会","pinyin":"shèhuì","en":["society"],"vi":["xã hội"]}
+{"id":"zh:政府","text":"政府","pinyin":"zhèngfǔ","en":["government","CL:個|个[ge4]"],"vi":["chính phủ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:官方","text":"官方","pinyin":"guānfāng","en":["government","official (approved or issued by an authority)"],"vi":["chính phủ, nhà nước","chính thức (được cơ quan có thẩm quyền phê duyệt hoặc ban hành)"]}
+{"id":"zh:法律","text":"法律","pinyin":"fǎlǜ","en":["law","CL:條|条[tiao2], 套[tao4], 個|个[ge4]"],"vi":["pháp luật","lượng từ: 條|条[tiao2], 套[tao4], 個|个[ge4]"]}
+{"id":"zh:法案","text":"法案","pinyin":"fǎ'àn","en":["bill","proposed law"],"vi":["dự luật","dự thảo luật"]}
+{"id":"zh:警察","text":"警察","pinyin":"jǐngchá","en":["police; police officer"],"vi":["cảnh sát; viên cảnh sát"]}
+{"id":"zh:警方","text":"警方","pinyin":"jǐngfāng","en":["police"],"vi":["cảnh sát, phía cảnh sát"]}
+{"id":"zh:法院","text":"法院","pinyin":"fǎyuàn","en":["court of law","court"],"vi":["tòa án","tòa"]}
+{"id":"zh:人民法院","text":"人民法院","pinyin":"rénmínfǎyuàn","en":["people's court (of law)","people's tribunal"],"vi":["tòa án nhân dân","tòa án nhân dân (tòa xét xử)"]}
+{"id":"zh:法官","text":"法官","pinyin":"fǎguān","en":["judge (in court)"],"vi":["thẩm phán (tại tòa)"]}
+{"id":"zh:罪行","text":"罪行","pinyin":"zuìxíng","en":["crime","offense"],"vi":["tội ác","hành vi phạm tội"]}
+{"id":"zh:罪恶","text":"罪恶","pinyin":"zuì'è","en":["crime","evil","sin"],"vi":["tội ác","điều ác","tội lỗi"]}
+{"id":"zh:罪犯","text":"罪犯","pinyin":"zuìfàn","en":["criminal"],"vi":["tội phạm"]}
+{"id":"zh:监狱","text":"监狱","pinyin":"jiānyù","en":["prison"],"vi":["nhà tù"]}
+{"id":"zh:刑","text":"刑","pinyin":"xíng","en":["surname Xing","punishment","penalty","sentence","torture","corporal punishment"],"vi":["họ Hình","hình phạt","hình phạt, chế tài","bản án","tra tấn","nhục hình"]}
+{"id":"zh:惩罚","text":"惩罚","pinyin":"chéngfá","en":["penalty","punishment","to punish"],"vi":["hình phạt","sự trừng phạt","trừng phạt"]}
+{"id":"zh:正义","text":"正义","pinyin":"zhèngyì","en":["justice; righteousness","just; righteous","(in the titles of traditional commentaries) correct interpretation"],"vi":["công lý; chính nghĩa","công bằng; chính nghĩa","(trong tên các sách chú giải cổ) chính nghĩa, cách giải thích đúng"]}
+{"id":"zh:司法","text":"司法","pinyin":"sīfǎ","en":["judicial","(administration of) justice"],"vi":["(thuộc) tư pháp","tư pháp (việc thực thi công lý)"]}
+{"id":"zh:大选","text":"大选","pinyin":"dàxuǎn","en":["general election"],"vi":["tổng tuyển cử"]}
+{"id":"zh:选举","text":"选举","pinyin":"xuǎnjǔ","en":["to elect","election","CL:次[ci4],個|个[ge4]"],"vi":["bầu cử, bầu chọn","cuộc bầu cử","lượng từ: 次[ci4], 個|个[ge4]"]}
+{"id":"zh:投票","text":"投票","pinyin":"tóupiào","en":["to vote; to cast a vote"],"vi":["bỏ phiếu; bầu"]}
+{"id":"zh:选票","text":"选票","pinyin":"xuǎnpiào","en":["a vote; ballot","CL:張|张[zhang1]"],"vi":["lá phiếu; phiếu bầu","lượng từ: 張|张[zhang1]"]}
+{"id":"zh:总统","text":"总统","pinyin":"zǒngtǒng","en":["president (of a country)"],"vi":["tổng thống (của một nước)"]}
+{"id":"zh:政治","text":"政治","pinyin":"zhèngzhì","en":["politics","political"],"vi":["chính trị","(thuộc) chính trị"]}
+{"id":"zh:政策","text":"政策","pinyin":"zhèngcè","en":["policy","CL:個|个[ge4]"],"vi":["chính sách","lượng từ: 個|个[ge4]"]}
+{"id":"zh:方针","text":"方针","pinyin":"fāngzhēn","en":["policy","guidelines","CL:個|个[ge4]"],"vi":["phương châm, chính sách","đường lối, chỉ dẫn","lượng từ: 個|个[ge4]"]}
+{"id":"zh:民主","text":"民主","pinyin":"mínzhǔ","en":["democracy","democratic"],"vi":["dân chủ, nền dân chủ","(thuộc) dân chủ"]}
+{"id":"zh:消息","text":"消息","pinyin":"xiāoxi","en":["(piece of) news; information","message","CL:條|条[tiao2]"],"vi":["tin tức; thông tin","tin nhắn","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:权益","text":"权益","pinyin":"quányì","en":["rights","interests","rights and benefits"],"vi":["quyền","lợi ích","quyền lợi"]}
+{"id":"zh:人权","text":"人权","pinyin":"rénquán","en":["human rights"],"vi":["nhân quyền"]}
+{"id":"zh:自由","text":"自由","pinyin":"zìyóu","en":["freedom; liberty","free; unrestricted"],"vi":["tự do","tự do; không bị hạn chế"]}
+{"id":"zh:战争","text":"战争","pinyin":"zhànzhēng","en":["war; conflict","CL:場|场[chang2],次[ci4]"],"vi":["chiến tranh; xung đột","lượng từ: 場|场[chang2], 次[ci4]"]}
+{"id":"zh:大战","text":"大战","pinyin":"dàzhàn","en":["war","to wage war"],"vi":["đại chiến, chiến tranh","giao chiến lớn, tiến hành chiến tranh"]}
+{"id":"zh:和平","text":"和平","pinyin":"hépíng","en":["peace","peaceful"],"vi":["hòa bình","(thuộc) hòa bình, yên bình"]}
+{"id":"zh:部队","text":"部队","pinyin":"bùduì","en":["army","armed forces","troops","force","unit","CL:個|个[ge4]"],"vi":["quân đội","lực lượng vũ trang","binh lính, quân","lực lượng","đơn vị (quân đội)","lượng từ: 個|个[ge4]"]}
+{"id":"zh:陆军","text":"陆军","pinyin":"lùjūn","en":["army","ground forces"],"vi":["lục quân","lực lượng mặt đất"]}
+{"id":"zh:人口","text":"人口","pinyin":"rénkǒu","en":["population","people"],"vi":["dân số","người, nhân khẩu"]}
+{"id":"zh:贫困","text":"贫困","pinyin":"pínkùn","en":["impoverished","poverty"],"vi":["nghèo khó","sự nghèo đói"]}
+{"id":"zh:失业","text":"失业","pinyin":"shīyè","en":["unemployment","to lose one's job"],"vi":["sự thất nghiệp","mất việc, thất nghiệp"]}
+{"id":"zh:移民","text":"移民","pinyin":"yímín","en":["to immigrate","to migrate","emigrant","immigrant"],"vi":["nhập cư","di cư","người di cư","người nhập cư"]}
+{"id":"zh:文化","text":"文化","pinyin":"wénhuà","en":["culture","civilization","cultural","CL:個|个[ge4],種|种[zhong3]"],"vi":["văn hóa","văn minh","(thuộc) văn hóa","lượng từ: 個|个[ge4], 種|种[zhong3]"]}
+{"id":"zh:宗教","text":"宗教","pinyin":"zōngjiào","en":["religion"],"vi":["tôn giáo"]}
+{"id":"zh:传统","text":"传统","pinyin":"chuántǒng","en":["tradition; traditional"],"vi":["truyền thống; (thuộc) truyền thống"]}
+{"id":"zh:媒体","text":"媒体","pinyin":"méitǐ","en":["media, esp. news media"],"vi":["truyền thông, đặc biệt là báo chí"]}
+{"id":"zh:传媒","text":"传媒","pinyin":"chuánméi","en":["the media; mass media","(epidemiology) medium or route of transmission (of a disease)"],"vi":["truyền thông; phương tiện truyền thông đại chúng","(dịch tễ học) môi giới hoặc đường lây truyền (của bệnh)"]}
+{"id":"zh:新闻","text":"新闻","pinyin":"xīnwén","en":["news","CL:條|条[tiao2]"],"vi":["tin tức","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:报纸","text":"报纸","pinyin":"bàozhǐ","en":["newspaper","newsprint","CL:份[fen4],期[qi1],張|张[zhang1]"],"vi":["báo, tờ báo","giấy in báo","lượng từ: 份[fen4], 期[qi1], 張|张[zhang1]"]}
+{"id":"zh:报社","text":"报社","pinyin":"bàoshè","en":["newspaper (i.e. a company)","CL:家[jia1]"],"vi":["tòa soạn báo (tức công ty báo)","lượng từ: 家[jia1]"]}
+{"id":"zh:体育","text":"体育","pinyin":"tǐyù","en":["sports","physical education"],"vi":["thể thao","giáo dục thể chất, môn thể dục"]}
+{"id":"zh:足球","text":"足球","pinyin":"zúqiú","en":["soccer; football","a soccer ball; a football"],"vi":["bóng đá","quả bóng đá"]}
+{"id":"zh:篮球","text":"篮球","pinyin":"lánqiú","en":["basketball","CL:個|个[ge4],隻|只[zhi1]"],"vi":["bóng rổ","lượng từ: 個|个[ge4], 隻|只[zhi1]"]}
+{"id":"zh:排球","text":"排球","pinyin":"páiqiú","en":["volleyball","CL:個|个[ge4]"],"vi":["bóng chuyền","lượng từ: 個|个[ge4]"]}
+{"id":"zh:网球","text":"网球","pinyin":"wǎngqiú","en":["tennis","tennis ball","CL:個|个[ge4]"],"vi":["quần vợt","bóng quần vợt","lượng từ: 個|个[ge4]"]}
+{"id":"zh:乒乓球","text":"乒乓球","pinyin":"pīngpāngqiú","en":["table tennis","ping-pong","table tennis ball","CL:個|个[ge4]"],"vi":["bóng bàn","môn bóng bàn (ping-pong)","quả bóng bàn","lượng từ: 個|个[ge4]"]}
+{"id":"zh:羽球","text":"羽球","pinyin":"yǔqiú","en":["badminton","shuttlecock"],"vi":["cầu lông","quả cầu lông"]}
+{"id":"zh:羽毛球","text":"羽毛球","pinyin":"yǔmáoqiú","en":["badminton","shuttlecock"],"vi":["cầu lông","quả cầu lông"]}
+{"id":"zh:游泳","text":"游泳","pinyin":"yóuyǒng","en":["swimming","to swim"],"vi":["bơi lội","bơi"]}
+{"id":"zh:长跑","text":"长跑","pinyin":"chángpǎo","en":["long-distance running"],"vi":["chạy đường dài"]}
+{"id":"zh:团队","text":"团队","pinyin":"tuánduì","en":["team"],"vi":["đội, nhóm"]}
+{"id":"zh:球队","text":"球队","pinyin":"qiúduì","en":["sports team (basketball, soccer, football etc)"],"vi":["đội bóng (bóng rổ, bóng đá…)"]}
+{"id":"zh:球员","text":"球员","pinyin":"qiúyuán","en":["(ball sports) player; team member"],"vi":["(các môn bóng) cầu thủ; thành viên đội bóng"]}
+{"id":"zh:玩家","text":"玩家","pinyin":"wánjiā","en":["player (of a game)","enthusiast (audio, model planes etc)"],"vi":["người chơi (game)","người đam mê (âm thanh, máy bay mô hình…)"]}
+{"id":"zh:比赛","text":"比赛","pinyin":"bǐsài","en":["competition (sports etc)","match","CL:場|场[chang3],次[ci4]","to compete"],"vi":["cuộc thi (thể thao…)","trận đấu","lượng từ: 場|场[chang3], 次[ci4]","thi đấu"]}
+{"id":"zh:皮球","text":"皮球","pinyin":"píqiú","en":["ball (made of rubber, leather etc)"],"vi":["quả bóng (bằng cao su, da…)"]}
+{"id":"zh:球","text":"球","pinyin":"qiú","en":["ball used for playing games (variant of 球[qiu2])","ball","sphere","globe","CL:個|个[ge4]","ball game","match","CL:場|场[chang3]"],"vi":["quả bóng để chơi (dị thể của 球[qiu2])","quả bóng","hình cầu","quả địa cầu","lượng từ: 個|个[ge4]","môn bóng","trận đấu bóng","lượng từ: 場|场[chang3]"]}
+{"id":"zh:音乐","text":"音乐","pinyin":"yīnyuè","en":["music","CL:張|张[zhang1],曲[qu3],段[duan4]"],"vi":["âm nhạc","lượng từ: 張|张[zhang1], 曲[qu3], 段[duan4]"]}
+{"id":"zh:歌","text":"歌","pinyin":"gē","en":["song (CL:首[shou3],支[zhi1])","(bound form) to sing"],"vi":["bài hát (lượng từ: 首[shou3], 支[zhi1])","(hình vị ràng buộc) hát"]}
+{"id":"zh:歌曲","text":"歌曲","pinyin":"gēqǔ","en":["song"],"vi":["bài hát, ca khúc"]}
+{"id":"zh:电影","text":"电影","pinyin":"diànyǐng","en":["movie; film","CL:部[bu4]"],"vi":["phim; điện ảnh","lượng từ: 部[bu4]"]}
+{"id":"zh:影片","text":"影片","pinyin":"yǐngpiàn","en":["a copy of a film","film; motion picture; movie","(Tw) video; video clip","CL:部[bu4]"],"vi":["bản sao phim","bộ phim; phim điện ảnh","(Đài Loan) video; đoạn video","lượng từ: 部[bu4]"]}
+{"id":"zh:舞蹈","text":"舞蹈","pinyin":"wǔdǎo","en":["dance (performance art)","dancing"],"vi":["múa (nghệ thuật biểu diễn)","nhảy múa"]}
+{"id":"zh:舞","text":"舞","pinyin":"wǔ","en":["to dance","to wield","to brandish"],"vi":["nhảy múa","vung, cầm (vũ khí)","vung vẩy, múa may"]}
+{"id":"zh:画作","text":"画作","pinyin":"huàzuò","en":["painting; picture"],"vi":["bức họa; bức tranh"]}
+{"id":"zh:油画","text":"油画","pinyin":"yóuhuà","en":["oil painting"],"vi":["tranh sơn dầu"]}
+{"id":"zh:摄影","text":"摄影","pinyin":"shèyǐng","en":["to take a photograph","photography","to shoot (a movie)"],"vi":["chụp ảnh","nhiếp ảnh","quay (phim)"]}
+{"id":"zh:嗜好","text":"嗜好","pinyin":"shìhào","en":["hobby; indulgence; habit; addiction"],"vi":["sở thích; thú tiêu khiển; thói quen; nghiện"]}
+{"id":"zh:兴趣","text":"兴趣","pinyin":"xìngqù","en":["interest (desire to know about sth)","interest (thing in which one is interested); hobby"],"vi":["hứng thú (muốn tìm hiểu điều gì)","điều mình quan tâm; sở thích"]}
+{"id":"zh:棋","text":"棋","pinyin":"qí","en":["chess","chess-like game","a game of chess","CL:盤|盘[pan2]","chess piece","CL:個|个[ge4],顆|颗[ke1]"],"vi":["cờ","trò chơi giống cờ","ván cờ","lượng từ: 盤|盘[pan2]","quân cờ","lượng từ: 個|个[ge4], 顆|颗[ke1]"]}
+{"id":"zh:国际象棋","text":"国际象棋","pinyin":"guójìxiàngqí","en":["chess","CL:副[fu4]"],"vi":["cờ vua","lượng từ: 副[fu4]"]}
+{"id":"zh:吉他","text":"吉他","pinyin":"jítā","en":["(loanword) guitar","CL:把[ba3]"],"vi":["(từ mượn) đàn ghi-ta","lượng từ: 把[ba3]"]}
+{"id":"zh:钢琴","text":"钢琴","pinyin":"gāngqín","en":["piano","CL:架[jia4],臺|台[tai2]"],"vi":["đàn piano, dương cầm","lượng từ: 架[jia4], 臺|台[tai2]"]}
+{"id":"zh:音乐会","text":"音乐会","pinyin":"yīnyuèhuì","en":["concert","CL:場|场[chang3]"],"vi":["buổi hòa nhạc","lượng từ: 場|场[chang3]"]}
+{"id":"zh:聚会","text":"聚会","pinyin":"jùhuì","en":["party","gathering","to meet","to get together"],"vi":["bữa tiệc","buổi tụ họp","gặp gỡ","tụ tập, quây quần"]}
+{"id":"zh:派对","text":"派对","pinyin":"pàiduì","en":["(loanword) party"],"vi":["(từ mượn) bữa tiệc, party"]}
+{"id":"zh:假期","text":"假期","pinyin":"jiàqī","en":["vacation"],"vi":["kỳ nghỉ"]}
+{"id":"zh:暑假","text":"暑假","pinyin":"shǔjià","en":["summer vacation","CL:個|个[ge4]"],"vi":["kỳ nghỉ hè","lượng từ: 個|个[ge4]"]}
+{"id":"zh:奥运会","text":"奥运会","pinyin":"Àoyùnhuì","en":["Olympic Games; the Olympics (abbr. for 奧林匹克運動會|奥林匹克运动会[Ao4 lin2 pi3 ke4 Yun4 dong4 hui4])"],"vi":["Thế vận hội; Olympic (viết tắt của 奧林匹克運動會|奥林匹克运动会[Ao4 lin2 pi3 ke4 Yun4 dong4 hui4])"]}
+{"id":"zh:游戏","text":"游戏","pinyin":"yóuxì","en":["game (CL:場|场[chang3])","to play"],"vi":["trò chơi (lượng từ: 場|场[chang3])","chơi"]}
+{"id":"zh:技术","text":"技术","pinyin":"jìshù","en":["technology; technique; skill","CL:門|门[men2],種|种[zhong3],項|项[xiang4]"],"vi":["công nghệ; kỹ thuật; kỹ năng","lượng từ: 門|门[men2], 種|种[zhong3], 項|项[xiang4]"]}
+{"id":"zh:电脑","text":"电脑","pinyin":"diànnǎo","en":["computer","CL:臺|台[tai2]"],"vi":["máy tính","lượng từ: 臺|台[tai2]"]}
+{"id":"zh:计算机","text":"计算机","pinyin":"jìsuànjī","en":["computer","(Tw) calculator","CL:臺|台[tai2]"],"vi":["máy tính","(Đài Loan) máy tính bỏ túi","lượng từ: 臺|台[tai2]"]}
+{"id":"zh:电话","text":"电话","pinyin":"diànhuà","en":["telephone","CL:部[bu4]","phone call","CL:通[tong1]","phone number"],"vi":["điện thoại","lượng từ: 部[bu4]","cuộc gọi điện thoại","lượng từ: 通[tong1]","số điện thoại"]}
+{"id":"zh:手机","text":"手机","pinyin":"shǒujī","en":["cell phone; mobile phone","CL:部[bu4],臺|台[tai2]"],"vi":["điện thoại di động","lượng từ: 部[bu4], 臺|台[tai2]"]}
+{"id":"zh:互联网","text":"互联网","pinyin":"Hùliánwǎng","en":["Internet"],"vi":["Internet, mạng toàn cầu"]}
+{"id":"zh:网络","text":"网络","pinyin":"wǎngluò","en":["network","Internet"],"vi":["mạng lưới","Internet, mạng"]}
+{"id":"zh:网站","text":"网站","pinyin":"wǎngzhàn","en":["website"],"vi":["trang web"]}
+{"id":"zh:电邮","text":"电邮","pinyin":"diànyóu","en":["email","abbr. for 電子郵件|电子邮件[dian4 zi3 you2 jian4]"],"vi":["thư điện tử, email","viết tắt của 電子郵件|电子邮件[dian4 zi3 you2 jian4]"]}
+{"id":"zh:电子邮件","text":"电子邮件","pinyin":"diànzǐyóujiàn","en":["email","CL:封[feng1],份[fen4]"],"vi":["thư điện tử, email","lượng từ: 封[feng1], 份[fen4]"]}
+{"id":"zh:软件","text":"软件","pinyin":"ruǎnjiàn","en":["software"],"vi":["phần mềm"]}
+{"id":"zh:程序","text":"程序","pinyin":"chéngxù","en":["procedures","sequence","order","computer program"],"vi":["thủ tục, trình tự","trình tự, chuỗi","thứ tự","chương trình máy tính"]}
+{"id":"zh:键盘","text":"键盘","pinyin":"jiànpán","en":["keyboard"],"vi":["bàn phím"]}
+{"id":"zh:屏幕","text":"屏幕","pinyin":"píngmù","en":["screen (TV, computer or movie)"],"vi":["màn hình (tivi, máy tính hoặc màn chiếu phim)"]}
+{"id":"zh:屏|ping2","text":"屏","pinyin":"píng","en":["(standing) screen"],"vi":["bình phong (đứng)"]}
+{"id":"zh:打印机","text":"打印机","pinyin":"dǎyìnjī","en":["printer"],"vi":["máy in"]}
+{"id":"zh:相机","text":"相机","pinyin":"xiàngjī","en":["camera (abbr. for 照相機|照相机[zhao4 xiang4 ji1])","at the opportune moment","as the circumstances allow"],"vi":["máy ảnh (viết tắt của 照相機|照相机[zhao4 xiang4 ji1])","vào thời điểm thích hợp","tùy theo tình hình"]}
+{"id":"zh:照相机","text":"照相机","pinyin":"zhàoxiàngjī","en":["camera","CL:台[tai2],部[bu4],架[jia4]"],"vi":["máy ảnh","lượng từ: 台[tai2], 部[bu4], 架[jia4]"]}
+{"id":"zh:机器人","text":"机器人","pinyin":"jīqìrén","en":["robot; android"],"vi":["người máy, robot; android"]}
+{"id":"zh:电池","text":"电池","pinyin":"diànchí","en":["battery; electric cell","CL:節|节[jie2],組|组[zu3]"],"vi":["pin; ắc quy","lượng từ: 節|节[jie2], 組|组[zu3]"]}
+{"id":"zh:网","text":"网","pinyin":"wǎng","en":["net; web","network","to net; to catch with a net"],"vi":["lưới; mạng","mạng lưới","đánh lưới; bắt bằng lưới"]}
+{"id":"zh:密码","text":"密码","pinyin":"mìmǎ","en":["cipher; secret code","password; PIN"],"vi":["mật mã; mã bí mật","mật khẩu; mã PIN"]}
+{"id":"zh:数据","text":"数据","pinyin":"shùjù","en":["data"],"vi":["dữ liệu"]}
+{"id":"zh:视频","text":"视频","pinyin":"shìpín","en":["video"],"vi":["video"]}
+{"id":"zh:短信","text":"短信","pinyin":"duǎnxìn","en":["text message","SMS"],"vi":["tin nhắn văn bản","tin nhắn SMS"]}
+{"id":"zh:网上","text":"网上","pinyin":"wǎngshàng","en":["online"],"vi":["trên mạng, trực tuyến"]}
+{"id":"zh:在线","text":"在线","pinyin":"zàixiàn","en":["online; connected to the Internet","(fig.) (coll.) (of a person) mentally focused; engaged; (of skills, performance etc) sharp; on point; functioning at a high level"],"vi":["trực tuyến; đang kết nối Internet","(nghĩa bóng) (khẩu ngữ) (người) tập trung; nhập tâm; (kỹ năng, phong độ…) sắc bén; chuẩn; ở trình độ cao"]}
+{"id":"zh:下载","text":"下载","pinyin":"xiàzǎi","en":["to download","also pr. [xia4zai4]"],"vi":["tải xuống","còn đọc là [xia4zai4]"]}
+{"id":"zh:数字","text":"数字","pinyin":"shùzì","en":["numeral","digit","number","figure","amount","digital (electronics etc)","CL:個|个[ge4]"],"vi":["chữ số","con số","số","số liệu","số lượng","kỹ thuật số (điện tử…)","lượng từ: 個|个[ge4]"]}
+{"id":"zh:人工智能","text":"人工智能","pinyin":"réngōngzhìnéng","en":["artificial intelligence (AI)"],"vi":["trí tuệ nhân tạo (AI)"]}
+{"id":"zh:卫星","text":"卫星","pinyin":"wèixīng","en":["(aerospace) satellite","(astronomy) satellite; moon","CL:顆|颗[ke1]"],"vi":["(hàng không vũ trụ) vệ tinh nhân tạo","(thiên văn học) vệ tinh; mặt trăng","lượng từ: 顆|颗[ke1]"]}
+{"id":"zh:时间","text":"时间","pinyin":"shíjiān","en":["(concept of) time","(duration of) time","(point in) time"],"vi":["thời gian (khái niệm)","khoảng thời gian","thời điểm"]}
+{"id":"zh:时候","text":"时候","pinyin":"shíhou","en":["time","length of time","moment","period"],"vi":["lúc, khi","khoảng thời gian","thời khắc","thời kỳ"]}
+{"id":"zh:天","text":"天","pinyin":"tiān","en":["day","sky","heaven"],"vi":["ngày","bầu trời","trời, thiên đường"]}
+{"id":"zh:日子","text":"日子","pinyin":"rìzi","en":["day","a (calendar) date","days of one's life"],"vi":["ngày","ngày (trên lịch)","cuộc sống, những ngày tháng"]}
+{"id":"zh:月","text":"月","pinyin":"yuè","en":["moon","month","monthly","CL:個|个[ge4],輪|轮[lun2]"],"vi":["mặt trăng","tháng","hằng tháng","lượng từ: 個|个[ge4], 輪|轮[lun2]"]}
+{"id":"zh:星期","text":"星期","pinyin":"xīngqī","en":["week","CL:個|个[ge4]","day of the week","Sunday"],"vi":["tuần lễ","lượng từ: 個|个[ge4]","ngày trong tuần, thứ","Chủ nhật"]}
+{"id":"zh:一周","text":"一周","pinyin":"yīzhōu","en":["one week","all the way around","a whole cycle"],"vi":["một tuần","một vòng","một chu kỳ trọn vẹn"]}
+{"id":"zh:月份","text":"月份","pinyin":"yuèfèn","en":["month"],"vi":["tháng"]}
+{"id":"zh:年","text":"年","pinyin":"nián","en":["surname Nian","year","CL:個|个[ge4]","grain","harvest (old)","variant of 年[nian2]"],"vi":["họ Niên","năm","lượng từ: 個|个[ge4]","ngũ cốc","mùa màng (cũ)","dị thể của 年[nian2]"]}
+{"id":"zh:岁","text":"岁","pinyin":"suì","en":["variant of 歲|岁[sui4], year","years old","classifier for years (of age)","year","year (of crop harvests)"],"vi":["dị thể của 歲|岁[sui4], năm","tuổi","lượng từ chỉ tuổi","năm","năm (vụ mùa)"]}
+{"id":"zh:小时","text":"小时","pinyin":"xiǎoshí","en":["hour","CL:個|个[ge4]"],"vi":["giờ, tiếng đồng hồ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:分钟","text":"分钟","pinyin":"fēnzhōng","en":["minute"],"vi":["phút"]}
+{"id":"zh:上午","text":"上午","pinyin":"shàngwǔ","en":["morning"],"vi":["buổi sáng"]}
+{"id":"zh:早上","text":"早上","pinyin":"zǎoshang","en":["early morning","CL:個|个[ge4]"],"vi":["sáng sớm","lượng từ: 個|个[ge4]"]}
+{"id":"zh:中午","text":"中午","pinyin":"zhōngwǔ","en":["noon","midday","CL:個|个[ge4]"],"vi":["buổi trưa","giữa trưa","lượng từ: 個|个[ge4]"]}
+{"id":"zh:正午","text":"正午","pinyin":"zhèngwǔ","en":["midday","noon","noonday"],"vi":["giữa trưa","chính ngọ","giờ trưa"]}
+{"id":"zh:下午","text":"下午","pinyin":"xiàwǔ","en":["afternoon","CL:個|个[ge4]","p.m."],"vi":["buổi chiều","lượng từ: 個|个[ge4]","giờ chiều (p.m.)"]}
+{"id":"zh:晚上","text":"晚上","pinyin":"wǎnshang","en":["evening","night","CL:個|个[ge4]","in the evening"],"vi":["buổi tối","ban đêm","lượng từ: 個|个[ge4]","vào buổi tối"]}
+{"id":"zh:晚","text":"晚","pinyin":"wǎn","en":["evening","night","late"],"vi":["buổi tối","ban đêm","muộn, trễ"]}
+{"id":"zh:夜","text":"夜","pinyin":"yè","en":["night"],"vi":["đêm"]}
+{"id":"zh:夜晚","text":"夜晚","pinyin":"yèwǎn","en":["night","CL:個|个[ge4]"],"vi":["ban đêm","lượng từ: 個|个[ge4]"]}
+{"id":"zh:今日","text":"今日","pinyin":"jīnrì","en":["today"],"vi":["hôm nay"]}
+{"id":"zh:明日","text":"明日","pinyin":"míngrì","en":["tomorrow"],"vi":["ngày mai"]}
+{"id":"zh:昨天","text":"昨天","pinyin":"zuótiān","en":["yesterday"],"vi":["hôm qua"]}
+{"id":"zh:昨日","text":"昨日","pinyin":"zuórì","en":["yesterday"],"vi":["hôm qua"]}
+{"id":"zh:周一","text":"周一","pinyin":"Zhōuyī","en":["Monday"],"vi":["thứ Hai"]}
+{"id":"zh:星期一","text":"星期一","pinyin":"Xīngqīyī","en":["Monday"],"vi":["thứ Hai"]}
+{"id":"zh:周二","text":"周二","pinyin":"Zhōu'èr","en":["Tuesday"],"vi":["thứ Ba"]}
+{"id":"zh:星期二","text":"星期二","pinyin":"Xīngqī'èr","en":["Tuesday"],"vi":["thứ Ba"]}
+{"id":"zh:周三","text":"周三","pinyin":"Zhōusān","en":["Wednesday"],"vi":["thứ Tư"]}
+{"id":"zh:星期三","text":"星期三","pinyin":"Xīngqīsān","en":["Wednesday"],"vi":["thứ Tư"]}
+{"id":"zh:周四","text":"周四","pinyin":"Zhōusì","en":["Thursday"],"vi":["thứ Năm"]}
+{"id":"zh:星期四","text":"星期四","pinyin":"Xīngqīsì","en":["Thursday"],"vi":["thứ Năm"]}
+{"id":"zh:周五","text":"周五","pinyin":"Zhōuwǔ","en":["Friday"],"vi":["thứ Sáu"]}
+{"id":"zh:星期五","text":"星期五","pinyin":"Xīngqīwǔ","en":["Friday"],"vi":["thứ Sáu"]}
+{"id":"zh:周六","text":"周六","pinyin":"Zhōuliù","en":["Saturday"],"vi":["thứ Bảy"]}
+{"id":"zh:星期六","text":"星期六","pinyin":"Xīngqīliù","en":["Saturday"],"vi":["thứ Bảy"]}
+{"id":"zh:周日","text":"周日","pinyin":"zhōurì","en":["Sunday","(dialect) weekday"],"vi":["Chủ nhật","(phương ngữ) ngày thường trong tuần"]}
+{"id":"zh:星期日","text":"星期日","pinyin":"Xīngqīrì","en":["Sunday"],"vi":["Chủ nhật"]}
+{"id":"zh:周末","text":"周末","pinyin":"zhōumò","en":["weekend"],"vi":["cuối tuần"]}
+{"id":"zh:一月","text":"一月","pinyin":"Yīyuè","en":["January","first month (of the lunar year)"],"vi":["tháng Một (dương lịch)","tháng Giêng (âm lịch)"]}
+{"id":"zh:一月份","text":"一月份","pinyin":"yīyuèfèn","en":["January"],"vi":["tháng Một"]}
+{"id":"zh:二月","text":"二月","pinyin":"Èryuè","en":["February","second month (of the lunar year)"],"vi":["tháng Hai (dương lịch)","tháng hai (âm lịch)"]}
+{"id":"zh:三月","text":"三月","pinyin":"Sānyuè","en":["March","third month (of the lunar year)"],"vi":["tháng Ba (dương lịch)","tháng ba (âm lịch)"]}
+{"id":"zh:四月","text":"四月","pinyin":"Sìyuè","en":["April","fourth month (of the lunar year)"],"vi":["tháng Tư (dương lịch)","tháng tư (âm lịch)"]}
+{"id":"zh:五月","text":"五月","pinyin":"Wǔyuè","en":["May","fifth month (of the lunar year)"],"vi":["tháng Năm (dương lịch)","tháng năm (âm lịch)"]}
+{"id":"zh:六月","text":"六月","pinyin":"Liùyuè","en":["June","sixth month (of the lunar year)"],"vi":["tháng Sáu (dương lịch)","tháng sáu (âm lịch)"]}
+{"id":"zh:七月","text":"七月","pinyin":"Qīyuè","en":["July","seventh month (of the lunar year)"],"vi":["tháng Bảy (dương lịch)","tháng bảy (âm lịch)"]}
+{"id":"zh:八月","text":"八月","pinyin":"Bāyuè","en":["August","eighth month (of the lunar year)"],"vi":["tháng Tám (dương lịch)","tháng tám (âm lịch)"]}
+{"id":"zh:九月","text":"九月","pinyin":"Jiǔyuè","en":["September","ninth month (of the lunar year)"],"vi":["tháng Chín (dương lịch)","tháng chín (âm lịch)"]}
+{"id":"zh:十月","text":"十月","pinyin":"Shíyuè","en":["October","tenth month (of the lunar year)"],"vi":["tháng Mười (dương lịch)","tháng mười (âm lịch)"]}
+{"id":"zh:十一月","text":"十一月","pinyin":"Shíyīyuè","en":["November","eleventh month (of the lunar year)"],"vi":["tháng Mười một (dương lịch)","tháng mười một (âm lịch)"]}
+{"id":"zh:十二月","text":"十二月","pinyin":"Shí'èryuè","en":["December","twelfth month (of the lunar year)"],"vi":["tháng Mười hai (dương lịch)","tháng chạp (âm lịch)"]}
+{"id":"zh:春天","text":"春天","pinyin":"chūntiān","en":["spring (season)","CL:個|个[ge4]"],"vi":["mùa xuân","lượng từ: 個|个[ge4]"]}
+{"id":"zh:春","text":"春","pinyin":"chūn","en":["surname Chun","spring (season)","gay","joyful","youthful","love","lust","life"],"vi":["họ Xuân","mùa xuân","vui tươi","vui vẻ","trẻ trung","tình yêu","tình dục, xuân tình","sức sống"]}
+{"id":"zh:夏天","text":"夏天","pinyin":"xiàtiān","en":["summer","CL:個|个[ge4]"],"vi":["mùa hè","lượng từ: 個|个[ge4]"]}
+{"id":"zh:夏季","text":"夏季","pinyin":"xiàjì","en":["summer"],"vi":["mùa hè, mùa hạ"]}
+{"id":"zh:秋","text":"秋","pinyin":"qiū","en":["surname Qiu","autumn","fall","harvest time","used in 鞦韆|秋千[qiu1 qian1]"],"vi":["họ Thu","mùa thu","mùa thu (thu)","mùa gặt","dùng trong 鞦韆|秋千[qiu1 qian1] (cái đu)"]}
+{"id":"zh:秋天","text":"秋天","pinyin":"qiūtiān","en":["autumn","CL:個|个[ge4]"],"vi":["mùa thu","lượng từ: 個|个[ge4]"]}
+{"id":"zh:冬天","text":"冬天","pinyin":"dōngtiān","en":["winter"],"vi":["mùa đông"]}
+{"id":"zh:冬季","text":"冬季","pinyin":"dōngjì","en":["winter"],"vi":["mùa đông"]}
+{"id":"zh:季节","text":"季节","pinyin":"jìjié","en":["time","season","period","CL:個|个[ge4]"],"vi":["thời gian","mùa","thời kỳ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:历","text":"历","pinyin":"lì","en":["calendar","to experience","to undergo","to pass through","all","each","every","history"],"vi":["lịch","trải qua","kinh qua","đi qua","tất cả","mỗi","mọi","lịch sử"]}
+{"id":"zh:日历","text":"日历","pinyin":"rìlì","en":["calendar","CL:張|张[zhang1],本[ben3]"],"vi":["lịch","lượng từ: 張|张[zhang1], 本[ben3]"]}
+{"id":"zh:生日","text":"生日","pinyin":"shēngrì","en":["birthday","CL:個|个[ge4]"],"vi":["sinh nhật","lượng từ: 個|个[ge4]"]}
+{"id":"zh:节日","text":"节日","pinyin":"jiérì","en":["holiday","festival","CL:個|个[ge4]"],"vi":["ngày lễ","lễ hội, ngày hội","lượng từ: 個|个[ge4]"]}
+{"id":"zh:假日","text":"假日","pinyin":"jiàrì","en":["a holiday; a day off"],"vi":["ngày lễ; ngày nghỉ"]}
+{"id":"zh:世纪","text":"世纪","pinyin":"shìjì","en":["century"],"vi":["thế kỷ"]}
+{"id":"zh:百年","text":"百年","pinyin":"bǎinián","en":["hundred years; century","(fig.) a whole lifetime; a person's whole life"],"vi":["trăm năm; thế kỷ","(nghĩa bóng) cả cuộc đời; trọn đời người"]}
+{"id":"zh:年代","text":"年代","pinyin":"niándài","en":["a decade of a century (e.g. the Sixties)","age","era","period","CL:個|个[ge4]"],"vi":["thập niên (ví dụ những năm 60)","thời đại","kỷ nguyên","thời kỳ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:时钟","text":"时钟","pinyin":"shízhōng","en":["clock"],"vi":["đồng hồ"]}
+{"id":"zh:钟表","text":"钟表","pinyin":"zhōngbiǎo","en":["clock"],"vi":["đồng hồ"]}
+{"id":"zh:车|che1","text":"车","pinyin":"chē","en":["surname Che","car","vehicle","CL:輛|辆[liang4]","machine","to shape with a lathe","Kangxi radical 159"],"vi":["họ Xa","xe hơi","xe, phương tiện","lượng từ: 輛|辆[liang4]","máy móc","tiện (gia công bằng máy tiện)","bộ thủ Khang Hy số 159"]}
+{"id":"zh:汽车","text":"汽车","pinyin":"qìchē","en":["car","automobile","bus","CL:輛|辆[liang4]"],"vi":["ô tô","xe hơi","xe buýt","lượng từ: 輛|辆[liang4]"]}
+{"id":"zh:巴士","text":"巴士","pinyin":"bāshì","en":["bus (loanword)","motor coach"],"vi":["xe buýt (từ mượn)","xe khách"]}
+{"id":"zh:公车","text":"公车","pinyin":"gōngchē","en":["bus","abbr. for 公共汽車|公共汽车[gong1 gong4 qi4 che1]","car belonging to an organization and used by its members (government car, police car, company car etc)","abbr. for 公務用車|公务用车[gong1 wu4 yong4 che1]"],"vi":["xe buýt","viết tắt của 公共汽車|公共汽车[gong1 gong4 qi4 che1]","xe công (xe của cơ quan, tổ chức dùng cho thành viên: xe công vụ, xe cảnh sát, xe công ty…)","viết tắt của 公務用車|公务用车[gong1 wu4 yong4 che1]"]}
+{"id":"zh:的士","text":"的士","pinyin":"dīshì","en":["taxi (loanword)"],"vi":["xe taxi (từ mượn)"]}
+{"id":"zh:出租车","text":"出租车","pinyin":"chūzūchē","en":["taxi","(Tw) rental car"],"vi":["xe taxi","(Đài Loan) xe cho thuê"]}
+{"id":"zh:火车","text":"火车","pinyin":"huǒchē","en":["train","CL:列[lie4],節|节[jie2],班[ban1],趟[tang4]"],"vi":["tàu hỏa","lượng từ: 列[lie4], 節|节[jie2], 班[ban1], 趟[tang4]"]}
+{"id":"zh:列车","text":"列车","pinyin":"lièchē","en":["(railway) train"],"vi":["(đường sắt) đoàn tàu"]}
+{"id":"zh:地铁","text":"地铁","pinyin":"dìtiě","en":["underground railway; subway","subway train"],"vi":["đường sắt ngầm; tàu điện ngầm","đoàn tàu điện ngầm"]}
+{"id":"zh:飞机","text":"飞机","pinyin":"fēijī","en":["airplane","CL:架[jia4]"],"vi":["máy bay","lượng từ: 架[jia4]"]}
+{"id":"zh:单车","text":"单车","pinyin":"dānchē","en":["(coll.) bicycle; bike (esp. in Hong Kong, Taiwan and southern China and, more generally, used across China to refer to a bike-share bicycle)"],"vi":["(khẩu ngữ) xe đạp (đặc biệt ở Hồng Kông, Đài Loan và miền Nam Trung Quốc; nói chung cũng dùng khắp Trung Quốc để chỉ xe đạp công cộng)"]}
+{"id":"zh:自行车","text":"自行车","pinyin":"zìxíngchē","en":["bicycle; bike","CL:輛|辆[liang4]"],"vi":["xe đạp","lượng từ: 輛|辆[liang4]"]}
+{"id":"zh:摩托车","text":"摩托车","pinyin":"mótuōchē","en":["(loanword) motorbike; motorcycle","CL:輛|辆[liang4],部[bu4]"],"vi":["(từ mượn) xe máy; xe mô tô","lượng từ: 輛|辆[liang4], 部[bu4]"]}
+{"id":"zh:机车","text":"机车","pinyin":"jīchē","en":["locomotive; train engine car","(coll.) motorcycle","(Tw) scooter; motorcycle","(Tw) (slang) hard to get along with; annoying","(Tw) damn!; crap!"],"vi":["đầu máy xe lửa","(khẩu ngữ) xe máy","(Đài Loan) xe tay ga; xe máy","(Đài Loan) (tiếng lóng) khó chịu, khó gần; phiền phức","(Đài Loan) chết tiệt!; khỉ thật!"]}
+{"id":"zh:船只","text":"船只","pinyin":"chuánzhī","en":["ship","boat","vessel"],"vi":["tàu thuyền","thuyền","tàu bè"]}
+{"id":"zh:货船","text":"货船","pinyin":"huòchuán","en":["cargo ship","freighter"],"vi":["tàu chở hàng","tàu hàng"]}
+{"id":"zh:船","text":"船","pinyin":"chuán","en":["boat","vessel","ship","CL:條|条[tiao2],艘[sou1],隻|只[zhi1]"],"vi":["thuyền","tàu bè","tàu thủy","lượng từ: 條|条[tiao2], 艘[sou1], 隻|只[zhi1]"]}
+{"id":"zh:渔船","text":"渔船","pinyin":"yúchuán","en":["fishing boat","CL:條|条[tiao2]"],"vi":["thuyền đánh cá","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:卡车","text":"卡车","pinyin":"kǎchē","en":["truck","CL:輛|辆[liang4]"],"vi":["xe tải","lượng từ: 輛|辆[liang4]"]}
+{"id":"zh:货车","text":"货车","pinyin":"huòchē","en":["truck","van","freight wagon"],"vi":["xe tải","xe tải nhỏ, xe thùng","toa chở hàng"]}
+{"id":"zh:道","text":"道","pinyin":"dào","en":["road; path (CL:條|条[tiao2],股[gu3])","(bound form) way; reason; principle","(bound form) a skill; an art; a specialization","(Daoism) the Way; the Dao","to say (introducing a direct quotation, as in a novel)","(bound form) to express; to extend (polite words)","classifier for long thin things (rivers, cracks, shadows etc), barriers (walls, doors etc), questions (in an exam etc), commands, courses in a meal, steps in a process","(old) circuit (administrative division)"],"vi":["con đường; lối đi (lượng từ: 條|条[tiao2], 股[gu3])","(hình vị ràng buộc) đạo lý; lý lẽ; nguyên tắc","(hình vị ràng buộc) kỹ năng; nghệ thuật; chuyên môn","(Đạo giáo) Đạo","nói (dẫn lời nói trực tiếp, như trong tiểu thuyết)","(hình vị ràng buộc) bày tỏ; gửi (lời lịch sự)","lượng từ cho vật dài mảnh (sông, vết nứt, bóng…), vật ngăn cách (tường, cửa…), câu hỏi (trong đề thi…), mệnh lệnh, món ăn trong bữa, bước trong quy trình","(cũ) đạo (đơn vị hành chính)"]}
+{"id":"zh:路","text":"路","pinyin":"lù","en":["surname Lu","road (CL:條|条[tiao2])","journey","route","line (bus etc)","sort; kind"],"vi":["họ Lộ","con đường (lượng từ: 條|条[tiao2])","hành trình","tuyến đường","tuyến (xe buýt…)","loại; kiểu"]}
+{"id":"zh:街","text":"街","pinyin":"jiē","en":["street","CL:條|条[tiao2]"],"vi":["phố, đường phố","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:街道","text":"街道","pinyin":"jiēdào","en":["street","CL:條|条[tiao2]","subdistrict","residential district"],"vi":["đường phố","lượng từ: 條|条[tiao2]","phường, khu phố (đơn vị hành chính)","khu dân cư"]}
+{"id":"zh:桥","text":"桥","pinyin":"qiáo","en":["bridge","CL:座[zuo4]"],"vi":["cây cầu","lượng từ: 座[zuo4]"]}
+{"id":"zh:桥梁","text":"桥梁","pinyin":"qiáoliáng","en":["bridge (lit. and fig.)"],"vi":["cầu (nghĩa đen và nghĩa bóng), cầu nối"]}
+{"id":"zh:车站","text":"车站","pinyin":"chēzhàn","en":["rail station","bus stop","CL:處|处[chu4],個|个[ge4]"],"vi":["nhà ga","bến xe buýt, trạm dừng","lượng từ: 處|处[chu4], 個|个[ge4]"]}
+{"id":"zh:机场","text":"机场","pinyin":"jīchǎng","en":["airport; airfield","(slang) service provider for Shadowsocks or similar software for circumventing Internet censorship","CL:家[jia1],處|处[chu4]"],"vi":["sân bay; phi trường","(tiếng lóng) nhà cung cấp dịch vụ Shadowsocks hoặc phần mềm tương tự để vượt tường lửa Internet","lượng từ: 家[jia1], 處|处[chu4]"]}
+{"id":"zh:票","text":"票","pinyin":"piào","en":["ticket","ballot","banknote","CL:張|张[zhang1]","person held for ransom","amateur performance of Chinese opera","classifier for groups, batches, business transactions"],"vi":["vé","lá phiếu","tiền giấy","lượng từ: 張|张[zhang1]","con tin (người bị bắt cóc đòi tiền chuộc)","biểu diễn hí khúc nghiệp dư","lượng từ cho nhóm, lô, vụ giao dịch"]}
+{"id":"zh:门票","text":"门票","pinyin":"ménpiào","en":["ticket (for theater, cinema etc)"],"vi":["vé vào cửa (nhà hát, rạp chiếu phim…)"]}
+{"id":"zh:护照","text":"护照","pinyin":"hùzhào","en":["passport","CL:本[ben3],個|个[ge4]"],"vi":["hộ chiếu","lượng từ: 本[ben3], 個|个[ge4]"]}
+{"id":"zh:签证","text":"签证","pinyin":"qiānzhèng","en":["visa","to issue a visa"],"vi":["thị thực, visa","cấp thị thực"]}
+{"id":"zh:旅馆","text":"旅馆","pinyin":"lǚguǎn","en":["hotel","CL:家[jia1]"],"vi":["khách sạn, nhà nghỉ, lữ quán","lượng từ: 家[jia1]"]}
+{"id":"zh:地图","text":"地图","pinyin":"dìtú","en":["map","CL:張|张[zhang1],本[ben3]"],"vi":["bản đồ","lượng từ: 張|张[zhang1], 本[ben3]"]}
+{"id":"zh:旅行","text":"旅行","pinyin":"lǚxíng","en":["to travel","journey; trip","CL:趟[tang4],次[ci4]"],"vi":["du lịch, đi du lịch","chuyến đi; chuyến du lịch","lượng từ: 趟[tang4], 次[ci4]"]}
+{"id":"zh:旅","text":"旅","pinyin":"lǚ","en":["trip","travel","to travel","brigade (army)"],"vi":["chuyến đi","du hành, lữ hành","đi du lịch","lữ đoàn (quân đội)"]}
+{"id":"zh:游客","text":"游客","pinyin":"yóukè","en":["traveler; tourist","(online gaming) guest player"],"vi":["du khách; khách du lịch","(game trực tuyến) người chơi khách"]}
+{"id":"zh:旅客","text":"旅客","pinyin":"lǚkè","en":["traveler; tourist"],"vi":["lữ khách; khách du lịch, hành khách"]}
+{"id":"zh:行李","text":"行李","pinyin":"xíngli","en":["luggage","CL:件[jian4]"],"vi":["hành lý","lượng từ: 件[jian4]"]}
+{"id":"zh:箱子","text":"箱子","pinyin":"xiāngzi","en":["suitcase","chest","box","case","trunk","CL:隻|只[zhi1],個|个[ge4]"],"vi":["va li","cái rương","cái hộp, thùng","hộp đựng","hòm","lượng từ: 隻|只[zhi1], 個|个[ge4]"]}
+{"id":"zh:行李箱","text":"行李箱","pinyin":"xínglixiāng","en":["suitcase","baggage compartment","overhead bin","(car) trunk","boot"],"vi":["va li","khoang hành lý","ngăn để hành lý trên đầu (máy bay)","(ô tô) cốp xe","cốp sau"]}
+{"id":"zh:行程","text":"行程","pinyin":"xíngchéng","en":["journey; travel route; itinerary","distance of travel","course (of history)","stroke (of a piston)","(Tw) (computing) process"],"vi":["hành trình; lộ trình; lịch trình","quãng đường đi","tiến trình (lịch sử)","hành trình (của pít-tông)","(Đài Loan) (máy tính) tiến trình"]}
+{"id":"zh:旅程","text":"旅程","pinyin":"lǚchéng","en":["journey","trip"],"vi":["hành trình","chuyến đi"]}
+{"id":"zh:旅游","text":"旅游","pinyin":"lǚyóu","en":["trip","journey","tourism","travel","tour","to travel"],"vi":["chuyến đi","hành trình","du lịch (ngành)","du lịch","chuyến tham quan","đi du lịch"]}
+{"id":"zh:车流","text":"车流","pinyin":"chēliú","en":["traffic","rate of traffic flow"],"vi":["dòng xe cộ","lưu lượng giao thông"]}
+{"id":"zh:交通","text":"交通","pinyin":"jiāotōng","en":["to be connected","traffic","transportation","communications","liaison"],"vi":["thông với nhau, nối liền","giao thông","vận tải","thông tin liên lạc","liên lạc viên"]}
+{"id":"zh:红绿灯","text":"红绿灯","pinyin":"hónglǜdēng","en":["traffic light","traffic signal"],"vi":["đèn giao thông","tín hiệu giao thông"]}
+{"id":"zh:司机","text":"司机","pinyin":"sījī","en":["chauffeur; driver"],"vi":["tài xế; người lái xe"]}
+{"id":"zh:驾驶员","text":"驾驶员","pinyin":"jiàshǐyuán","en":["pilot; driver"],"vi":["phi công; người lái xe"]}
+{"id":"zh:停车场","text":"停车场","pinyin":"tíngchēchǎng","en":["parking lot","car park"],"vi":["bãi đỗ xe","bãi gửi xe"]}
+{"id":"zh:公路","text":"公路","pinyin":"gōnglù","en":["highway","road","CL:條|条[tiao2]"],"vi":["quốc lộ, đường cao tốc","đường cái, đường bộ","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:高速公路","text":"高速公路","pinyin":"gāosùgōnglù","en":["expressway; highway; freeway"],"vi":["đường cao tốc"]}
+{"id":"zh:天气","text":"天气","pinyin":"tiānqì","en":["weather"],"vi":["thời tiết"]}
+{"id":"zh:气象","text":"气象","pinyin":"qìxiàng","en":["meteorological condition; weather","meteorology","atmosphere; ambience; scene"],"vi":["tình trạng khí tượng; thời tiết","khí tượng học","bầu không khí; không khí; quang cảnh"]}
+{"id":"zh:太阳","text":"太阳","pinyin":"tàiyang","en":["sun","sunlight; sunshine","temple (on the side of the human head) (abbr. for 太陽穴|太阳穴[tai4 yang2 xue2])"],"vi":["mặt trời","ánh mặt trời; nắng","thái dương (hai bên đầu) (viết tắt của 太陽穴|太阳穴[tai4 yang2 xue2])"]}
+{"id":"zh:朝阳|zhao1yang2","text":"朝阳","pinyin":"zhāoyáng","en":["the morning sun"],"vi":["mặt trời buổi sáng, ánh bình minh"]}
+{"id":"zh:星","text":"星","pinyin":"xīng","en":["star","heavenly body","satellite","small amount"],"vi":["ngôi sao","thiên thể","vệ tinh","một chút, lượng nhỏ"]}
+{"id":"zh:星星","text":"星星","pinyin":"xīngxing","en":["(coll.) a star; the stars in the sky"],"vi":["(khẩu ngữ) ngôi sao; các vì sao trên trời"]}
+{"id":"zh:天空","text":"天空","pinyin":"tiānkōng","en":["sky"],"vi":["bầu trời"]}
+{"id":"zh:天上","text":"天上","pinyin":"tiānshàng","en":["the sky; the heavens"],"vi":["trên trời; bầu trời"]}
+{"id":"zh:云彩","text":"云彩","pinyin":"yúncai","en":["(coll.) cloud","CL:朵[duo3]"],"vi":["(khẩu ngữ) mây","lượng từ: 朵[duo3]"]}
+{"id":"zh:云朵","text":"云朵","pinyin":"yúnduǒ","en":["a cloud"],"vi":["đám mây"]}
+{"id":"zh:雨|yu3","text":"雨","pinyin":"yǔ","en":["rain","CL:陣|阵[zhen4],場|场[chang2]"],"vi":["mưa","lượng từ: 陣|阵[zhen4], 場|场[chang2]"]}
+{"id":"zh:下雨","text":"下雨","pinyin":"xiàyǔ","en":["to rain"],"vi":["mưa, trời mưa"]}
+{"id":"zh:雪","text":"雪","pinyin":"xuě","en":["surname Xue","snow","CL:場|场[chang2]","(literary) to wipe away (a humiliation etc)"],"vi":["họ Tuyết","tuyết","lượng từ: 場|场[chang2]","(văn viết) rửa sạch (nỗi nhục…)"]}
+{"id":"zh:积雪","text":"积雪","pinyin":"jīxuě","en":["snow","snow cover","snow mantle"],"vi":["tuyết","lớp tuyết phủ","lớp tuyết dày"]}
+{"id":"zh:风","text":"风","pinyin":"fēng","en":["wind","news","style","custom","manner","CL:陣|阵[zhen4],絲|丝[si1]"],"vi":["gió","tin tức","phong cách","phong tục","cung cách, phong thái","lượng từ: 陣|阵[zhen4], 絲|丝[si1]"]}
+{"id":"zh:风暴","text":"风暴","pinyin":"fēngbào","en":["storm","violent commotion","fig. crisis (e.g. revolution, uprising, financial crisis etc)"],"vi":["bão, giông bão","biến động dữ dội","(nghĩa bóng) cơn bão, khủng hoảng (ví dụ cách mạng, khởi nghĩa, khủng hoảng tài chính…)"]}
+{"id":"zh:暴风","text":"暴风","pinyin":"bàofēng","en":["windstorm","(meteorology) storm (force 11 wind)"],"vi":["gió bão","(khí tượng học) bão (gió cấp 11)"]}
+{"id":"zh:雷","text":"雷","pinyin":"léi","en":["surname Lei","thunder","(bound form) (military) mine, as in 地雷[di4 lei2] land mine","(coll.) to shock; to stun; to astound","(Tw) (coll.) spoiler","(Tw) (coll.) to reveal plot details to (sb)"],"vi":["họ Lôi","sấm","(hình vị ràng buộc) (quân sự) mìn, như trong 地雷[di4 lei2] mìn đất","(khẩu ngữ) làm sốc; làm choáng váng; làm sửng sốt","(Đài Loan) (khẩu ngữ) tiết lộ nội dung (spoiler)","(Đài Loan) (khẩu ngữ) tiết lộ tình tiết cho (ai)"]}
+{"id":"zh:闪电","text":"闪电","pinyin":"shǎndiàn","en":["lightning","CL:道[dao4]"],"vi":["tia chớp","lượng từ: 道[dao4]"]}
+{"id":"zh:雾","text":"雾","pinyin":"wù","en":["fog","mist","CL:場|场[chang2],陣|阵[zhen4]"],"vi":["sương mù","sương","lượng từ: 場|场[chang2], 陣|阵[zhen4]"]}
+{"id":"zh:迷雾","text":"迷雾","pinyin":"míwù","en":["dense fog","fig. completely misleading"],"vi":["sương mù dày đặc","(nghĩa bóng) hoàn toàn gây hiểu lầm, mờ mịt"]}
+{"id":"zh:彩虹","text":"彩虹","pinyin":"cǎihóng","en":["rainbow","CL:道[dao4]"],"vi":["cầu vồng","lượng từ: 道[dao4]"]}
+{"id":"zh:虹","text":"虹","pinyin":"hóng","en":["rainbow"],"vi":["cầu vồng"]}
+{"id":"zh:台风","text":"台风","pinyin":"táifēng","en":["stage presence, poise","typhoon"],"vi":["phong thái trên sân khấu, sự điềm tĩnh","bão nhiệt đới, cơn bão (typhoon)"]}
+{"id":"zh:飓风","text":"飓风","pinyin":"jùfēng","en":["hurricane"],"vi":["bão (hurricane), cuồng phong"]}
+{"id":"zh:龙卷风","text":"龙卷风","pinyin":"lóngjuǎnfēng","en":["tornado","hurricane","twister","cyclone"],"vi":["lốc xoáy, vòi rồng","bão (hurricane)","cơn lốc","xoáy thuận"]}
+{"id":"zh:地震","text":"地震","pinyin":"dìzhèn","en":["earthquake"],"vi":["động đất"]}
+{"id":"zh:洪","text":"洪","pinyin":"hóng","en":["surname Hong","flood","big","great"],"vi":["họ Hồng","lũ lụt","to lớn","vĩ đại"]}
+{"id":"zh:水灾","text":"水灾","pinyin":"shuǐzāi","en":["flood","flood damage"],"vi":["lũ lụt","thiệt hại do lũ lụt"]}
+{"id":"zh:温度","text":"温度","pinyin":"wēndù","en":["temperature","CL:個|个[ge4]"],"vi":["nhiệt độ","lượng từ: 個|个[ge4]"]}
+{"id":"zh:体温","text":"体温","pinyin":"tǐwēn","en":["(body) temperature"],"vi":["thân nhiệt, nhiệt độ cơ thể"]}
+{"id":"zh:炎热","text":"炎热","pinyin":"yánrè","en":["blistering hot","sizzling hot (weather)"],"vi":["nóng như thiêu đốt","nóng bức, oi bức (thời tiết)"]}
+{"id":"zh:滚烫","text":"滚烫","pinyin":"gǔntàng","en":["boiling hot"],"vi":["nóng bỏng, nóng sôi"]}
+{"id":"zh:冷","text":"冷","pinyin":"lěng","en":["surname Leng","cold"],"vi":["họ Lãnh","lạnh"]}
+{"id":"zh:寒冷","text":"寒冷","pinyin":"hánlěng","en":["cold (climate)","frigid","very cold"],"vi":["lạnh (khí hậu)","giá lạnh","rất lạnh"]}
+{"id":"zh:温暖","text":"温暖","pinyin":"wēnnuǎn","en":["warm"],"vi":["ấm áp"]}
+{"id":"zh:暖","text":"暖","pinyin":"nuǎn","en":["warm","to warm"],"vi":["ấm","làm ấm, sưởi ấm"]}
+{"id":"zh:凉快","text":"凉快","pinyin":"liángkuai","en":["pleasantly cool (weather etc)","to cool oneself; to cool off","(Tw) (slang) (of clothing) scanty; revealing","(coll.) to stay out of it; to butt out"],"vi":["mát mẻ dễ chịu (thời tiết…)","hóng mát; làm mát người","(Đài Loan) (tiếng lóng) (quần áo) hở hang; thiếu vải","(khẩu ngữ) đứng ngoài chuyện; đừng xen vào"]}
+{"id":"zh:凉爽","text":"凉爽","pinyin":"liángshuǎng","en":["cool and refreshing"],"vi":["mát mẻ, sảng khoái"]}
+{"id":"zh:晴","text":"晴","pinyin":"qíng","en":["clear","fine (weather)"],"vi":["quang đãng","nắng ráo (thời tiết)"]}
+{"id":"zh:晴朗","text":"晴朗","pinyin":"qínglǎng","en":["sunny and cloudless"],"vi":["trời nắng và không mây, quang đãng"]}
+{"id":"zh:山","text":"山","pinyin":"shān","en":["surname Shan","mountain; hill (CL:座[zuo4])","(coll.) small bundle of straw for silkworms to spin cocoons on"],"vi":["họ Sơn","núi; đồi (lượng từ: 座[zuo4])","(khẩu ngữ) bó rơm nhỏ cho tằm làm kén"]}
+{"id":"zh:河","text":"河","pinyin":"hé","en":["river (CL:條|条[tiao2],道[dao4])","(bound form) the Yellow River","(bound form) the Milky Way","(bound form) (on restaurant menus) rice noodles 河粉[he2 fen3]"],"vi":["sông (lượng từ: 條|条[tiao2], 道[dao4])","(hình vị ràng buộc) sông Hoàng Hà","(hình vị ràng buộc) dải Ngân Hà","(hình vị ràng buộc) (trong thực đơn nhà hàng) phở, bánh phở 河粉[he2 fen3]"]}
+{"id":"zh:河流","text":"河流","pinyin":"héliú","en":["river","CL:條|条[tiao2]"],"vi":["sông ngòi, dòng sông","lượng từ: 條|条[tiao2]"]}
+{"id":"zh:湖","text":"湖","pinyin":"hú","en":["lake"],"vi":["hồ"]}
+{"id":"zh:湖泊","text":"湖泊","pinyin":"húpō","en":["lake"],"vi":["hồ, ao hồ"]}
+{"id":"zh:大海","text":"大海","pinyin":"dàhǎi","en":["sea","ocean"],"vi":["biển","đại dương, biển cả"]}
+{"id":"zh:海","text":"海","pinyin":"hǎi","en":["surname Hai","ocean","sea","CL:個|个[ge4],片[pian4]","great number of people or things","(dialect) numerous"],"vi":["họ Hải","đại dương","biển","lượng từ: 個|个[ge4], 片[pian4]","biển người, rất nhiều người hoặc vật","(phương ngữ) nhiều vô số"]}
+{"id":"zh:海洋","text":"海洋","pinyin":"hǎiyáng","en":["ocean"],"vi":["hải dương, đại dương"]}
+{"id":"zh:岛","text":"岛","pinyin":"dǎo","en":["island","CL:個|个[ge4],座[zuo4]"],"vi":["hòn đảo","lượng từ: 個|个[ge4], 座[zuo4]"]}
+{"id":"zh:岛屿","text":"岛屿","pinyin":"dǎoyǔ","en":["island"],"vi":["hòn đảo, đảo"]}
+{"id":"zh:海滩","text":"海滩","pinyin":"hǎitān","en":["beach","CL:片[pian4]"],"vi":["bãi biển","lượng từ: 片[pian4]"]}
+{"id":"zh:沙滩","text":"沙滩","pinyin":"shātān","en":["beach","sandy shore","CL:片[pian4]"],"vi":["bãi biển","bãi cát","lượng từ: 片[pian4]"]}
+{"id":"zh:沙漠","text":"沙漠","pinyin":"shāmò","en":["desert","CL:個|个[ge4]"],"vi":["sa mạc","lượng từ: 個|个[ge4]"]}
+{"id":"zh:荒漠","text":"荒漠","pinyin":"huāngmò","en":["desert; desolate wilderness; barren wasteland","vast and desolate"],"vi":["sa mạc; vùng hoang mạc; vùng đất cằn cỗi","mênh mông và hoang vu"]}
+{"id":"zh:火山","text":"火山","pinyin":"huǒshān","en":["volcano"],"vi":["núi lửa"]}
+{"id":"zh:山谷","text":"山谷","pinyin":"shāngǔ","en":["valley","ravine"],"vi":["thung lũng","khe núi, hẻm núi"]}
+{"id":"zh:谷地","text":"谷地","pinyin":"gǔdì","en":["valley"],"vi":["thung lũng"]}
+{"id":"zh:瀑布","text":"瀑布","pinyin":"pùbù","en":["waterfall"],"vi":["thác nước"]}
+{"id":"zh:自然","text":"自然","pinyin":"zìrán","en":["nature","natural","naturally"],"vi":["thiên nhiên, tự nhiên","tự nhiên","đương nhiên, một cách tự nhiên"]}
+{"id":"zh:人性","text":"人性","pinyin":"rénxìng","en":["human nature","humanity","human","the totality of human attributes"],"vi":["bản tính con người, nhân tính","tính người, lòng nhân đạo","(thuộc) con người","toàn bộ các thuộc tính của con người"]}
+{"id":"zh:岗位","text":"岗位","pinyin":"gǎngwèi","en":["a post; a job"],"vi":["cương vị; vị trí công việc"]}
+{"id":"zh:职位","text":"职位","pinyin":"zhíwèi","en":["position; post; job"],"vi":["chức vụ; vị trí; công việc"]}
+{"id":"zh:工作","text":"工作","pinyin":"gōngzuò","en":["to work","(of a machine) to operate","job","work","task","CL:個|个[ge4],份[fen4],項|项[xiang4]"],"vi":["làm việc","(máy móc) vận hành, hoạt động","việc làm, công việc","công tác, công việc","nhiệm vụ","lượng từ: 個|个[ge4], 份[fen4], 項|项[xiang4]"]}
+{"id":"zh:劳动","text":"劳动","pinyin":"láodòng","en":["work","toil","physical labor","CL:次[ci4]"],"vi":["lao động, làm việc","lao lực, làm lụng vất vả","lao động chân tay","lượng từ: 次[ci4]"]}
+{"id":"zh:工人","text":"工人","pinyin":"gōngrén","en":["worker","CL:個|个[ge4],名[ming2]"],"vi":["công nhân","lượng từ: 個|个[ge4], 名[ming2]"]}
+{"id":"zh:工作者","text":"工作者","pinyin":"gōngzuòzhě","en":["worker"],"vi":["người làm việc, người lao động"]}
+{"id":"zh:公司","text":"公司","pinyin":"gōngsī","en":["company; firm; corporation","CL:家[jia1]"],"vi":["công ty; hãng; tập đoàn","lượng từ: 家[jia1]"]}
+{"id":"zh:企业","text":"企业","pinyin":"qǐyè","en":["company; firm; enterprise; corporation","CL:家[jia1]"],"vi":["công ty; hãng; doanh nghiệp; xí nghiệp","lượng từ: 家[jia1]"]}
+{"id":"zh:上司","text":"上司","pinyin":"shàngsi","en":["boss","superior"],"vi":["sếp","cấp trên"]}
+{"id":"zh:老总","text":"老总","pinyin":"lǎozǒng","en":["boss","sir (person with a leading role in an organization)","(after a surname) high ranking commander in the PLA","(Qing dynasty) high ranking government official","(old) courteous term used by the general populace in addressing a rank-and-file soldier or police officer"],"vi":["sếp, tổng giám đốc","ông chủ (người giữ vai trò lãnh đạo trong tổ chức)","(sau họ) tướng lĩnh cấp cao trong Quân Giải phóng Nhân dân Trung Quốc","(thời Thanh) quan chức cấp cao","(cũ) cách gọi lịch sự của dân chúng đối với binh lính hoặc cảnh sát thường"]}
+{"id":"zh:经理","text":"经理","pinyin":"jīnglǐ","en":["manager","director","CL:個|个[ge4],位[wei4],名[ming2]"],"vi":["giám đốc, quản lý","giám đốc điều hành","lượng từ: 個|个[ge4], 位[wei4], 名[ming2]"]}
+{"id":"zh:管理员","text":"管理员","pinyin":"guǎnlǐyuán","en":["manager","administrator"],"vi":["người quản lý","quản trị viên"]}
+{"id":"zh:职工","text":"职工","pinyin":"zhígōng","en":["employee; staff member; worker"],"vi":["công nhân viên chức; nhân viên; người lao động"]}
+{"id":"zh:雇员","text":"雇员","pinyin":"gùyuán","en":["employee"],"vi":["người làm thuê, nhân viên"]}
+{"id":"zh:薪水","text":"薪水","pinyin":"xīnshuǐ","en":["salary","wage"],"vi":["lương","tiền công"]}
+{"id":"zh:薪资","text":"薪资","pinyin":"xīnzī","en":["salary"],"vi":["tiền lương"]}
+{"id":"zh:面试","text":"面试","pinyin":"miànshì","en":["to be interviewed (as a candidate)","interview"],"vi":["được phỏng vấn (với tư cách ứng viên)","cuộc phỏng vấn"]}
+{"id":"zh:面谈","text":"面谈","pinyin":"miàntán","en":["face-to-face meeting","an interview"],"vi":["cuộc gặp mặt trực tiếp","cuộc phỏng vấn"]}
+{"id":"zh:会议","text":"会议","pinyin":"huìyì","en":["meeting","conference","CL:場|场[chang3],屆|届[jie4]"],"vi":["cuộc họp","hội nghị","lượng từ: 場|场[chang3], 屆|届[jie4]"]}
+{"id":"zh:大会","text":"大会","pinyin":"dàhuì","en":["general assembly","general meeting","convention","CL:個|个[ge4],屆|届[jie4]"],"vi":["đại hội đồng","đại hội, cuộc họp toàn thể","hội nghị lớn","lượng từ: 個|个[ge4], 屆|届[jie4]"]}
+{"id":"zh:生涯","text":"生涯","pinyin":"shēngyá","en":["career","life (way in which sb lives)","period of one's life"],"vi":["sự nghiệp","cuộc sống (lối sống của ai đó)","quãng đời"]}
+{"id":"zh:职业","text":"职业","pinyin":"zhíyè","en":["occupation; profession; vocation","professional"],"vi":["nghề nghiệp; chuyên môn; nghiệp","chuyên nghiệp"]}
+{"id":"zh:行业","text":"行业","pinyin":"hángyè","en":["trade; profession; industry; business"],"vi":["ngành nghề; nghề; ngành công nghiệp; ngành kinh doanh"]}
+{"id":"zh:工程师","text":"工程师","pinyin":"gōngchéngshī","en":["engineer"],"vi":["kỹ sư"]}
+{"id":"zh:律师","text":"律师","pinyin":"lǜshī","en":["lawyer"],"vi":["luật sư"]}
+{"id":"zh:农民","text":"农民","pinyin":"nóngmín","en":["peasant; farmer"],"vi":["nông dân"]}
+{"id":"zh:厨师","text":"厨师","pinyin":"chúshī","en":["cook","chef"],"vi":["đầu bếp","bếp trưởng"]}
+{"id":"zh:烹调","text":"烹调","pinyin":"pēngtiáo","en":["to cook"],"vi":["nấu nướng"]}
+{"id":"zh:大厨","text":"大厨","pinyin":"dàchú","en":["chef"],"vi":["đầu bếp chính, bếp trưởng"]}
+{"id":"zh:主厨","text":"主厨","pinyin":"zhǔchú","en":["chef","to be the chef"],"vi":["bếp trưởng","làm bếp trưởng"]}
+{"id":"zh:服务员","text":"服务员","pinyin":"fúwùyuán","en":["waiter","waitress","attendant","customer service personnel","CL:個|个[ge4],位[wei4]"],"vi":["bồi bàn nam","bồi bàn nữ","nhân viên phục vụ","nhân viên dịch vụ khách hàng","lượng từ: 個|个[ge4], 位[wei4]"]}
+{"id":"zh:侍者","text":"侍者","pinyin":"shìzhě","en":["attendant","waiter"],"vi":["người hầu, người phục vụ","bồi bàn"]}
+{"id":"zh:士兵","text":"士兵","pinyin":"shìbīng","en":["soldier","CL:個|个[ge4]"],"vi":["binh sĩ, người lính","lượng từ: 個|个[ge4]"]}
+{"id":"zh:老兵","text":"老兵","pinyin":"lǎobīng","en":["old soldier; veteran","veteran (sb who has a lot of experience in some domain)"],"vi":["lính già; cựu binh","người kỳ cựu (người có nhiều kinh nghiệm trong một lĩnh vực)"]}
+{"id":"zh:科学家","text":"科学家","pinyin":"kēxuéjiā","en":["scientist"],"vi":["nhà khoa học"]}
+{"id":"zh:艺术家","text":"艺术家","pinyin":"yìshùjiā","en":["artist","CL:個|个[ge4],位[wei4],名[ming2]"],"vi":["nghệ sĩ","lượng từ: 個|个[ge4], 位[wei4], 名[ming2]"]}
+{"id":"zh:艺人","text":"艺人","pinyin":"yìrén","en":["entertainer; performing artist","artisan; craftsman"],"vi":["nghệ sĩ giải trí; nghệ sĩ biểu diễn","thợ thủ công; nghệ nhân"]}
+{"id":"zh:音乐家","text":"音乐家","pinyin":"yīnyuèjiā","en":["musician"],"vi":["nhạc sĩ, nhà âm nhạc"]}
+{"id":"zh:作者","text":"作者","pinyin":"zuòzhě","en":["author; writer"],"vi":["tác giả; người viết"]}
+{"id":"zh:记者","text":"记者","pinyin":"jìzhě","en":["reporter; journalist","CL:個|个[ge4]"],"vi":["phóng viên; nhà báo","lượng từ: 個|个[ge4]"]}
+{"id":"zh:商人","text":"商人","pinyin":"shāngrén","en":["merchant","businessman"],"vi":["thương nhân, người buôn bán","doanh nhân"]}
+{"id":"zh:会计","text":"会计","pinyin":"kuàijì","en":["accountant","accountancy","accounting"],"vi":["kế toán viên","nghề kế toán","kế toán"]}
+{"id":"zh:会计师","text":"会计师","pinyin":"kuàijìshī","en":["accountant"],"vi":["kế toán viên (có chứng chỉ)"]}
+{"id":"zh:秘书","text":"秘书","pinyin":"mìshū","en":["secretary"],"vi":["thư ký"]}
+{"id":"zh:干事","text":"干事","pinyin":"gànshi","en":["administrator","executive secretary"],"vi":["cán sự, người phụ trách hành chính","thư ký điều hành"]}
+{"id":"zh:机师","text":"机师","pinyin":"jīshī","en":["(aviation) pilot","(heavy machinery) operator"],"vi":["(hàng không) phi công","(máy móc hạng nặng) người vận hành máy"]}
+{"id":"zh:飞行员","text":"飞行员","pinyin":"fēixíngyuán","en":["pilot","aviator"],"vi":["phi công","người lái máy bay"]}
+{"id":"zh:消防员","text":"消防员","pinyin":"xiāofángyuán","en":["firefighter; fireman"],"vi":["lính cứu hỏa; nhân viên cứu hỏa"]}
+{"id":"zh:退休","text":"退休","pinyin":"tuìxiū","en":["to retire (from the workforce); to go into retirement"],"vi":["nghỉ hưu"]}
+{"id":"zh:退役","text":"退役","pinyin":"tuìyì","en":["(of military personnel or athletes) to retire","(of outdated equipment) to be decommissioned"],"vi":["(quân nhân hoặc vận động viên) giải ngũ, giải nghệ","(thiết bị lỗi thời) cho ngừng hoạt động, loại biên"]}

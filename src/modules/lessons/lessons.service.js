@@ -15,9 +15,10 @@ export async function getLesson({ user, input } = {}) {
 }
 
 // Lấy tiến độ bài của người dùng.
+// Cùng dữ liệu với GET /progress/lessons/:lessonId.
 export async function getLessonProgress({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  notImplemented('lessons.getLessonProgress');
+  const progress = await import('../progress/progress.service.js');
+  return progress.getLessonProgress({ user, input });
 }
 
 // Kiểm tra ghi danh, tiên quyết và feature trước khi học.

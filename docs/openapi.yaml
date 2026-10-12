@@ -7572,6 +7572,15 @@ paths:
                 courseId:
                   type: string
                   format: uuid
+                resourceKind:
+                  type: string
+                  enum:
+                    - lesson
+                    - review
+                    - pronunciation
+                    - game
+                    - assessment
+                    - self_practice
                 clientRequestId:
                   type: string
                   minLength: 1
@@ -8019,12 +8028,42 @@ components:
               minLength: 1
               maxLength: 500
             - type: "null"
+        pronunciationType:
+          anyOf:
+            - type: string
+              enum:
+                - pinyin
+                - ipa
+            - type: "null"
+        traditional:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          maxItems: 20
         meanings:
           type: array
           items:
             type: object
             additionalProperties: false
             properties:
+              senseIndex:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+              locale:
+                type: string
+                enum:
+                  - vi
+                  - en
+                  - zh
+              partOfSpeech:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 40
+                  - type: "null"
               gloss:
                 type: string
                 minLength: 1
@@ -8037,6 +8076,9 @@ components:
                   maxLength: 2000
                 maxItems: 100
             required:
+              - senseIndex
+              - locale
+              - partOfSpeech
               - gloss
           maxItems: 100
         audioUrl:
@@ -8050,6 +8092,8 @@ components:
         - languageCode
         - text
         - pronunciation
+        - pronunciationType
+        - traditional
         - meanings
         - audioUrl
     Topic:
