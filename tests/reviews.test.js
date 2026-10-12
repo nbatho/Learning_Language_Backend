@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { after, before, test } from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
+import { addCardsFromTopic, getReviewSchedule, listDueCards, nextSchedule, submitReview } from '../src/modules/reviews/reviews.service.js';
+
+let db, pool, user, topic, draftTopic;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+before(async () => {
+  db = new PGlite();
+  await applyMigrations(db, await readMigrations(), (sql) => db.exec(sql));
+  await db.exec(`BEGIN; ${await readFile(new URL('../seeds/001_reference_data.sql', import.meta.url), 'utf8')} COMMIT;`);
+  // withTransaction only needs connect(); PGlite is a single connection.
+  pool = { query: (...args) => db.query(...args), async connect() { return { query: (...args) => db.query(...args), release() {} }; } };
+  const [author, reviewer] = (await db.query(`INSERT INTO learning.learning_users (display_name) VALUES ('author'), ('reviewer') RETURNING id`)).rows;
+  [user] = (await db.query(`INSERT INTO learning.learning_users (display_name) VALUES ('learner') RETURNING id`)).rows;
+  const { rows: [approved] } = await db.query(`INSERT INTO learning.learning_content_imports (manifest_key, manifest_hash, source_references, authored_by, status, reviewed_by, reviewed_at)
+    VALUES ('reviews-test', $1, '[]', $2, 'approved', $3, now()) RETURNING id`, ['a'.repeat(64), author.id, reviewer.id]);
+  const lexemes = [];
+  for (const text of ['母亲', '父亲']) {
+    const { rows: [lexeme] } = await db.query(`INSERT INTO learning.learning_lexemes (language_code, stable_key, text, normalized_text, import_id)
+      VALUES ('zh', $1, $2, $2, $3) RETURNING id`, [`zh:${text}`, text, approved.id]);
+    lexemes.push(lexeme.id);
+  }
+  [topic, draftTopic] = (await db.query(`INSERT INTO learning.learning_topics (language_code, slug, title, status, import_id)
+    VALUES ('zh', 'family', 'Gia đình', 'published', $1), ('zh', 'draft', 'Nháp', 'draft', $1) RETURNING id`, [approved.id])).rows;
+  for (const [index, lexemeId] of lexemes.entries()) {
+    await db.query(`INSERT INTO learning.learning_topic_lexemes (topic_id, lexeme_id, language_code, position) VALUES ($1, $2, 'zh', $3)`,
+      [topic.id, lexemeId, index + 1]);
+  }
+});
+after(async () => { await db?.close(); });
+
+const call = (fn, input) => fn({ user, input, pool });
+const review = (body) => call(submitReview, { body: { clientRequestId: randomUUID(), ...body } });
+const rejectsWith = (promise, status, code) => assert.rejects(promise, (error) => error.status === status && error.code === code);
+
+test('SM-2 grows the interval 1, 6, then by ease, and a lapse relearns in minutes', () => {
+  const now = new Date('2026-10-11T00:00:00Z');
+  let card = { easeFactor: 2.5, intervalDays: 0, repetitions: 0, wrongCount: 0, correctStreak: 0 };
+  const intervals = [];
+  for (let i = 0; i < 3; i += 1) {
+    card = nextSchedule(card, 4, now);
+    intervals.push(card.intervalDays);
+  }
+  assert.deepEqual(intervals, [1, 6, 15]);
+  assert.equal(card.dueAt.getTime(), now.getTime() + 15 * DAY_MS);
+  const lapse = nextSchedule(card, 1, now);
+  assert.deepEqual({ ...lapse, dueAt: lapse.dueAt.getTime() - now.getTime() },
+    { easeFactor: 1.96, intervalDays: 0, repetitions: 0, wrongCount: 1, correctStreak: 0, dueAt: 10 * 60 * 1000 });
+  assert.equal(nextSchedule({ ...card, easeFactor: 1.3 }, 0, now).easeFactor, 1.3);
+  assert.equal(nextSchedule({ ...card, easeFactor: 3 }, 5, now).easeFactor, 3);
+});
+
+test('adding a topic creates due cards once and keeps existing schedules', async () => {
+  assert.deepEqual(await call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), { addedCount: 2, existingCount: 0 });
+  assert.deepEqual(await call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), { addedCount: 0, existingCount: 2 });
+  await rejectsWith(call(addCardsFromTopic, { params: { topicId: draftTopic.id }, body: {} }), 404, 'TOPIC_NOT_FOUND');
+  const due = await call(listDueCards, { query: { languageCode: 'zh' } });
+  assert.equal(due.length, 2);
+  assert.deepEqual(due.map(({ version, ease }) => [version, ease]), [[1, 2.5], [1, 2.5]]);
+});
+
+test('a review updates the schedule, replays on retry and rejects stale or reused requests', async () => {
+  const [first, second] = await call(listDueCards, { query: { languageCode: 'zh' } });
+  const body = { cardId: first.id, rating: 4, expectedVersion: 1, clientRequestId: randomUUID() };
+  const reviewed = await review(body);
+  assert.equal(reviewed.version, 2);
+  assert.ok(Math.abs(new Date(reviewed.dueAt) - Date.now() - DAY_MS) < 60 * 1000);
+  assert.deepEqual(JSON.parse(JSON.stringify(await review(body))), JSON.parse(JSON.stringify(reviewed)), 'retry replays the stored result');
+  await rejectsWith(review({ ...body, rating: 5 }), 409, 'IDEMPOTENCY_CONFLICT');
+  await rejectsWith(review({ cardId: first.id, rating: 5, expectedVersion: 1 }), 409, 'VERSION_CONFLICT');
+  await rejectsWith(review({ cardId: randomUUID(), rating: 5, expectedVersion: 1 }), 404, 'CARD_NOT_FOUND');
+
+  const lapsed = await review({ cardId: second.id, rating: 1, expectedVersion: 1 });
+  const { rows: [stored] } = await db.query(`SELECT wrong_count, correct_streak, repetitions FROM learning.learning_review_cards WHERE id = $1`, [second.id]);
+  assert.deepEqual(stored, { wrong_count: 1, correct_streak: 0, repetitions: 0 });
+  const { rows: events } = await db.query(`SELECT quality, card_version FROM learning.learning_review_events ORDER BY card_version, quality`);
+  assert.deepEqual(events, [{ quality: 'again', card_version: 1 }, { quality: 'good', card_version: 1 }]);
+
+  assert.equal((await call(listDueCards, { query: { languageCode: 'zh' } })).length, 0);
+  const schedule = await call(getReviewSchedule, { query: { languageCode: 'zh' } });
+  assert.equal(schedule.dueCount, 0);
+  assert.equal(new Date(schedule.nextDueAt).getTime(), new Date(lapsed.dueAt).getTime());
+  assert.deepEqual(schedule.cards.map(({ id }) => id), [second.id, first.id]);
+});
+
+test('course filters require an enrolled course and SRS can be switched off', async () => {
+  await rejectsWith(call(listDueCards, { query: { languageCode: 'zh', courseId: randomUUID() } }), 404, 'COURSE_NOT_FOUND');
+  await db.query(`UPDATE learning.learning_languages SET capabilities = jsonb_set(capabilities, '{features,srs}', 'false') WHERE code = 'zh'`);
+  try {
+    await rejectsWith(call(listDueCards, { query: { languageCode: 'zh' } }), 403, 'FEATURE_DISABLED');
+    await rejectsWith(call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), 403, 'FEATURE_DISABLED');
+  } finally {
+    await db.query(`UPDATE learning.learning_languages SET capabilities = jsonb_set(capabilities, '{features,srs}', 'true') WHERE code = 'zh'`);
+  }
+});

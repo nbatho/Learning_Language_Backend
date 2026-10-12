@@ -17,7 +17,7 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 - GET /health: 200 khi process đang chạy; không cần database.
 - GET /health/ready: kiểm tra SELECT 1; trả 503 nếu chưa cấu hình/kết nối được DB.
 - GET /api-docs/: giao diện Swagger UI cho FE; GET /openapi.yaml: hợp đồng OpenAPI gốc.
-- /api/v2: đã mount 97 route nghiệp vụ. Auth/user đã triển khai; các module học tập còn scaffold trả 501. Route không tồn tại trả 404.
+- /api/v2: đã mount 97 route nghiệp vụ. Auth/user, tra từ (vocabulary) và ôn tập SRS (reviews) đã triển khai; các module học tập khác còn scaffold trả 501. Route không tồn tại trả 404.
 - Đã có middleware bảo mật, CORS, rate limit, request ID, validation, xử lý lỗi và shutdown. `CORS_ORIGINS=*` cho phép mọi browser origin; có thể giới hạn bằng danh sách origin phân cách bởi dấu phẩy. Khởi động lại backend sau khi sửa `.env`.
 - Auth dùng JWT của ứng dụng, Google OAuth 2.0 (ID token và authorization code + PKCE), đăng ký email/OTP, login, refresh rotation, logout và reset mật khẩu qua Resend. API user có hồ sơ, tùy chọn và quản lý vai trò/audit. Xem [cấu hình và ví dụ auth/user](docs/auth-users.md).
 
