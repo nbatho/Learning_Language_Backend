@@ -17,7 +17,7 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 - GET /health: 200 khi process đang chạy; không cần database.
 - GET /health/ready: kiểm tra SELECT 1; trả 503 nếu chưa cấu hình/kết nối được DB.
 - GET /api-docs/: giao diện Swagger UI cho FE; GET /openapi.yaml: hợp đồng OpenAPI gốc.
-- /api/v2: đã mount 97 route nghiệp vụ. Auth/user, tra từ (vocabulary), ôn tập SRS (reviews) và tiến độ/phiên học (progress) đã triển khai; các module học tập khác còn scaffold trả 501. Route không tồn tại trả 404.
+- /api/v2: đã mount 96 route nghiệp vụ. Auth/user, tra từ (vocabulary), ôn tập SRS (reviews), tiến độ/phiên học (progress) và hướng dẫn 214 bộ thủ (handwriting, chỉ zh) đã triển khai; các module học tập khác còn scaffold trả 501. Route không tồn tại trả 404.
 - Đã có middleware bảo mật, CORS, rate limit, request ID, validation, xử lý lỗi và shutdown. `CORS_ORIGINS=*` cho phép mọi browser origin; có thể giới hạn bằng danh sách origin phân cách bởi dấu phẩy. Khởi động lại backend sau khi sửa `.env`.
 - Auth dùng JWT của ứng dụng, Google OAuth 2.0 (ID token và authorization code + PKCE), đăng ký email/OTP, login, refresh rotation, logout và reset mật khẩu qua Resend. API user có hồ sơ, tùy chọn và quản lý vai trò/audit. Xem [cấu hình và ví dụ auth/user](docs/auth-users.md).
 
@@ -31,11 +31,11 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 TLS được quản lý tập trung bởi DB_SSL/DB_SSL_CA_PATH; pool bỏ các tham số SSL trong URL để tránh ghi đè cấu hình xác minh. Để trống cả hai nhóm trường thì server có thể chạy liveness, nhưng readiness/migration báo chưa có database; điền thiếu một trong năm DB_* bị từ chối lúc khởi động.
 DB_SSL=false chỉ dành cho PostgreSQL local không có TLS. Dùng tài khoản DB với quyền tối thiểu khi triển khai.
 Supabase Data API/RLS cần cấu hình riêng nếu cho client truy cập trực tiếp; kết nối SQL không tự mang danh tính người dùng Android.
-Đã áp dụng 7 SQL migration lên Supabase, cập nhật ngày 29/09/2026; kết quả là 53 bảng nghiệp vụ, 1 view tiến độ và bảng lịch sử migration trong schema `learning`. Seed mới có ngôn ngữ zh/en và feature flags, chưa có khóa học hoặc tài khoản ứng dụng.
+Đã xác nhận đủ 11 migration trên Supabase ngày 12/10/2026: 54 bảng nghiệp vụ, 1 view tiến độ và bảng lịch sử migration trong schema `learning`. Đã nạp và đối chiếu đủ 214 bộ thủ, 1.216 nét trong `learning_radical_guides`; API handwriting đọc trực tiếp bảng này.
 Để dùng cấu hình DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, xem [hướng dẫn migrate lên Supabase](docs/supabase-migration.md).
 Xem [thiết kế database và ERD](docs/database-design.md), [từ điển dữ liệu](docs/database-dictionary.md)
 và [hướng dẫn migration](migrations/README.md). Schema riêng `learning` chỉ truy cập qua Express;
-repository dùng tên đầy đủ như `learning.learning_courses`. Migration 008 mới bổ sung schema auth/user, đã kiểm thử offline; cần áp dụng trên database đã chọn trước khi dùng API mới. Toàn bộ 9 migration tạo 53 bảng nghiệp vụ và 1 view. Migration 009 gỡ 5 bảng community; chưa áp dụng lên database thật.
+repository dùng tên đầy đủ như `learning.learning_courses`. Toàn bộ 11 migration tạo 54 bảng nghiệp vụ và 1 view. Migration 010 bổ sung nguồn import của nghĩa từ; 011 tạo bảng hướng dẫn vẽ bộ thủ. Xem [handwriting](docs/handwriting.md) để import và dùng các bước vẽ.
 
 Migration 007 thêm phiên luyện/đáp án từng câu, chặn hoàn thành sớm và tắt cấu hình cộng đồng cho en/zh. Xem [thiết kế luyện tập mobile](docs/mobile-practice.md).
 
@@ -55,14 +55,14 @@ src/
   jobs/                     # Worker nền (chưa triển khai)
   shared/                   # AppError, response và logger
 docs/                       # Phạm vi module, hướng dẫn FE và OpenAPI hợp đồng dự kiến
-migrations/                 # 8 migration PostgreSQL, có checksum và transaction
+migrations/                 # 11 migration PostgreSQL, có checksum và transaction
 seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
 scripts/                    # Kiểm tra cú pháp và kết nối DB
 tests/                      # Kiểm tra nền tảng HTTP và transaction
 ```
 
 Các module: auth, users, courses, features, lessons, exercises, vocabulary, reviews, grammar,
-handwriting (scaffold, chưa có bảng trong bản 51), practice, pronunciation, assessments, games,
+handwriting (hướng dẫn vẽ 214 bộ thủ zh từ database), practice, pronunciation, assessments, games,
 planner, notifications, progress.
 Xem [Swagger UI](http://127.0.0.1:3000/api-docs/), [phạm vi module](docs/modules.md), [hướng dẫn tích hợp FE](docs/api-guide.md) và [OpenAPI](docs/openapi.yaml). Chạy `npm start` trước khi mở Swagger UI.
 

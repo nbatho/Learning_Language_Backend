@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   title: Learning Language API
   version: 0.3.0
-  description: Auth JWT/Google OAuth 2.0 và user APIs đã triển khai. Các module
-    học tập còn scaffold; kiểm tra x-implementation-status của từng operation.
+  description: Auth JWT/Google OAuth 2.0, user APIs và hướng dẫn 214 bộ thủ zh đã
+    triển khai. Kiểm tra x-implementation-status của từng operation.
 servers:
   - url: /
 paths:
@@ -3484,7 +3484,7 @@ paths:
                         maximum: 2147483647
                       nextDueAt:
                         anyOf:
-                          - &a13
+                          - &a16
                             type: string
                             format: date-time
                           - type: "null"
@@ -4009,10 +4009,11 @@ paths:
       tags:
         - handwriting
       operationId: handwriting_listStrokeGuides
-      summary: Danh sách hướng dẫn viết chữ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      summary: Danh sách 214 bộ thủ tiếng Trung
+      description: Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét
+        theo order, startPoint → median → endPoint, sau đó nextOrder. Xem
+        docs/handwriting.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4021,7 +4022,8 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - zh
         - name: limit
           in: query
           required: false
@@ -4038,7 +4040,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4054,19 +4056,7 @@ paths:
                       items:
                         type: array
                         items:
-                          type: object
-                          additionalProperties: false
-                          properties:
-                            character:
-                              type: string
-                              minLength: 1
-                              maxLength: 10
-                            guideId:
-                              type: string
-                              format: uuid
-                          required:
-                            - character
-                            - guideId
+                          $ref: "#/components/schemas/RadicalSummary"
                         maxItems: 100
                       nextCursor:
                         anyOf:
@@ -4086,14 +4076,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4109,10 +4111,11 @@ paths:
       tags:
         - handwriting
       operationId: handwriting_getStrokeGuide
-      summary: Hướng dẫn nét chữ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      summary: Hướng dẫn bộ thủ và chữ liên quan
+      description: Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét
+        theo order, startPoint → median → endPoint, sau đó nextOrder. Xem
+        docs/handwriting.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4123,9 +4126,16 @@ paths:
             type: string
             minLength: 1
             maxLength: 10
+        - name: languageCode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - zh
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4135,39 +4145,24 @@ paths:
                   - requestId
                 properties:
                   data:
-                    type: object
-                    additionalProperties: false
-                    properties:
-                      character:
-                        type: string
-                        minLength: 1
-                        maxLength: 10
-                      strokes:
-                        type: array
-                        items:
-                          type: object
-                          additionalProperties: false
-                          properties:
-                            order:
-                              type: integer
-                              minimum: 1
-                              maximum: 2147483647
-                            path:
-                              type: string
-                              minLength: 1
-                              maxLength: 5000
-                          required:
-                            - order
-                            - path
-                        maxItems: 100
-                    required:
-                      - character
-                      - strokes
+                    $ref: "#/components/schemas/RadicalGuide"
                   requestId:
                     type: string
                     format: uuid
         "401":
           description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt
           content:
             application/json:
               schema:
@@ -4178,8 +4173,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4190,113 +4185,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/handwriting/attempts:
-    post:
-      tags:
-        - handwriting
-      operationId: handwriting_evaluateHandwriting
-      summary: Đánh giá nét viết
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
-      security:
-        - bearerAuth: []
-      parameters: []
-      responses:
-        "200":
-          description: Kết quả khi nghiệp vụ được triển khai
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data:
-                    type: object
-                    additionalProperties: false
-                    properties:
-                      attemptId:
-                        type: string
-                        format: uuid
-                      status:
-                        type: string
-                        minLength: 1
-                        maxLength: 40
-                      feedback:
-                        anyOf:
-                          - type: string
-                            minLength: 1
-                            maxLength: 5000
-                          - type: "null"
-                    required:
-                      - attemptId
-                      - status
-                      - feedback
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "409":
-          description: Xung đột version hoặc clientRequestId
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                character:
-                  type: string
-                  minLength: 1
-                  maxLength: 10
-                strokeData:
-                  type: array
-                  items:
-                    type: array
-                    items:
-                      type: number
-                      minimum: 0
-                      maximum: 10000
-                    maxItems: 500
-                  maxItems: 100
-                clientRequestId:
-                  type: string
-                  minLength: 1
-                  maxLength: 128
-              required:
-                - character
-                - strokeData
-                - clientRequestId
   /api/v2/practice/writing-prompts:
     get:
       tags:
@@ -5515,7 +5403,7 @@ paths:
               additionalProperties: false
               properties:
                 value:
-                  oneOf: &a11
+                  oneOf: &a14
                     - type: string
                       minLength: 1
                       maxLength: 50000
@@ -6557,7 +6445,7 @@ paths:
                   maxLength: 100
                 windows:
                   type: array
-                  items: &a12
+                  items: &a15
                     type: object
                     additionalProperties: false
                     properties:
@@ -7952,6 +7840,166 @@ components:
         - title
         - contentVersion
         - status
+    RadicalSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        guideId:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+          enum: &a10
+            - zh
+        radicalNumber:
+          type: integer
+          minimum: 1
+          maximum: 214
+        character:
+          type: string
+          minLength: 1
+          maxLength: 10
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 10
+        strokeCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        variants:
+          type: array
+          items: &a11
+            type: string
+            minLength: 1
+            maxLength: 10
+          maxItems: 20
+      required:
+        - guideId
+        - languageCode
+        - radicalNumber
+        - character
+        - symbol
+        - strokeCount
+        - variants
+    RadicalGuide:
+      type: object
+      additionalProperties: false
+      properties:
+        guideId:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+          enum: *a10
+        radicalNumber:
+          type: integer
+          minimum: 1
+          maximum: 214
+        character:
+          type: string
+          minLength: 1
+          maxLength: 10
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 10
+        strokeCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        variants:
+          type: array
+          items: *a11
+          maxItems: 20
+        guidance:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1000
+          maxItems: 10
+        coordinateSystem:
+          type: object
+          additionalProperties: false
+          properties:
+            viewBox:
+              type: string
+              minLength: 1
+              maxLength: 100
+            transform:
+              type: string
+              minLength: 1
+              maxLength: 100
+          required:
+            - viewBox
+            - transform
+        strokes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              order:
+                type: integer
+                minimum: 1
+                maximum: 30
+              nextOrder:
+                anyOf:
+                  - type: integer
+                    minimum: 1
+                    maximum: 30
+                  - type: "null"
+              instruction:
+                type: string
+                minLength: 1
+                maxLength: 1000
+              startPoint:
+                type: array
+                items: &a12
+                  type: number
+                  minimum: -1024
+                  maximum: 2048
+                minItems: 2
+                maxItems: 2
+              endPoint:
+                type: array
+                items: *a12
+                minItems: 2
+                maxItems: 2
+              path:
+                type: string
+                minLength: 1
+                maxLength: 5000
+              median:
+                type: array
+                items:
+                  type: array
+                  items: *a12
+                  minItems: 2
+                  maxItems: 2
+                maxItems: 500
+                minItems: 2
+            required:
+              - order
+              - nextOrder
+              - instruction
+              - startPoint
+              - endPoint
+              - path
+              - median
+          maxItems: 30
+      required:
+        - guideId
+        - languageCode
+        - radicalNumber
+        - character
+        - symbol
+        - strokeCount
+        - variants
+        - guidance
+        - coordinateSystem
+        - strokes
     Exercise:
       type: object
       additionalProperties: false
@@ -8227,13 +8275,13 @@ components:
             - abandoned
         exerciseIds:
           type: array
-          items: &a10
+          items: &a13
             type: string
             format: uuid
           maxItems: 100
         answeredExerciseIds:
           type: array
-          items: *a10
+          items: *a13
           maxItems: 100
         correctCount:
           type: integer
@@ -8456,7 +8504,7 @@ components:
                 type: string
                 format: uuid
               value:
-                oneOf: *a11
+                oneOf: *a14
             required:
               - itemId
               - value
@@ -8605,7 +8653,7 @@ components:
           maximum: 2147483647
         availability:
           type: array
-          items: *a12
+          items: *a15
           maxItems: 100
         version:
           type: integer
@@ -8710,7 +8758,7 @@ components:
           format: uuid
         completedAt:
           anyOf:
-            - *a13
+            - *a16
             - type: "null"
         attemptCount:
           type: integer

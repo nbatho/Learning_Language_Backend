@@ -1,7 +1,8 @@
 import * as service from './handwriting.service.js';
 import { sendData } from '../../shared/http/respond.js';
 
-// TODO: Đăng ký route và schema validation cho từng hàm trước khi mở API.
+// Hai route hướng dẫn và validation được đăng ký qua contracts.handwriting.
+// evaluateHandwriting được giữ trong cấu trúc module nhưng không mở thành API.
 export async function listStrokeGuides(req, res) {
   const result = await service.listStrokeGuides({ user: req.user, input: req.validated });
   return sendData(res, result);

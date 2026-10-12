@@ -36,5 +36,5 @@ test('every documented route has a controller, validation schema and defined res
       operationCount++;
     }
   }
-  assert.equal(operationCount, 97);
+  assert.equal(operationCount, 96);
 });

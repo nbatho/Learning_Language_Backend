@@ -6,5 +6,5 @@ export function createHandwritingRouter(verifyAccessToken) {
   return buildModuleRouter('handwriting', controller, requestSchemas, verifyAccessToken);
 }
 
-// Mẫu chữ Hán, thứ tự nét, liên kết chữ–từ–bài tập và lượt luyện; kiểm tra feature của khóa.
+// Chỉ hướng dẫn 214 bộ thủ tiếng Trung; không mở route nộp/chấm nét viết.
 // Route, validation và quyền được khai báo tại src/routes/contracts.js.

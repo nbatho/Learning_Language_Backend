@@ -4,7 +4,7 @@
 
 Chạy `npm start`, rồi mở [Swagger UI](http://127.0.0.1:3000/api-docs/) để tra cứu endpoint và thử request.
 
-Backend đã mount **97 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user đã triển khai; các module học tập còn là scaffold trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho các luồng có thể tích hợp ngay sau khi cấu hình và migrate.
+Backend đã mount **96 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user và [hướng dẫn 214 bộ thủ tiếng Trung](handwriting.md) đã triển khai; các endpoint còn scaffold trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho cấu hình xác thực.
 
 Server đã nối bộ xác minh JWT chữ ký/issuer/audience/hạn, phiên đang hoạt động và vai trò từ database. Endpoint riêng tư thiếu hoặc sai token trả 401; thiếu JWT secret trả 503 `AUTH_NOT_CONFIGURED`. Google OAuth và Resend có biến cấu hình riêng trong `.env.example`.
 
@@ -70,7 +70,7 @@ Response lỗi:
 | auth, users | Đăng ký/đăng nhập, hồ sơ, vai trò |
 | courses, features, lessons | Danh mục khóa học, chức năng, bài học |
 | exercises, practice | Bài tập từng câu/toàn bài và phiên luyện mobile |
-| vocabulary, reviews, grammar, handwriting | Tra từ, SRS, ngữ pháp, nét chữ dự phòng |
+| vocabulary, reviews, grammar, handwriting | Tra từ, SRS, ngữ pháp, hướng dẫn bộ thủ (chỉ zh) |
 | pronunciation, assessments, games | Phát âm, kiểm tra, trò chơi |
 | planner, notifications, progress | Kế hoạch, nhắc học, thống kê |
 
@@ -172,5 +172,5 @@ Khi retry do mạng, FE gửi lại **cùng** `clientRequestId` và payload. Khi
 - ID user luôn đến từ token đã xác minh. Không thêm `userId` vào body các API cá nhân.
 - Role trong schema hiện là `learner`, `content_admin`, `reviewer`. Route quản trị yêu cầu `content_admin`; chấm rubric yêu cầu `reviewer`. Service vẫn phải kiểm tra quyền trên tài nguyên cụ thể.
 - Giờ yên lặng dùng `HH:mm`, múi giờ dùng tên IANA như `Asia/Ho_Chi_Minh`; validation hiện mới kiểm tra kiểu/độ dài, quy tắc thời gian thực thuộc service.
-- `handwriting` chưa có bảng stroke/attempt và bộ chấm, `pronunciation` chưa có bộ chấm thực. Response điểm trong OpenAPI chỉ là hợp đồng dự kiến.
+- `handwriting` có [hướng dẫn 214 bộ thủ](handwriting.md), chỉ `zh`, không mở API attempt hoặc chấm nét. `pronunciation` chưa có bộ chấm thực; response điểm của pronunciation trong OpenAPI là hợp đồng dự kiến.
 - Cộng đồng hiện bị tắt bằng feature flags cho ngôn ngữ en/zh; route đã mount nhưng service phải từ chối đúng theo feature khi triển khai.

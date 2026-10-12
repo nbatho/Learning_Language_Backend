@@ -1,7 +1,7 @@
 import * as service from './lessons.service.js';
 import { sendData } from '../../shared/http/respond.js';
 
-// TODO: Đăng ký route và schema validation cho từng hàm trước khi mở API.
+// Route, quyền và schema validation đã được đăng ký qua contracts.lessons.
 export async function listLessons(req, res) {
   const result = await service.listLessons({ user: req.user, input: req.validated });
   return sendData(res, result);

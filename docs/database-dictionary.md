@@ -4,7 +4,7 @@ Sinh từ PostgreSQL catalog sau khi chạy toàn bộ migration trong PGlite; k
 
 Xem [thiết kế và quy tắc nghiệp vụ](database-design.md). `NO` ở cột NULL nghĩa là bắt buộc.
 
-Có **53 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
+Có **54 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
 
 ## learning_activities
 
@@ -1558,6 +1558,55 @@ Chỉ mục:
 
 - `CREATE UNIQUE INDEX learning_pronunciation_tasks_id_course_id_key ON learning.learning_pronunciation_tasks USING btree (id, course_id)`
 - `CREATE UNIQUE INDEX learning_pronunciation_tasks_pkey ON learning.learning_pronunciation_tasks USING btree (id)`
+
+## learning_radical_guides
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| guide_id | uuid | NO | — |
+| language_code | character varying(10) | NO | — |
+| radical_number | smallint | NO | — |
+| character | text | NO | — |
+| symbol | text | NO | — |
+| stroke_count | smallint | NO | — |
+| variants | jsonb | NO | — |
+| guidance | jsonb | NO | — |
+| coordinate_system | jsonb | NO | — |
+| strokes | jsonb | NO | — |
+
+Ràng buộc:
+
+- `learning_radical_guides_character_check`: `CHECK ((char_length("character") = 1))`
+- `learning_radical_guides_character_key`: `UNIQUE ("character")`
+- `learning_radical_guides_character_not_null`: `NOT NULL "character"`
+- `learning_radical_guides_check`: `CHECK (((jsonb_typeof(strokes) = 'array'::text) AND (jsonb_array_length(strokes) = stroke_count)))`
+- `learning_radical_guides_coordinate_system_check`: `CHECK ((jsonb_typeof(coordinate_system) = 'object'::text))`
+- `learning_radical_guides_coordinate_system_not_null`: `NOT NULL coordinate_system`
+- `learning_radical_guides_guidance_check`: `CHECK ((jsonb_typeof(guidance) = 'array'::text))`
+- `learning_radical_guides_guidance_not_null`: `NOT NULL guidance`
+- `learning_radical_guides_guide_id_not_null`: `NOT NULL guide_id`
+- `learning_radical_guides_language_code_check`: `CHECK (((language_code)::text = 'zh'::text))`
+- `learning_radical_guides_language_code_fkey`: `FOREIGN KEY (language_code) REFERENCES learning.learning_languages(code)`
+- `learning_radical_guides_language_code_not_null`: `NOT NULL language_code`
+- `learning_radical_guides_pkey`: `PRIMARY KEY (guide_id)`
+- `learning_radical_guides_radical_number_check`: `CHECK (((radical_number >= 1) AND (radical_number <= 214)))`
+- `learning_radical_guides_radical_number_key`: `UNIQUE (radical_number)`
+- `learning_radical_guides_radical_number_not_null`: `NOT NULL radical_number`
+- `learning_radical_guides_stroke_count_check`: `CHECK (((stroke_count >= 1) AND (stroke_count <= 30)))`
+- `learning_radical_guides_stroke_count_not_null`: `NOT NULL stroke_count`
+- `learning_radical_guides_strokes_not_null`: `NOT NULL strokes`
+- `learning_radical_guides_symbol_check`: `CHECK ((char_length(symbol) = 1))`
+- `learning_radical_guides_symbol_key`: `UNIQUE (symbol)`
+- `learning_radical_guides_symbol_not_null`: `NOT NULL symbol`
+- `learning_radical_guides_variants_check`: `CHECK ((jsonb_typeof(variants) = 'array'::text))`
+- `learning_radical_guides_variants_not_null`: `NOT NULL variants`
+
+Chỉ mục:
+
+- `CREATE UNIQUE INDEX learning_radical_guides_character_key ON learning.learning_radical_guides USING btree ("character")`
+- `CREATE UNIQUE INDEX learning_radical_guides_pkey ON learning.learning_radical_guides USING btree (guide_id)`
+- `CREATE UNIQUE INDEX learning_radical_guides_radical_number_key ON learning.learning_radical_guides USING btree (radical_number)`
+- `CREATE UNIQUE INDEX learning_radical_guides_symbol_key ON learning.learning_radical_guides USING btree (symbol)`
 
 ## learning_requests
 

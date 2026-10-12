@@ -40,6 +40,11 @@ const featureFlags = object({
 const answerValue = { oneOf: [str(200), array(str(100), 100)] };
 const scheduleWindow = object({ weekday: integer(1, 7), start: str(5), end: str(5) });
 const assessmentResponse = object({ itemId: uuid, value: { oneOf: [str(50000), array(str(100), 100)] } });
+const radicalFields = {
+  guideId: uuid, languageCode: values('zh'), radicalNumber: integer(1, 214), character: str(10), symbol: str(10),
+  strokeCount: integer(1, 30), variants: array(str(10), 20),
+};
+const drawingPoint = { type: 'array', items: number(-1024, 2048), minItems: 2, maxItems: 2 };
 
 export const dataSchemas = {
   UserProfile: object({ id: uuid, displayName: str(100), email: nullable(str(320)), preferredLanguage: nullable(language),
@@ -49,6 +54,13 @@ export const dataSchemas = {
   Course: object({ id: uuid, languageCode: language, title: str(200), level: str(40), status: str(40), featureFlags }),
   Unit: object({ id: uuid, courseId: uuid, title: str(200), order: integer() }),
   Lesson: object({ id: uuid, courseId: uuid, unitId: uuid, title: str(200), contentVersion: integer(1), status: str(40), content: optional(object({ stimuli: optional(array(object({ type: str(40), text: optional(str(50000)), mediaUrl: optional(str(2048)) })) ) })) }),
+  RadicalSummary: object(radicalFields),
+  RadicalGuide: object({ ...radicalFields, guidance: array(str(1000), 10),
+    coordinateSystem: object({ viewBox: str(100), transform: str(100) }),
+    strokes: array(object({ order: integer(1, 30), nextOrder: nullable(integer(1, 30)), instruction: str(1000),
+      startPoint: drawingPoint, endPoint: drawingPoint, path: str(5000),
+      median: { ...array(drawingPoint, 500), minItems: 2 } }), 30),
+  }),
   Exercise: object({ id: uuid, lessonId: uuid, type: values('ordering', 'multiple_choice', 'other'), skill: str(40), prompt: str(5000), options: optional(array(object({ id: str(100), text: str(1000), pinyin: optional(str(200)) }))), guidance: optional(str(5000)) }),
   Lexeme: object({ id: uuid, languageCode: language, text: str(500), pronunciation: nullable(str(500)),
     pronunciationType: nullable(values('pinyin', 'ipa')), traditional: array(str(100), 20),
@@ -160,9 +172,8 @@ export const contracts = {
     get('/:grammarPointId', 'getGrammarPoint', 'Chi tiết điểm ngữ pháp', { data: ref('GrammarPoint') }),
   ],
   handwriting: [
-    get('/guides', 'listStrokeGuides', 'Danh sách hướng dẫn viết chữ', { query: object({ languageCode: language, ...pageFields }), data: page(object({ character: str(10), guideId: uuid })) }),
-    get('/guides/:character', 'getStrokeGuide', 'Hướng dẫn nét chữ', { data: object({ character: str(10), strokes: array(object({ order: integer(1), path: str(5000) })) }) }),
-    post('/attempts', 'evaluateHandwriting', 'Đánh giá nét viết', { body: object({ character: str(10), strokeData: array(array(number(0, 10000), 500), 100), clientRequestId: requestId }), data: object({ attemptId: uuid, status: str(40), feedback: nullable(str(5000)) }) }),
+    get('/guides', 'listStrokeGuides', 'Danh sách 214 bộ thủ tiếng Trung', { query: object({ languageCode: values('zh'), ...pageFields }), data: page(ref('RadicalSummary')) }),
+    get('/guides/:character', 'getStrokeGuide', 'Hướng dẫn bộ thủ và chữ liên quan', { query: object({ languageCode: optional(values('zh')) }), data: ref('RadicalGuide') }),
   ],
   practice: [
     get('/writing-prompts', 'listWritingPrompts', 'Đề tự luyện Writing', { query: object({ courseId: uuid, ...pageFields }), data: page(ref('PracticePrompt')) }),

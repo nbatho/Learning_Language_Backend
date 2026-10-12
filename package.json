@@ -17,6 +17,7 @@
     "db:migrations": "node scripts/migrate-db.js --list",
     "db:migrate": "node scripts/migrate-db.js",
     "db:seed": "node scripts/seed-db.js",
+    "db:seed:radicals": "node scripts/seed-radical-guides.js",
     "db:import:cedict": "node scripts/import-cedict.js",
     "db:import:wiktionary-en": "node scripts/import-wiktionary-en.js",
     "db:import:topics": "node scripts/import-topics.js",

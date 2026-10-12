@@ -11,7 +11,7 @@
 | vocabulary | Tra từ Trung/Anh/nghĩa Việt, phiên âm, ví dụ, audio, chủ đề và từ theo chủ đề. |
 | reviews | Flashcard và SRS: thẻ đến hạn, mức nhớ, lịch ôn, chống ghi trùng. |
 | grammar | Điểm ngữ pháp theo ngôn ngữ/độ khó, ví dụ, bài tập và luyện lại câu sai. |
-| handwriting | Scaffold để mở rộng sau; bản 51 bảng chưa lưu stroke/lượt luyện và chưa bật feature. |
+| handwriting | Đọc 214 bộ thủ từ database; hướng dẫn từng nét, điểm bắt đầu/kết thúc và đường đi; chỉ zh. |
 | practice | Đề và hướng dẫn tự luyện Writing/Speaking; ghi nhận đã luyện, không tự tạo điểm. |
 | pronunciation | Câu mẫu, audio đã xác nhận, tác vụ đánh giá phát âm, trạng thái, phản hồi và lịch sử. |
 | assessments | Đề, phân công, phiên thi, hạn giờ, tự lưu/nộp bài, rubric, người chấm và yêu cầu xem lại. |
@@ -32,13 +32,13 @@
 - Module gọi service của module khác khi cần; không gọi controller của nhau.
 - Không để client tự quyết định điểm, quyền hoặc userId của dữ liệu riêng tư.
 - Nội dung theo ngôn ngữ/khóa; không nhân đôi toàn bộ backend cho HSK và IELTS.
-- Handwriting scaffold chưa có bảng ở bản 51; essay writing là kỹ năng viết và vẫn có ở IELTS.
+- Handwriting dùng catalog bộ thủ offline, không thêm bảng hoặc lượt luyện; chỉ mở API hướng dẫn cho zh. Essay writing là kỹ năng viết và vẫn có ở IELTS.
 - Stimuli nằm trong `lessons.content.stimuli`, examples trong `lexemes.attributes.examples`; DTO phải lọc transcript/đáp án trước khi trả client.
 - Game answers nằm trong `game_sessions.answers`; khóa hàng session để nhận đáp án đầu và không trả key/snapshot nội bộ trước khi kết thúc.
 - Availability và notification preferences là JSON của plan/user; validation các khung giờ, version và trạng thái ở service.
 - API quản trị/người chấm đặt trong module liên quan và phải gắn authorize cùng kiểm tra phạm vi dữ liệu.
-- Đã mount 97 route nghiệp vụ; auth/user hoạt động sau khi cấu hình và migrate, các module khác còn scaffold 501. Contract request/response và quyền được khai báo tại `src/routes/contracts.js`, xuất ra `docs/openapi.yaml`.
+- Đã mount 96 route nghiệp vụ; handwriting chỉ giữ hai API GET hướng dẫn, bỏ API attempts. Contract request/response và quyền được khai báo tại `src/routes/contracts.js`, xuất ra `docs/openapi.yaml`. Xem [hướng dẫn bộ thủ](handwriting.md).
 - Các hàm `checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries` và `recordDeliveryResult` là luồng nội bộ/worker, không đăng ký thành endpoint HTTP công khai.
 - Auth middleware dùng JWT ứng dụng, kiểm tra session/user/roles trong DB. Xem [auth/user](auth-users.md) để cấu hình Google OAuth và Resend.
 
-Module community đã được loại khỏi backend và Swagger. Migration 009 xóa 5 bảng và feature flags liên quan; các migration cũ được giữ nguyên để bảo toàn lịch sử. 009 chưa áp dụng lên database thật.
+Module community đã được loại khỏi backend và Swagger. Migration 009 xóa 5 bảng và feature flags liên quan; các migration cũ được giữ nguyên để bảo toàn lịch sử. Migration 011 thêm bảng hướng dẫn vẽ bộ thủ cho handwriting.
