@@ -1,40 +1,49 @@
 import { Router } from 'express';
-import { createAuthRouter } from '../modules/auth/auth.routes.js';
-import { createUsersRouter } from '../modules/users/users.routes.js';
-import { createCoursesRouter } from '../modules/courses/courses.routes.js';
-import { createFeaturesRouter } from '../modules/features/features.routes.js';
-import { createLessonsRouter } from '../modules/lessons/lessons.routes.js';
-import { createExercisesRouter } from '../modules/exercises/exercises.routes.js';
-import { createVocabularyRouter } from '../modules/vocabulary/vocabulary.routes.js';
-import { createReviewsRouter } from '../modules/reviews/reviews.routes.js';
-import { createGrammarRouter } from '../modules/grammar/grammar.routes.js';
-import { createHandwritingRouter } from '../modules/handwriting/handwriting.routes.js';
-import { createPracticeRouter } from '../modules/practice/practice.routes.js';
-import { createPronunciationRouter } from '../modules/pronunciation/pronunciation.routes.js';
-import { createAssessmentsRouter } from '../modules/assessments/assessments.routes.js';
-import { createGamesRouter } from '../modules/games/games.routes.js';
-import { createPlannerRouter } from '../modules/planner/planner.routes.js';
-import { createNotificationsRouter } from '../modules/notifications/notifications.routes.js';
-import { createProgressRouter } from '../modules/progress/progress.routes.js';
+import { contracts } from './contracts.js';
+import { buildRouter } from './build-router.js';
+import * as auth from '../modules/auth/auth.controller.js';
+import * as users from '../modules/users/users.controller.js';
+import * as courses from '../modules/courses/courses.controller.js';
+import * as features from '../modules/features/features.controller.js';
+import * as lessons from '../modules/lessons/lessons.controller.js';
+import * as exercises from '../modules/exercises/exercises.controller.js';
+import * as vocabulary from '../modules/vocabulary/vocabulary.controller.js';
+import * as reviews from '../modules/reviews/reviews.controller.js';
+import * as grammar from '../modules/grammar/grammar.controller.js';
+import * as handwriting from '../modules/handwriting/handwriting.controller.js';
+import * as practice from '../modules/practice/practice.controller.js';
+import * as pronunciation from '../modules/pronunciation/pronunciation.controller.js';
+import * as assessments from '../modules/assessments/assessments.controller.js';
+import * as games from '../modules/games/games.controller.js';
+import * as planner from '../modules/planner/planner.controller.js';
+import * as notifications from '../modules/notifications/notifications.controller.js';
+import * as progress from '../modules/progress/progress.controller.js';
 
-export function createApiRouter(verifyAccessToken, { config } = {}) {
+const controllers = {
+  auth,
+  users,
+  courses,
+  features,
+  lessons,
+  exercises,
+  vocabulary,
+  reviews,
+  grammar,
+  handwriting,
+  practice,
+  pronunciation,
+  assessments,
+  games,
+  planner,
+  notifications,
+  progress,
+};
+
+// Each module is mounted at /api/v2/<name>; its contract maps every route to a controller function.
+export function createApiRouter(verifyAccessToken) {
   const apiRouter = Router();
-  apiRouter.use('/auth', createAuthRouter(verifyAccessToken, config));
-  apiRouter.use('/users', createUsersRouter(verifyAccessToken));
-  apiRouter.use('/courses', createCoursesRouter(verifyAccessToken));
-  apiRouter.use('/features', createFeaturesRouter(verifyAccessToken));
-  apiRouter.use('/lessons', createLessonsRouter(verifyAccessToken));
-  apiRouter.use('/exercises', createExercisesRouter(verifyAccessToken));
-  apiRouter.use('/vocabulary', createVocabularyRouter(verifyAccessToken));
-  apiRouter.use('/reviews', createReviewsRouter(verifyAccessToken));
-  apiRouter.use('/grammar', createGrammarRouter(verifyAccessToken));
-  apiRouter.use('/handwriting', createHandwritingRouter(verifyAccessToken));
-  apiRouter.use('/practice', createPracticeRouter(verifyAccessToken));
-  apiRouter.use('/pronunciation', createPronunciationRouter(verifyAccessToken));
-  apiRouter.use('/assessments', createAssessmentsRouter(verifyAccessToken));
-  apiRouter.use('/games', createGamesRouter(verifyAccessToken));
-  apiRouter.use('/planner', createPlannerRouter(verifyAccessToken));
-  apiRouter.use('/notifications', createNotificationsRouter(verifyAccessToken));
-  apiRouter.use('/progress', createProgressRouter(verifyAccessToken));
+  for (const [name, routes] of Object.entries(contracts)) {
+    apiRouter.use(`/${name}`, buildRouter({ name, routes, controller: controllers[name] }, verifyAccessToken));
+  }
   return apiRouter;
 }

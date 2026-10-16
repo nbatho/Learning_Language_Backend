@@ -4,9 +4,9 @@
 
 Chạy `npm start`, rồi mở [Swagger UI](http://127.0.0.1:3000/api-docs/) để tra cứu endpoint và thử request.
 
-Backend đã mount **97 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user đã triển khai; các module học tập còn là scaffold trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho các luồng có thể tích hợp ngay sau khi cấu hình và migrate.
+Backend đã mount **96 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user và [hướng dẫn 214 bộ thủ tiếng Trung](handwriting.md) đã triển khai; các endpoint còn scaffold trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho cấu hình xác thực.
 
-Server đã nối bộ xác minh JWT chữ ký/issuer/audience/hạn, phiên đang hoạt động và vai trò từ database. Endpoint riêng tư thiếu hoặc sai token trả 401; thiếu JWT secret trả 503 `AUTH_NOT_CONFIGURED`. Google OAuth và Resend có biến cấu hình riêng trong `.env.example`.
+Server đã nối bộ xác minh JWT chữ ký/issuer/audience/hạn, phiên đang hoạt động và vai trò từ database. Endpoint riêng tư thiếu hoặc sai token trả 401; thiếu JWT secret trả 503 `SERVICE_UNAVAILABLE`. Google OAuth và Resend có biến cấu hình riêng trong `.env.example`.
 
 ## Quy ước chung
 
@@ -48,18 +48,22 @@ Response lỗi:
 }
 ```
 
-| HTTP | Ý nghĩa |
-|---|---|
-| 400 | JSON sai cú pháp |
-| 401 | Thiếu Bearer token hoặc token không hợp lệ |
-| 403 | Không đủ vai trò; kiểm tra sở hữu/nghiệp vụ sau này cũng có thể trả 403 |
-| 404 | Không có route hoặc tài nguyên không tồn tại |
-| 409 | Trùng `clientRequestId` với payload khác, xung đột version hoặc trạng thái |
-| 413 | Body lớn hơn 1 MiB |
-| 422 | Body, query hoặc path sai schema |
-| 429 | Vượt giới hạn request |
-| 501 | Route đã nối nhưng service chưa triển khai |
-| 503 | Auth adapter hoặc database chưa sẵn sàng |
+Mỗi HTTP status chỉ có **một** `code`. Client xử lý theo `status`/`code`; `message` mô tả cụ thể lỗi (để hiển thị/log),
+không dùng `message` để rẽ nhánh logic.
+
+| HTTP | `code` | Ý nghĩa |
+|---|---|---|
+| 400 | `BAD_REQUEST` | JSON sai cú pháp |
+| 401 | `UNAUTHORIZED` | Thiếu/sai token, sai mật khẩu, OTP/refresh/reset token hoặc Google token không hợp lệ |
+| 403 | `FORBIDDEN` | Thiếu vai trò, chưa xác minh email, chưa ghi danh, bài bị khóa, chức năng đang tắt |
+| 404 | `NOT_FOUND` | Không có route hoặc tài nguyên không tồn tại (hay người dùng không được thấy) |
+| 409 | `CONFLICT` | Trùng `clientRequestId` với payload khác, xung đột version, trạng thái hoặc tài khoản đã tồn tại |
+| 413 | `PAYLOAD_TOO_LARGE` | Body lớn hơn 1 MiB |
+| 422 | `VALIDATION_ERROR` | Body, query hoặc path sai schema, hoặc dữ liệu không hợp lệ theo nghiệp vụ; `details` liệt kê field |
+| 429 | `TOO_MANY_REQUESTS` | Vượt giới hạn request |
+| 500 | `INTERNAL_ERROR` | Lỗi không mong đợi của server |
+| 501 | `NOT_IMPLEMENTED` | Route đã nối nhưng service chưa triển khai |
+| 503 | `SERVICE_UNAVAILABLE` | JWT/Google/email/database chưa cấu hình hoặc tạm thời không dùng được |
 
 ## Tra cứu hợp đồng từng endpoint
 
@@ -70,7 +74,7 @@ Response lỗi:
 | auth, users | Đăng ký/đăng nhập, hồ sơ, vai trò |
 | courses, features, lessons | Danh mục khóa học, chức năng, bài học |
 | exercises, practice | Bài tập từng câu/toàn bài và phiên luyện mobile |
-| vocabulary, reviews, grammar, handwriting | Tra từ, SRS, ngữ pháp, nét chữ dự phòng |
+| vocabulary, reviews, grammar, handwriting | Tra từ, SRS, ngữ pháp, hướng dẫn bộ thủ (chỉ zh) |
 | pronunciation, assessments, games | Phát âm, kiểm tra, trò chơi |
 | planner, notifications, progress | Kế hoạch, nhắc học, thống kê |
 
@@ -172,5 +176,5 @@ Khi retry do mạng, FE gửi lại **cùng** `clientRequestId` và payload. Khi
 - ID user luôn đến từ token đã xác minh. Không thêm `userId` vào body các API cá nhân.
 - Role trong schema hiện là `learner`, `content_admin`, `reviewer`. Route quản trị yêu cầu `content_admin`; chấm rubric yêu cầu `reviewer`. Service vẫn phải kiểm tra quyền trên tài nguyên cụ thể.
 - Giờ yên lặng dùng `HH:mm`, múi giờ dùng tên IANA như `Asia/Ho_Chi_Minh`; validation hiện mới kiểm tra kiểu/độ dài, quy tắc thời gian thực thuộc service.
-- `handwriting` chưa có bảng stroke/attempt và bộ chấm, `pronunciation` chưa có bộ chấm thực. Response điểm trong OpenAPI chỉ là hợp đồng dự kiến.
+- `handwriting` có [hướng dẫn 214 bộ thủ](handwriting.md), chỉ `zh`, không mở API attempt hoặc chấm nét. `pronunciation` chưa có bộ chấm thực; response điểm của pronunciation trong OpenAPI là hợp đồng dự kiến.
 - Cộng đồng hiện bị tắt bằng feature flags cho ngôn ngữ en/zh; route đã mount nhưng service phải từ chối đúng theo feature khi triển khai.

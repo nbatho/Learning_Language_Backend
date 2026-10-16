@@ -1,28 +1,174 @@
 import { getPool } from '../../database/pool.js';
-import { notImplemented } from '../../shared/errors/app-error.js';
 
-// Accept the transaction client from a service when several writes must be atomic.
+// Every function takes `db` last: the transaction client from a service, or the shared pool by default.
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
-export function createRepository(db = getPool()) {
-  return {
-    async listDueCards(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('reviews repository.listDueCards');
-    },
+const CARD_COLUMNS = `c.id, c.lexeme_id AS "lexemeId", c.due_at AS "dueAt", c.version,
+  c.ease_factor::float8 AS ease`;
+// A card belongs to a course when its word is taught in a published, non-assessment lesson of that course.
+const IN_COURSE = `EXISTS (SELECT 1 FROM learning.learning_lesson_lexemes ll
+  JOIN learning.learning_lessons l ON l.id = ll.lesson_id
+  WHERE ll.lexeme_id = c.lexeme_id AND l.course_id = $3
+    AND l.purpose <> 'assessment_bank' AND l.status = 'published')`;
 
-    async submitReview(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('reviews repository.submitReview');
-    },
+// SRS must be enabled for the language and, when a course is given, not disabled by its flags.
+// Returns undefined for an unknown course; enrolled/srsEnabled tell the service which error to raise.
+export async function getAccess(params = {}, db = getPool()) {
+  const { userId, languageCode, courseId = null } = params;
+  const {
+    rows: [access],
+  } = await db.query(
+    `SELECT
+      (lang.enabled AND lang.capabilities->'features'->>'srs' = 'true'
+        AND ($3::uuid IS NULL OR COALESCE(c.feature_flags->>'srs', 'true') = 'true')) AS "srsEnabled",
+      ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM learning.learning_enrollments e
+        WHERE e.user_id = $1 AND e.course_id = c.id)) AS enrolled
+    FROM learning.learning_languages lang
+    LEFT JOIN learning.learning_courses c ON c.id = $3::uuid AND c.language_code = lang.code
+    WHERE lang.code = $2 AND ($3::uuid IS NULL OR c.id IS NOT NULL)`,
+    [userId, languageCode, courseId],
+  );
+  return access;
+}
 
-    async getReviewSchedule(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('reviews repository.getReviewSchedule');
-    },
+export async function listDueCards(params = {}, db = getPool()) {
+  const { userId, languageCode, courseId = null, limit } = params;
+  const { rows } = await db.query(
+    `SELECT ${CARD_COLUMNS}
+    FROM learning.learning_review_cards c
+    WHERE c.user_id = $1 AND c.language_code = $2 AND c.due_at <= now()
+      AND ($3::uuid IS NULL OR ${IN_COURSE})
+    ORDER BY c.due_at, c.id LIMIT $4`,
+    [userId, languageCode, courseId, limit],
+  );
+  return rows;
+}
 
-    async addCardsFromTopic(params = {}) {
-      // TODO: SQL tham số hóa với db; nhận transaction client từ service khi cần.
-      notImplemented('reviews repository.addCardsFromTopic');
-    },
-  };
+export async function getReviewSchedule(params = {}, db = getPool()) {
+  const { userId, languageCode, courseId = null, limit } = params;
+  const {
+    rows: [summary],
+  } = await db.query(
+    `SELECT
+      count(*) FILTER (WHERE c.due_at <= now())::int AS "dueCount", min(c.due_at) AS "nextDueAt"
+    FROM learning.learning_review_cards c
+    WHERE c.user_id = $1 AND c.language_code = $2 AND ($3::uuid IS NULL OR ${IN_COURSE})`,
+    [userId, languageCode, courseId],
+  );
+  const { rows: cards } = await db.query(
+    `SELECT ${CARD_COLUMNS}
+    FROM learning.learning_review_cards c
+    WHERE c.user_id = $1 AND c.language_code = $2 AND ($3::uuid IS NULL OR ${IN_COURSE})
+    ORDER BY c.due_at, c.id LIMIT $4`,
+    [userId, languageCode, courseId, limit],
+  );
+  return { ...summary, cards };
+}
+
+// Call inside a transaction: the row stays locked until commit.
+export async function lockCard(params = {}, db = getPool()) {
+  const { userId, cardId } = params;
+  const {
+    rows: [card],
+  } = await db.query(
+    `SELECT c.id, c.lexeme_id AS "lexemeId", c.language_code AS "languageCode",
+      c.ease_factor::float8 AS "easeFactor", c.interval_days AS "intervalDays", c.repetitions,
+      c.wrong_count AS "wrongCount", c.correct_streak AS "correctStreak", c.version, now() AS now
+    FROM learning.learning_review_cards c
+    WHERE c.id = $1 AND c.user_id = $2 FOR UPDATE`,
+    [cardId, userId],
+  );
+  return card;
+}
+
+export async function findReviewEvent(params = {}, db = getPool()) {
+  const { userId, clientRequestId } = params;
+  const {
+    rows: [event],
+  } = await db.query(
+    `SELECT payload_hash AS "payloadHash", result
+    FROM learning.learning_review_events WHERE user_id = $1 AND client_request_id = $2`,
+    [userId, clientRequestId],
+  );
+  return event;
+}
+
+export async function lexemeInCourse(params = {}, db = getPool()) {
+  const { lexemeId, courseId } = params;
+  const { rows } = await db.query(
+    `SELECT 1 FROM learning.learning_lesson_lexemes ll
+    JOIN learning.learning_lessons l ON l.id = ll.lesson_id
+    WHERE ll.lexeme_id = $1 AND l.course_id = $2
+      AND l.purpose <> 'assessment_bank' AND l.status = 'published' LIMIT 1`,
+    [lexemeId, courseId],
+  );
+  return rows.length > 0;
+}
+
+// Writes the event against the version being replaced, then bumps the card version.
+export async function submitReview(params = {}, db = getPool()) {
+  const { userId, card, next, courseId = null, clientRequestId, payloadHash, quality } = params;
+  const {
+    rows: [updated],
+  } = await db.query(
+    `UPDATE learning.learning_review_cards c SET
+      ease_factor = $3, interval_days = $4, repetitions = $5, wrong_count = $6, correct_streak = $7,
+      due_at = $8, version = version + 1
+    WHERE c.id = $1 AND c.user_id = $2 AND c.version = $9
+    RETURNING ${CARD_COLUMNS}`,
+    [
+      card.id,
+      userId,
+      next.easeFactor,
+      next.intervalDays,
+      next.repetitions,
+      next.wrongCount,
+      next.correctStreak,
+      next.dueAt,
+      card.version,
+    ],
+  );
+  await db.query(
+    `INSERT INTO learning.learning_review_events
+      (card_id, user_id, course_id, client_request_id, payload_hash, card_version, quality, result, reviewed_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [card.id, userId, courseId, clientRequestId, payloadHash, card.version, quality, JSON.stringify(updated), card.now],
+  );
+  return updated;
+}
+
+export async function getTopic(params = {}, db = getPool()) {
+  const { topicId } = params;
+  const {
+    rows: [topic],
+  } = await db.query(
+    `SELECT t.id, t.language_code AS "languageCode"
+    FROM learning.learning_topics t
+    JOIN learning.learning_content_imports i ON i.id = t.import_id AND i.status = 'approved'
+    WHERE t.id = $1 AND t.status = 'published'`,
+    [topicId],
+  );
+  return topic;
+}
+
+// Keeps the schedule of cards the user already has.
+export async function addCardsFromTopic(params = {}, db = getPool()) {
+  const { userId, topicId } = params;
+  const {
+    rows: [counts],
+  } = await db.query(
+    `WITH words AS (
+      SELECT tl.lexeme_id, tl.language_code FROM learning.learning_topic_lexemes tl
+      JOIN learning.learning_lexemes l ON l.id = tl.lexeme_id
+      JOIN learning.learning_content_imports i ON i.id = l.import_id AND i.status = 'approved'
+      WHERE tl.topic_id = $2
+    ), added AS (
+      INSERT INTO learning.learning_review_cards (user_id, lexeme_id, language_code)
+      SELECT $1, lexeme_id, language_code FROM words
+      ON CONFLICT (user_id, lexeme_id) DO NOTHING RETURNING 1
+    )
+    SELECT (SELECT count(*) FROM added)::int AS "addedCount",
+      ((SELECT count(*) FROM words) - (SELECT count(*) FROM added))::int AS "existingCount"`,
+    [userId, topicId],
+  );
+  return counts;
 }

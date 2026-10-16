@@ -96,7 +96,7 @@ Sau cả hai lệnh apply, kỳ vọng: **53** bảng nghiệp vụ, **7** migra
 
 | Hiện tượng | Kiểm tra |
 |---|---|
-| `DATABASE_NOT_CONFIGURED` hoặc invalid environment | Điền đủ cả năm trường DB_* hoặc chỉ DATABASE_URL. Không điền một phần hay cả hai cách cùng lúc. |
+| 503 `SERVICE_UNAVAILABLE` "Database connection is not configured." hoặc invalid environment | Điền đủ cả năm trường DB_* hoặc chỉ DATABASE_URL. Không điền một phần hay cả hai cách cùng lúc. |
 | Timeout/DNS/network | Đối chiếu host/port ở Connect. Direct cần IPv6 hoặc IPv4 add-on; máy IPv4 dùng Session pooler. Kiểm tra mạng/firewall. |
 | Authentication failed | Username khác giữa direct và pooler; dùng database password, không dùng API key. Nếu mật khẩu chứa `#`, kiểm tra cách ghi trong `.env`. |
 | Certificate verification failed | Giữ DB_SSL=true; tải CA đúng project và gán DB_SSL_CA_PATH nếu cần. |

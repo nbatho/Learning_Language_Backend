@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import YAML from 'yaml';
 import { contracts, dataSchemas, requestSchema } from '../src/routes/contracts.js';
+import { ERROR_CODES } from '../src/shared/errors/app-error.js';
 
 const errorResponse = {
   type: 'object',
@@ -10,7 +11,7 @@ const errorResponse = {
       type: 'object',
       required: ['code', 'message'],
       properties: {
-        code: { type: 'string' },
+        code: { type: 'string', enum: Object.values(ERROR_CODES) },
         message: { type: 'string' },
         details: { type: 'array', items: { type: 'object', additionalProperties: true } },
       },
@@ -67,7 +68,7 @@ function buildDocument() {
       const path = `/api/v2/${moduleName}${endpoint.path === '/' ? '' : endpoint.path}`
         .replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}');
       const input = requestSchema(endpoint);
-      const implemented = ['auth', 'users'].includes(moduleName);
+      const implemented = ['auth', 'users', 'handwriting'].includes(moduleName);
       const errors = {
         422: response('Dữ liệu đầu vào không hợp lệ', { $ref: '#/components/schemas/ErrorResponse' }),
       };
@@ -75,7 +76,7 @@ function buildDocument() {
       if (implemented) {
         errors[401] = response('Sai thông tin xác thực hoặc token hết hạn', { $ref: '#/components/schemas/ErrorResponse' });
         errors[403] = response('Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[404] = response('Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[404] = response(moduleName === 'handwriting' ? 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt' : 'Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
         errors[429] = response('Vượt giới hạn request', { $ref: '#/components/schemas/ErrorResponse' });
         errors[503] = response('JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng', { $ref: '#/components/schemas/ErrorResponse' });
       }
@@ -89,7 +90,8 @@ function buildDocument() {
         tags: [moduleName],
         operationId: `${moduleName}_${endpoint.handler}`,
         summary: endpoint.summary,
-        description: implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.',
+        description: moduleName === 'handwriting' ? 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.'
+          : implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.',
         'x-implementation-status': implemented ? 'implemented' : 'scaffold',
         security: endpoint.public ? [] : [{ bearerAuth: [] }],
         parameters: [...parameters(input.params, 'path'), ...parameters(input.query, 'query')],
@@ -117,7 +119,7 @@ function buildDocument() {
     info: {
       title: 'Learning Language API',
       version: '0.3.0',
-      description: 'Auth JWT/Google OAuth 2.0 và user APIs đã triển khai. Các module học tập còn scaffold; kiểm tra x-implementation-status của từng operation.',
+      description: 'Auth JWT/Google OAuth 2.0, user APIs và hướng dẫn 214 bộ thủ zh đã triển khai. Kiểm tra x-implementation-status của từng operation.',
     },
     servers: [{ url: '/' }],
     paths,
@@ -129,5 +131,5 @@ function buildDocument() {
 }
 
 const document = buildDocument();
-await writeFile(new URL('../docs/openapi.yaml', import.meta.url), YAML.stringify(document), 'utf8');
+await writeFile(new URL('../docs/openapi.yaml', import.meta.url), YAML.stringify(document, { aliasDuplicateObjects: false }), 'utf8');
 console.log('OpenAPI written:', Object.values(contracts).reduce((total, routes) => total + routes.length, 0), 'business operations.');

@@ -10,7 +10,7 @@ import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import { AppError } from '../src/shared/errors/app-error.js';
 import { createGoogleProvider, createMailer } from '../src/integrations/auth-providers.js';
-import { hashPassword, verifyPassword, signAccessToken, verifyAccessJwt } from '../src/shared/auth.js';
+import { hashPassword, verifyPassword, signAccessToken, verifyAccessJwt } from '../src/modules/auth/auth.helpers.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 
 const config = parseEnv({ NODE_ENV: 'test', JWT_SECRET: 'test-only-secret-'.repeat(4),
@@ -30,7 +30,7 @@ const google = {
   ...createGoogleProvider(config),
   async verifyIdToken(token) {
     const identity = identities.get(token);
-    if (!identity) throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Invalid Google token.');
+    if (!identity) throw new AppError(401, 'Invalid Google token.');
     return identity;
   },
   async exchangeCode(input) {
@@ -85,7 +85,7 @@ test('registration, OTP, login and profile updates work through the HTTP API wit
   await request(app).post('/api/v2/auth/register').send({ email, password: 'password123', displayName: 'Other' }).expect(409);
   await request(app).post('/api/v2/auth/login').send({ email, password: 'wrong' }).expect(401);
   const pending = await request(app).post('/api/v2/auth/login').send({ email, password: 'password123' }).expect(403);
-  assert.equal(pending.body.error.code, 'EMAIL_NOT_VERIFIED');
+  assert.equal(pending.body.error.code, 'FORBIDDEN');
   const wrongCode = emails.get(email).code === '000000' ? '000001' : '000000';
   await request(app).post('/api/v2/auth/otp/verify').send({ email, code: wrongCode }).expect(401);
   assert.equal((await db.query('SELECT attempts FROM learning.learning_auth_challenges WHERE user_id=$1', [registration.body.data.id])).rows[0].attempts, 1);
@@ -252,7 +252,7 @@ test('browser Google OAuth binds state to its HttpOnly cookie, PKCE verifier and
   const deniedStart = await browser.get('/api/v2/auth/google/authorize').expect(302);
   const deniedState = new URL(deniedStart.headers.location).searchParams.get('state');
   const denied = await browser.get('/api/v2/auth/google/callback').query({ state: deniedState, error: 'access_denied' }).expect(401);
-  assert.equal(denied.body.error.code, 'GOOGLE_LOGIN_CANCELLED');
+  assert.equal(denied.body.error.code, 'UNAUTHORIZED');
 });
 
 test('missing integrations fail closed and authentication has a separate rate limit', async () => {
@@ -310,13 +310,13 @@ test('Resend errors and incomplete configuration are mapped without leaking prov
       return response;
     } } } });
     await assert.rejects(delivery.sendVerification({ email: 'learner@example.com', code: '123456' }),
-      (error) => error.status === 503 && error.code === 'EMAIL_UNAVAILABLE' && !error.message.includes('private-provider-detail'));
+      (error) => error.status === 503 && error.code === 'SERVICE_UNAVAILABLE' && !error.message.includes('private-provider-detail'));
   }
   for (const missing of ['RESEND_API_KEY', 'RESEND_FROM']) {
-    assert.throws(() => createMailer({ ...emailConfig, [missing]: '' }).requireConfigured(), { status: 503, code: 'EMAIL_NOT_CONFIGURED' });
+    assert.throws(() => createMailer({ ...emailConfig, [missing]: '' }).requireConfigured(), { status: 503, code: 'SERVICE_UNAVAILABLE' });
   }
   assert.throws(() => createMailer(emailConfig).sendPasswordReset({ email: 'learner@example.com', token: 'token' }),
-    { status: 503, code: 'EMAIL_NOT_CONFIGURED' });
+    { status: 503, code: 'SERVICE_UNAVAILABLE' });
 });
 
 test('bcrypt supports 72 UTF-8 bytes and rejects truncation for hashing, verification and API inputs', async () => {

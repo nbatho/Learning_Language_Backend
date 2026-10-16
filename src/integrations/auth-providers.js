@@ -1,7 +1,7 @@
 import { OAuth2Client } from 'google-auth-library';
 import { Resend } from 'resend';
 import jwt from 'jsonwebtoken';
-import { AppError } from '../shared/errors/app-error.js';
+import { unauthorized, unavailable } from '../shared/errors/app-error.js';
 
 export function createGoogleProvider(config, { client = new OAuth2Client({ clientId: config.GOOGLE_CLIENT_ID,
     clientSecret: config.GOOGLE_CLIENT_SECRET, redirectUri: config.GOOGLE_REDIRECT_URI,
@@ -10,7 +10,7 @@ export function createGoogleProvider(config, { client = new OAuth2Client({ clien
 
   return {
     async verifyIdToken(token, nonce) {
-      if (!audiences.length) throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Google OAuth client IDs are not configured.');
+      if (!audiences.length) throw unavailable('Google OAuth client IDs are not configured.');
       try {
         // Decode only the algorithm; Google verifies the signature and claims below.
         if (jwt.decode(token, { complete: true })?.header.alg !== 'RS256') throw Error();
@@ -25,9 +25,9 @@ export function createGoogleProvider(config, { client = new OAuth2Client({ clien
           displayName: String(claims.name || claims.email.split('@')[0]).trim().slice(0, 100) || 'Google user' };
       } catch (error) {
         if (error.message?.startsWith('Failed to retrieve verification certificates:')) {
-          throw new AppError(503, 'GOOGLE_UNAVAILABLE', 'Google authentication is temporarily unavailable.');
+          throw unavailable('Google authentication is temporarily unavailable.');
         }
-        throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Google ID token is invalid or expired.');
+        throw unauthorized('Google ID token is invalid or expired.');
       }
     },
     authorizationUrl({ state, nonce, codeChallenge }) {
@@ -37,7 +37,7 @@ export function createGoogleProvider(config, { client = new OAuth2Client({ clien
     },
     requireCodeConfig() {
       if (!config.GOOGLE_CLIENT_ID || !config.GOOGLE_CLIENT_SECRET || !config.GOOGLE_REDIRECT_URI) {
-        throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Google authorization code flow is not configured.');
+        throw unavailable('Google authorization code flow is not configured.');
       }
     },
     async exchangeCode({ code, codeVerifier, nonce }) {
@@ -47,11 +47,11 @@ export function createGoogleProvider(config, { client = new OAuth2Client({ clien
         ({ tokens } = await client.getToken({ code, codeVerifier }));
       } catch (error) {
         if (error.response?.status >= 400 && error.response.status < 500) {
-          throw new AppError(401, 'INVALID_GOOGLE_CODE', 'Google authorization code is invalid or expired.');
+          throw unauthorized('Google authorization code is invalid or expired.');
         }
-        throw new AppError(503, 'GOOGLE_UNAVAILABLE', 'Google authentication is temporarily unavailable.');
+        throw unavailable('Google authentication is temporarily unavailable.');
       }
-      if (!tokens.id_token) throw new AppError(401, 'INVALID_GOOGLE_CODE', 'Google did not return an ID token.');
+      if (!tokens.id_token) throw unauthorized('Google did not return an ID token.');
       return this.verifyIdToken(tokens.id_token, nonce);
     },
   };
@@ -60,7 +60,7 @@ export function createGoogleProvider(config, { client = new OAuth2Client({ clien
 export function createMailer(config, { client } = {}) {
   function requireConfigured({ reset = false } = {}) {
     if (!config.RESEND_API_KEY || !config.RESEND_FROM || (reset && !config.PASSWORD_RESET_URL)) {
-      throw new AppError(503, 'EMAIL_NOT_CONFIGURED', 'Email delivery is not configured.');
+      throw unavailable('Email delivery is not configured.');
     }
   }
   async function send(message) {
@@ -71,7 +71,7 @@ export function createMailer(config, { client } = {}) {
         { signal: AbortSignal.timeout(10000) });
       if (error || !data?.id) throw Error('Email provider rejected the request.');
     } catch {
-      throw new AppError(503, 'EMAIL_UNAVAILABLE', 'Email could not be delivered. Please try again later.');
+      throw unavailable('Email could not be delivered. Please try again later.');
     }
   }
   return {

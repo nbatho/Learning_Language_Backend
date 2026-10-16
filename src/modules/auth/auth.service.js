@@ -1,136 +1,217 @@
-import { notImplemented } from '../../shared/errors/app-error.js';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { withTransaction } from '../../database/transaction.js';
+import { forbidden, notFound, unauthorized, validationError } from '../../shared/errors/app-error.js';
+import { findProfile } from '../users/users.service.js';
+import * as repository from './auth.repository.js';
+import {
+  getAuthContext,
+  requireJwtConfig,
+  normalizeEmail,
+  hashPassword,
+  verifyPassword,
+  invalidCredentials,
+  identityConflict,
+  issueSession,
+  storeEmailCode,
+  challengeHash,
+  createRefreshToken,
+  hashRefreshToken,
+  signAccessToken,
+} from './auth.helpers.js';
 
-// Đăng ký, OTP, đăng nhập, refresh token, đăng xuất, khôi phục mật khẩu.
-// Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
+// Đăng ký, OTP, đăng nhập (mật khẩu/Google), refresh token, đăng xuất, khôi phục mật khẩu.
+// Cookie/redirect của Google OAuth nằm trong auth.controller.js.
+
 // Tạo tài khoản qua auth provider và hồ sơ ứng dụng.
-export async function register({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { getAuthContext, requireJwtConfig, normalizeEmail, hashPassword, transaction, storeEmailCode, conflict } = await import('../../shared/auth.js');
+export async function register({ input }) {
   const { config, mailer } = getAuthContext();
-  const { createRepository } = await import('./auth.repository.js');
-  const { AppError } = await import('../../shared/errors/app-error.js');
   requireJwtConfig(config);
   mailer.requireConfigured();
   const { password } = input.body;
   const email = normalizeEmail(input.body.email);
   const displayName = input.body.displayName.trim();
-  if (!displayName) throw new AppError(422, 'VALIDATION_ERROR', 'Display name must not be blank.');
+  if (!displayName) throw validationError('Display name must not be blank.');
   const passwordHash = await hashPassword(password);
   let account;
   try {
-    account = await transaction(async (client) => {
-      const repository = createRepository(client);
-      const profile = await repository.createUserProfile({ email, displayName });
-      await repository.createCredentials({ userId: profile.id, passwordHash });
-      const code = await storeEmailCode(repository, profile.id);
+    account = await withTransaction(async (client) => {
+      const profile = await repository.createUserProfile({ email, displayName }, client);
+      await repository.createCredentials({ userId: profile.id, passwordHash }, client);
+      const code = await storeEmailCode(client, profile.id);
       return { id: profile.id, code };
     });
   } catch (error) {
-    if (error.code === '23505') throw conflict();
+    if (error.code === '23505') throw identityConflict();
     throw error;
   }
   await mailer.sendVerification({ email, code: account.code });
   return { id: account.id, status: 'pending_verification' };
 }
 
-// Xác minh OTP với auth provider.
-export async function verifyOtp({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { getAuthContext, requireJwtConfig, normalizeEmail, transaction, challengeHash } = await import('../../shared/auth.js');
-  const { config } = getAuthContext();
-  const { createRepository } = await import('./auth.repository.js');
-  const { AppError } = await import('../../shared/errors/app-error.js');
-  const { timingSafeEqual } = await import('node:crypto');
+// Gửi lại OTP cho tài khoản chưa xác minh; luôn trả success để không lộ email tồn tại.
+export async function requestOtp({ input }) {
+  const { config, mailer } = getAuthContext();
   requireJwtConfig(config);
-  const valid = await transaction(async (client) => {
-    const repository = createRepository(client);
-    const challenge = await repository.findEmailChallenge({ email: normalizeEmail(input.body.email) });
+  mailer.requireConfigured();
+  const email = normalizeEmail(input.body.email);
+  const code = await withTransaction(async (client) => {
+    const account = await repository.findLocalUser({ email, lock: true }, client);
+    if (!account || account.status !== 'active' || account.emailVerifiedAt) return undefined;
+    return storeEmailCode(client, account.id);
+  });
+  if (code) await mailer.sendVerification({ email, code });
+  return { success: true };
+}
+
+// Xác minh OTP với auth provider.
+export async function verifyOtp({ input }) {
+  const { config } = getAuthContext();
+  requireJwtConfig(config);
+  const valid = await withTransaction(async (client) => {
+    const challenge = await repository.findEmailChallenge({ email: normalizeEmail(input.body.email) }, client);
     if (!challenge) return false;
     const hash = challengeHash(`${challenge.userId}:${input.body.code}`);
     if (!timingSafeEqual(Buffer.from(hash), Buffer.from(challenge.secretHash))) {
-      await repository.failEmailChallenge({ userId: challenge.userId });
+      await repository.failEmailChallenge({ userId: challenge.userId }, client);
       return false;
     }
-    await repository.completeEmailVerification({ userId: challenge.userId });
+    await repository.completeEmailVerification({ userId: challenge.userId }, client);
     return true;
   });
-  if (!valid) throw new AppError(401, 'INVALID_OTP', 'Verification code is invalid, expired or exhausted.');
+  if (!valid) throw unauthorized('Verification code is invalid, expired or exhausted.');
   return { success: true };
 }
 
 // Xác thực thông tin đăng nhập và cấp phiên.
-export async function login({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { getAuthContext, requireJwtConfig, normalizeEmail, hashPassword, verifyPassword, transaction, invalidCredentials, issueSession } = await import('../../shared/auth.js');
+export async function login({ input }) {
   const { config } = getAuthContext();
-  const { createRepository } = await import('./auth.repository.js');
-  const { AppError } = await import('../../shared/errors/app-error.js');
   requireJwtConfig(config);
-  return transaction(async (client) => {
-    const account = await createRepository(client).findLocalUser({ email: normalizeEmail(input.body.email), lock: true });
+  return withTransaction(async (client) => {
+    const account = await repository.findLocalUser({ email: normalizeEmail(input.body.email), lock: true }, client);
     const valid = await verifyPassword(input.body.password, account?.passwordHash);
     if (!valid || !account || account.status !== 'active') throw invalidCredentials();
-    if (!account.emailVerifiedAt) throw new AppError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
+    if (!account.emailVerifiedAt) throw forbidden('Verify your email before signing in.');
     if (account.passwordHash.startsWith('scrypt:') && Buffer.byteLength(input.body.password, 'utf8') <= 72) {
-      await createRepository(client).upgradePasswordHash({ userId: account.id,
-        passwordHash: await hashPassword(input.body.password) });
+      await repository.upgradePasswordHash(
+        { userId: account.id, passwordHash: await hashPassword(input.body.password) },
+        client,
+      );
     }
     return issueSession(client, account.id);
   });
 }
 
-// Làm mới phiên bằng refresh token hợp lệ.
-export async function refreshToken({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { getAuthContext, requireJwtConfig, transaction, createRefreshToken, hashRefreshToken, signAccessToken } = await import('../../shared/auth.js');
-  const { config } = getAuthContext();
-  const { createRepository } = await import('./auth.repository.js');
-  const { AppError } = await import('../../shared/errors/app-error.js');
+// Đăng nhập bằng Google ID token (mobile).
+export async function googleLogin({ input }) {
+  const { config, google } = getAuthContext();
   requireJwtConfig(config);
-  const result = await transaction(async (client) => {
-    const repository = createRepository(client);
+  const identity = await google.verifyIdToken(input.body.idToken);
+  return signInGoogle(identity);
+}
+
+// Liên kết Google với tài khoản đang đăng nhập.
+export async function linkGoogle({ user, input }) {
+  const { config, google } = getAuthContext();
+  requireJwtConfig(config);
+  const identity = await google.verifyIdToken(input.body.idToken);
+  try {
+    await withTransaction(async (client) => {
+      const profile = await findProfile({ userId: user.id, db: client });
+      if (!profile) throw notFound('User was not found.');
+      const existing = await repository.findUserByIdentity({ subject: identity.subject }, client);
+      if (existing?.id === user.id) return;
+      if (existing) throw identityConflict();
+      await repository.linkIdentity({ userId: user.id, subject: identity.subject }, client);
+    });
+  } catch (error) {
+    if (error.code === '23505') throw identityConflict();
+    throw error;
+  }
+  return { success: true };
+}
+
+// Tạo yêu cầu OAuth 2.0 với PKCE; auth.controller.js lưu state vào cookie và redirect.
+export async function googleAuthorize() {
+  const { config, google } = getAuthContext();
+  requireJwtConfig(config);
+  google.requireCodeConfig();
+  const state = createRefreshToken();
+  const nonce = createRefreshToken();
+  const codeVerifier = createRefreshToken();
+  const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
+  const authorizationUrl = google.authorizationUrl({ state, nonce, codeChallenge });
+  await repository.createOAuthRequest({
+    stateHash: hashRefreshToken(state),
+    nonce,
+    codeVerifier,
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+  });
+  return { state, authorizationUrl };
+}
+
+// Đổi authorization code lấy phiên; state phải khớp cookie do auth.controller.js đọc.
+export async function googleCallback({ input }) {
+  const { config, google } = getAuthContext();
+  requireJwtConfig(config);
+  const cookieState = input.oauthState;
+  const { state, code, error } = input.query;
+  if (!cookieState || state !== cookieState) throw unauthorized('Google OAuth state is invalid.');
+  // Consume state before the network call so a failed or denied callback cannot be replayed.
+  const pending = await repository.consumeOAuthRequest({ stateHash: hashRefreshToken(state) });
+  if (!pending) throw unauthorized('Google OAuth state is expired or already used.');
+  if (error || !code) throw unauthorized('Google sign-in was not completed.');
+  return signInGoogle(await google.exchangeCode({ code, codeVerifier: pending.codeVerifier, nonce: pending.nonce }));
+}
+
+// Làm mới phiên bằng refresh token hợp lệ.
+export async function refreshToken({ input }) {
+  const { config } = getAuthContext();
+  requireJwtConfig(config);
+  const result = await withTransaction(async (client) => {
     const oldRefreshHash = hashRefreshToken(input.body.refreshToken);
-    const session = await repository.findRefreshSession({ refreshHash: oldRefreshHash });
+    const session = await repository.findRefreshSession({ refreshHash: oldRefreshHash }, client);
     if (!session) {
-      await repository.revokeReplayedRefreshToken({ refreshHash: oldRefreshHash });
+      await repository.revokeReplayedRefreshToken({ refreshHash: oldRefreshHash }, client);
       return undefined;
     }
     const refreshToken = createRefreshToken();
-    await repository.rotateRefreshToken({ sessionId: session.id, oldRefreshHash, refreshHash: hashRefreshToken(refreshToken) });
-    return { ...await signAccessToken({ userId: session.userId, sessionId: session.id }, config), refreshToken };
+    await repository.rotateRefreshToken(
+      { sessionId: session.id, oldRefreshHash, refreshHash: hashRefreshToken(refreshToken) },
+      client,
+    );
+    return { ...(await signAccessToken({ userId: session.userId, sessionId: session.id }, config)), refreshToken };
   });
   // Revocations must commit even though the HTTP request receives an authentication error.
-  if (!result) throw new AppError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid, expired or already used.');
+  if (!result) throw unauthorized('Refresh token is invalid, expired or already used.');
   return result;
 }
 
 // Thu hồi phiên và token thiết bị liên quan.
-export async function logout({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { database } = await import('../../shared/auth.js');
-  const { createRepository } = await import('./auth.repository.js');
-  const { AppError } = await import('../../shared/errors/app-error.js');
-  if (!user.sessionId) throw new AppError(401, 'INVALID_TOKEN', 'A session access token is required.');
-  await createRepository(database()).revokeSession({ sessionId: user.sessionId, userId: user.id });
+export async function logout({ user }) {
+  if (!user.sessionId) throw unauthorized('A session access token is required.');
+  await repository.revokeSession({ sessionId: user.sessionId, userId: user.id });
   return { success: true };
 }
 
 // Gửi yêu cầu khôi phục mật khẩu.
-export async function requestPasswordReset({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { getAuthContext, requireJwtConfig, normalizeEmail, transaction, challengeHash, createRefreshToken } = await import('../../shared/auth.js');
+export async function requestPasswordReset({ input }) {
   const { config, mailer } = getAuthContext();
-  const { createRepository } = await import('./auth.repository.js');
   requireJwtConfig(config);
   mailer.requireConfigured({ reset: true });
   const email = normalizeEmail(input.body.email);
-  const token = await transaction(async (client) => {
-    const repository = createRepository(client);
-    const account = await repository.findLocalUser({ email, lock: true });
+  const token = await withTransaction(async (client) => {
+    const account = await repository.findLocalUser({ email, lock: true }, client);
     if (!account || account.status !== 'active') return undefined;
     const value = createRefreshToken();
-    await repository.storeChallenge({ userId: account.id, kind: 'password_reset',
-      secretHash: challengeHash(value), expiresAt: new Date(Date.now() + 15 * 60 * 1000) });
+    await repository.storeChallenge(
+      {
+        userId: account.id,
+        kind: 'password_reset',
+        secretHash: challengeHash(value),
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+      client,
+    );
     return value;
   });
   if (token) await mailer.sendPasswordReset({ email, token });
@@ -138,19 +219,36 @@ export async function requestPasswordReset({ user, input } = {}) {
 }
 
 // Đặt lại mật khẩu bằng mã xác minh hợp lệ.
-export async function resetPassword({ user, input } = {}) {
-  // TODO: Kiểm tra quyền, dữ liệu và điều phối repository/transaction.
-  const { getAuthContext, requireJwtConfig, hashPassword, transaction, challengeHash } = await import('../../shared/auth.js');
+export async function resetPassword({ input }) {
   const { config } = getAuthContext();
-  const { createRepository } = await import('./auth.repository.js');
-  const { AppError } = await import('../../shared/errors/app-error.js');
   requireJwtConfig(config);
   const passwordHash = await hashPassword(input.body.newPassword);
-  await transaction(async (client) => {
-    const repository = createRepository(client);
-    const challenge = await repository.consumePasswordReset({ secretHash: challengeHash(input.body.token) });
-    if (!challenge) throw new AppError(401, 'INVALID_RESET_TOKEN', 'Password reset token is invalid or expired.');
-    await repository.updatePassword({ userId: challenge.userId, passwordHash });
+  await withTransaction(async (client) => {
+    const challenge = await repository.consumePasswordReset({ secretHash: challengeHash(input.body.token) }, client);
+    if (!challenge) throw unauthorized('Password reset token is invalid or expired.');
+    await repository.updatePassword({ userId: challenge.userId, passwordHash }, client);
   });
   return { success: true };
+}
+
+async function signInGoogle(identity) {
+  try {
+    return await withTransaction(async (client) => {
+      await repository.lockIdentity({ subject: identity.subject }, client);
+      let profile = await repository.findUserByIdentity({ subject: identity.subject }, client);
+      if (!profile) {
+        profile = await repository.createUserProfile(
+          { email: identity.email, displayName: identity.displayName },
+          client,
+        );
+        await repository.linkIdentity({ userId: profile.id, subject: identity.subject }, client);
+      }
+      if (profile.status !== 'active') throw forbidden('This account is not active.');
+      return issueSession(client, profile.id);
+    });
+  } catch (error) {
+    // A duplicate email never grants access to an existing account without proof of that account.
+    if (error.code === '23505') throw identityConflict();
+    throw error;
+  }
 }
