@@ -10,7 +10,7 @@ import { notFound } from './middlewares/not-found.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createApiRouter } from './routes/index.js';
 import { mountSwagger } from './routes/swagger.js';
-import { createAuthContext, runWithAuthContext, verifyAccessToken as verifyAuthAccessToken } from './shared/auth.js';
+import { createAuthContext, runWithAuthContext, verifyAccessToken as verifyAuthAccessToken } from './modules/auth/auth.helpers.js';
 import { runWithPool } from './database/pool.js';
 
 export function createApp({ config = env, healthRepository, verifyAccessToken, pool, google, mailer } = {}) {
@@ -25,7 +25,7 @@ export function createApp({ config = env, healthRepository, verifyAccessToken, p
     origin(origin, callback) {
       // Reflect the request origin so wildcard mode also supports credentials.
       if (!origin || config.CORS_ORIGINS.includes('*') || config.CORS_ORIGINS.includes(origin)) return callback(null, true);
-      return callback(new AppError(403, 'ORIGIN_NOT_ALLOWED', 'Browser origin is not allowed.'));
+      return callback(new AppError(403, 'Browser origin is not allowed.'));
     },
     exposedHeaders: ['X-Request-Id'],
   }));
@@ -35,7 +35,7 @@ export function createApp({ config = env, healthRepository, verifyAccessToken, p
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler(req, res, next) {
-      next(new AppError(429, 'RATE_LIMITED', 'Too many requests. Please try again later.'));
+      next(new AppError(429, 'Too many requests. Please try again later.'));
     },
   }));
   app.use(express.json({ limit: '1mb' }));
@@ -46,12 +46,12 @@ export function createApp({ config = env, healthRepository, verifyAccessToken, p
   app.use('/api/v2/auth', rateLimit({
     windowMs: 15 * 60 * 1000, limit: config.AUTH_RATE_LIMIT_MAX,
     standardHeaders: 'draft-8', legacyHeaders: false,
-    handler(req, res, next) { next(new AppError(429, 'RATE_LIMITED', 'Too many authentication requests. Please try again later.')); },
+    handler(req, res, next) { next(new AppError(429, 'Too many authentication requests. Please try again later.')); },
   }));
   app.use('/health', createHealthRouter(healthRepository));
   mountSwagger(app);
   app.use('/api/v2', (req, res, next) => runWithAuthContext(authContext, () => runWithPool(pool, next)));
-  app.use('/api/v2', createApiRouter(verifyAccessToken ?? verifyAuthAccessToken, { config }));
+  app.use('/api/v2', createApiRouter(verifyAccessToken ?? verifyAuthAccessToken));
   app.use(notFound);
   app.use(errorHandler);
   return app;

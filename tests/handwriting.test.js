@@ -13,7 +13,7 @@ import { runWithPool } from '../src/database/pool.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { seedRadicalGuides } from '../scripts/lib/radical-guides.js';
 import * as service from '../src/modules/handwriting/handwriting.service.js';
-import { createRepository } from '../src/modules/handwriting/handwriting.repository.js';
+import * as repository from '../src/modules/handwriting/handwriting.repository.js';
 import catalog from '../data/handwriting/radical-guides.json' with { type: 'json' };
 import sources from '../data/handwriting/sources.json' with { type: 'json' };
 
@@ -69,7 +69,7 @@ test('all 214 radicals have unique identities and complete ordered drawing steps
 test('module keeps its original functions while exposing only two read routes', () => {
   const names = ['listStrokeGuides', 'getStrokeGuide', 'evaluateHandwriting'].sort();
   assert.deepEqual(Object.keys(service).sort(), names);
-  assert.deepEqual(Object.keys(createRepository(pool)).sort(), names);
+  assert.deepEqual(Object.keys(repository).sort(), names);
   assert.deepEqual(contracts.handwriting.map((operation) => [operation.method, operation.path]), [
     ['get', '/guides'], ['get', '/guides/:character'],
   ]);
@@ -199,8 +199,8 @@ test('invalid pagination, multiple characters and unknown fields fail validation
 test('turning off Chinese hides both catalog and details, regardless of English configuration', async () => {
   await db.query("UPDATE learning.learning_languages SET enabled=false WHERE code='zh'");
   try {
-    assert.equal((await get('/guides?languageCode=zh').expect(404)).body.error.code, 'LANGUAGE_NOT_AVAILABLE');
-    assert.equal((await get('/guides/%E6%B0%B4').expect(404)).body.error.code, 'RADICAL_GUIDE_NOT_FOUND');
+    assert.equal((await get('/guides?languageCode=zh').expect(404)).body.error.code, 'NOT_FOUND');
+    assert.equal((await get('/guides/%E6%B0%B4').expect(404)).body.error.code, 'NOT_FOUND');
   } finally { await db.query("UPDATE learning.learning_languages SET enabled=true WHERE code='zh'"); }
   await db.query("UPDATE learning.learning_languages SET enabled=false WHERE code='en'");
   try { await get('/guides?languageCode=zh').expect(200); await get('/guides/%E6%B0%B4').expect(200); }
@@ -211,8 +211,8 @@ test('there is no submission or grading endpoint, and legacy functions cannot fa
   for (const method of ['post', 'put', 'patch', 'delete']) {
     await request(app)[method](`${base}/attempts`).set('Authorization', 'Bearer learner').send({ character: '水' }).expect(404);
   }
-  await assert.rejects(service.evaluateHandwriting(), { status: 405, code: 'HANDWRITING_GUIDANCE_ONLY' });
-  await assert.rejects(createRepository(pool).evaluateHandwriting(), { status: 405, code: 'HANDWRITING_GUIDANCE_ONLY' });
+  await assert.rejects(service.evaluateHandwriting(), { status: 405, code: 'METHOD_NOT_ALLOWED' });
+  await assert.rejects(repository.evaluateHandwriting(undefined, pool), { status: 405, code: 'METHOD_NOT_ALLOWED' });
 });
 
 test('OpenAPI documents the Chinese-only guide schemas, coordinate system and absence of grading', async () => {

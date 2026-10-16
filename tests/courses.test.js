@@ -72,8 +72,7 @@ test('courses retain the original service and repository interfaces', async () =
   const service = await import('../src/modules/courses/courses.service.js');
   const repository = await import('../src/modules/courses/courses.repository.js');
   assert.deepEqual(Object.keys(service).sort(), names);
-  assert.deepEqual(Object.keys(repository), ['createRepository']);
-  assert.deepEqual(Object.keys(repository.createRepository(pool)).sort(), names);
+  assert.deepEqual(Object.keys(repository).sort(), names);
 });
 
 test('languages expose only supported boolean feature flags and enabled en/zh', async () => {
@@ -89,7 +88,7 @@ test('languages expose only supported boolean feature flags and enabled en/zh', 
     assert.equal((await get('?languageCode=zh').expect(200)).body.data.items.length, 0);
     for (const suffix of ['', '/units', '/enrollments']) {
       const response = suffix === '/enrollments' ? await enroll(chineseId).expect(404) : await get(`/${chineseId}${suffix}`).expect(404);
-      assert.equal(response.body.error.code, 'COURSE_NOT_FOUND');
+      assert.equal(response.body.error.code, 'NOT_FOUND');
     }
   } finally {
     await db.query("UPDATE learning.learning_languages SET enabled=true WHERE code='zh'");
@@ -137,8 +136,8 @@ test('units are ordered by position and an empty course returns an empty array',
 
 test('draft, archived, unsupported and missing courses cannot be read or enrolled', async () => {
   for (const id of [...Object.values(hidden), randomUUID()]) {
-    for (const suffix of ['', '/units']) assert.equal((await get(`/${id}${suffix}`).expect(404)).body.error.code, 'COURSE_NOT_FOUND');
-    assert.equal((await enroll(id).expect(404)).body.error.code, 'COURSE_NOT_FOUND');
+    for (const suffix of ['', '/units']) assert.equal((await get(`/${id}${suffix}`).expect(404)).body.error.code, 'NOT_FOUND');
+    assert.equal((await enroll(id).expect(404)).body.error.code, 'NOT_FOUND');
   }
   const count = await db.query('SELECT count(*)::int AS count FROM learning.learning_enrollments');
   assert.equal(count.rows[0].count, 0);

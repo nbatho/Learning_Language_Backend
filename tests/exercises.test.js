@@ -121,12 +121,12 @@ afterEach(async () => {
 });
 after(async () => { await db?.close(); });
 
-test('exercises retain their original service exports and repository function signatures', async () => {
+test('exercises export the route handlers, the API shared with practice and matching repository functions', async () => {
   const service = await import('../src/modules/exercises/exercises.service.js');
   const repository = await import('../src/modules/exercises/exercises.repository.js');
-  assert.deepEqual(Object.keys(service).sort(), ['listLessonExercises', 'getExercise', 'submitAnswer', 'submitLessonAttempt', 'getAttempt'].sort());
-  assert.deepEqual(Object.keys(repository), ['createRepository']);
-  for (const name of Object.keys(service)) assert.equal(typeof repository.createRepository(pool)[name], 'function');
+  const handlers = ['listLessonExercises', 'getExercise', 'submitAnswer', 'submitLessonAttempt', 'getAttempt'];
+  assert.deepEqual(Object.keys(service).sort(), [...handlers, 'getAccessibleLesson', 'listExercises', 'findExercise'].sort());
+  for (const name of handlers) assert.equal(typeof repository[name], 'function');
 });
 
 test('GET exercises returns ordered public DTOs without keys, transcripts or private guidance metadata', async () => {
@@ -160,7 +160,7 @@ test('anonymous, invalid and unenrolled users cannot read or submit exercises', 
   await get(`/lessons/${f.lesson.id}`, 'outsider').expect(403);
   await get(`/${f.exercises[0].id}`, 'outsider').expect(403);
   const before = await counts();
-  assert.equal((await post(`/lessons/${f.lesson.id}/attempts`, batchBody(f), 'outsider').expect(403)).body.error.code, 'ENROLLMENT_REQUIRED');
+  assert.equal((await post(`/lessons/${f.lesson.id}/attempts`, batchBody(f), 'outsider').expect(403)).body.error.code, 'FORBIDDEN');
   assert.deepEqual(await counts(), before);
 });
 
@@ -177,7 +177,7 @@ test('draft, archived, assessment-bank and missing lessons remain inaccessible',
 
 test('prerequisite completion unlocks a lesson and disabled language/course features still deny access', async () => {
   const f = fixtures.locked;
-  assert.equal((await get(`/lessons/${f.lesson.id}`).expect(403)).body.error.code, 'LESSON_LOCKED');
+  assert.equal((await get(`/lessons/${f.lesson.id}`).expect(403)).body.error.code, 'FORBIDDEN');
   await post(`/lessons/${f.lesson.id}/attempts`, batchBody(f)).expect(403);
   await post(`/lessons/${fixtures.prerequisite.lesson.id}/attempts`, batchBody(fixtures.prerequisite)).expect(200);
   await get(`/lessons/${f.lesson.id}`).expect(200);
@@ -186,7 +186,7 @@ test('prerequisite completion unlocks a lesson and disabled language/course feat
   finally { await db.query(`UPDATE learning.learning_courses SET feature_flags='{"writing":true,"speaking":true}' WHERE id=$1`, [courses.en.id]); }
   await db.query(`UPDATE learning.learning_courses SET feature_flags='{"writing":false}' WHERE id=$1`, [courses.en.id]);
   try {
-    assert.equal((await get(`/${f.exercises[0].id}`).expect(403)).body.error.code, 'FEATURE_DISABLED');
+    assert.equal((await get(`/${f.exercises[0].id}`).expect(403)).body.error.code, 'FORBIDDEN');
     await post(`/lessons/${f.lesson.id}/attempts`, batchBody(f)).expect(403);
   } finally { await db.query(`UPDATE learning.learning_courses SET feature_flags='{"writing":true,"speaking":true}' WHERE id=$1`, [courses.en.id]); }
   await db.query(`UPDATE learning.learning_languages SET capabilities='{"features":{"writing":false,"speaking":true}}' WHERE code='en'`);
@@ -243,7 +243,7 @@ test('single answers reject wrong option/token IDs, duplicates, incomplete order
   for (const value of ['t1', ['t1'], ['t1', 't1', 't3'], ['t1', 't2', 'unknown'], ['t1', 't2', 't3', 'extra']]) {
     await post(`/${f.exercises[1].id}/attempts`, answerBody(s, value)).expect(422);
   }
-  assert.equal((await post(`/${f.exercises[0].id}/attempts`, answerBody(s, 'o1', { contentVersion: 2 })).expect(409)).body.error.code, 'CONTENT_VERSION_CONFLICT');
+  assert.equal((await post(`/${f.exercises[0].id}/attempts`, answerBody(s, 'o1', { contentVersion: 2 })).expect(409)).body.error.code, 'CONFLICT');
   assert.deepEqual(await counts(), before);
   const alternative = (await post(`/${f.exercises[1].id}/attempts`, answerBody(s, ['t3', 't2', 't1'])).expect(200)).body.data;
   assert.equal(alternative.correct, true);
@@ -269,7 +269,7 @@ test('single-answer idempotency conflicts on changed value, version or resource 
   const first = (await post(`/${f.exercises[0].id}/attempts`, body).expect(200)).body.data;
   const before = await counts();
   for (const changed of [{ value: 'o2' }, { contentVersion: 2 }, { retryOfAnswerId: first.answerId }]) {
-    assert.equal((await post(`/${f.exercises[0].id}/attempts`, { ...body, ...changed }).expect(409)).body.error.code, 'REQUEST_CONFLICT');
+    assert.equal((await post(`/${f.exercises[0].id}/attempts`, { ...body, ...changed }).expect(409)).body.error.code, 'CONFLICT');
   }
   await post(`/${f.exercises[1].id}/attempts`, { ...body, value: ['t1', 't2', 't3'] }).expect(409);
   assert.deepEqual(await counts(), before);
@@ -321,9 +321,9 @@ test('batch validation rejects partial, duplicate, foreign, subjective, stale an
   await post(`/lessons/${f.lesson.id}/attempts`, { ...body, contentVersion: 2 }).expect(409);
   await post(`/lessons/${fixtures.subjective.lesson.id}/attempts`, batchBody(fixtures.subjective)).expect(422);
   const unsupported = await post(`/lessons/${fixtures.unsupported.lesson.id}/attempts`, batchBody(fixtures.unsupported)).expect(422);
-  assert.equal(unsupported.body.error.code, 'EXERCISE_TYPE_NOT_SUPPORTED');
+  assert.equal(unsupported.body.error.code, 'VALIDATION_ERROR');
   const broken = await post(`/lessons/${fixtures.badKey.lesson.id}/attempts`, batchBody(fixtures.badKey)).expect(500);
-  assert.equal(broken.body.error.code, 'INVALID_EXERCISE_CONTENT');
+  assert.equal(broken.body.error.code, 'INTERNAL_ERROR');
   assert.deepEqual(await counts(), before);
   const mixed = (await post(`/lessons/${fixtures.mixed.lesson.id}/attempts`, batchBody(fixtures.mixed)).expect(200)).body.data;
   assert.equal(mixed.totalItems, 2);

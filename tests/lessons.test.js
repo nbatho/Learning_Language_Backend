@@ -10,7 +10,7 @@ import { dataSchemas } from '../src/routes/contracts.js';
 import { runWithPool } from '../src/database/pool.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import * as service from '../src/modules/lessons/lessons.service.js';
-import { createRepository } from '../src/modules/lessons/lessons.repository.js';
+import * as repository from '../src/modules/lessons/lessons.repository.js';
 
 const config = parseEnv({ NODE_ENV: 'test', RATE_LIMIT_MAX: 5000 });
 const base = '/api/v2/lessons';
@@ -98,10 +98,10 @@ before(async () => {
 
 after(async () => { await db?.close(); });
 
-test('lessons retain the five service and repository operations', () => {
+test('lessons expose five service operations; progress data comes from the progress service', () => {
   const names = ['listLessons', 'getLesson', 'getLessonProgress', 'checkLessonAccess', 'publishLesson'].sort();
   assert.deepEqual(Object.keys(service).sort(), names);
-  assert.deepEqual(Object.keys(createRepository(pool)).sort(), names);
+  assert.deepEqual(Object.keys(repository).sort(), names.filter((name) => name !== 'getLessonProgress'));
 });
 
 test('listing follows unit and lesson positions, paginates without gaps and only returns public metadata', async () => {
@@ -153,9 +153,9 @@ test('access requires enrollment, an active learner and completed prerequisites 
   const row = await lesson(en, {}, { status: 'draft' });
   await add('learning_lesson_prerequisites', { lesson_id: row.id, prerequisite_id: prerequisite.id, course_id: en.id });
   await publish(row).expect(200);
-  assert.equal((await get(`/${row.id}`, 'outsider').expect(403)).body.error.code, 'ENROLLMENT_REQUIRED');
+  assert.equal((await get(`/${row.id}`, 'outsider').expect(403)).body.error.code, 'FORBIDDEN');
   await complete(prerequisite, users.other);
-  assert.equal((await get(`/${row.id}`).expect(403)).body.error.code, 'LESSON_LOCKED');
+  assert.equal((await get(`/${row.id}`).expect(403)).body.error.code, 'FORBIDDEN');
   await get(`/${row.id}`, 'other').expect(200);
   await complete(prerequisite);
   await get(`/${row.id}`).expect(200);
@@ -177,7 +177,7 @@ test('hidden lessons, courses and languages do not expose content', async () => 
   }
   hidden.push(await lesson(await course('fr')));
   await publish(await lesson(await course('fr'), {}, { status: 'draft' })).expect(404);
-  for (const row of hidden) assert.equal((await get(`/${row.id}`).expect(404)).body.error.code, 'LESSON_NOT_FOUND');
+  for (const row of hidden) assert.equal((await get(`/${row.id}`).expect(404)).body.error.code, 'NOT_FOUND');
   await get(`/${randomUUID()}`).expect(404);
   await publish({ id: randomUUID(), revision: 1 }).expect(404);
   await get(`?courseId=${randomUUID()}`).expect(404);
@@ -190,11 +190,11 @@ test('hidden lessons, courses and languages do not expose content', async () => 
 test('language and course flags apply to lesson and exercise skills, including mixed lessons', async () => {
   const row = await lesson(en, { skill: 'mixed' });
   await db.query('UPDATE learning.learning_courses SET feature_flags=$2 WHERE id=$1', [en.id, { reading: false }]);
-  try { assert.equal((await get(`/${row.id}`).expect(403)).body.error.code, 'FEATURE_DISABLED'); }
+  try { assert.equal((await get(`/${row.id}`).expect(403)).body.error.code, 'FORBIDDEN'); }
   finally { await db.query("UPDATE learning.learning_courses SET feature_flags='{}' WHERE id=$1", [en.id]); }
   const disabled = await lesson(en, {}, { skill: 'writing' });
   await db.query('UPDATE learning.learning_courses SET feature_flags=$2 WHERE id=$1', [en.id, { writing: true }]);
-  try { assert.equal((await get(`/${disabled.id}`).expect(403)).body.error.code, 'FEATURE_DISABLED'); }
+  try { assert.equal((await get(`/${disabled.id}`).expect(403)).body.error.code, 'FORBIDDEN'); }
   finally { await db.query("UPDATE learning.learning_courses SET feature_flags='{}' WHERE id=$1", [en.id]); }
 });
 
@@ -210,8 +210,6 @@ test('the lessons progress alias returns the same personal history as the progre
   assert.equal(data.attemptCount, 1);
   assert.equal((await get(`/${row.id}/progress`, 'other').expect(200)).body.data.status, 'not_started');
   await get(`/${row.id}/progress`, 'outsider').expect(403);
-  const repositoryProgress = await createRepository(pool).getLessonProgress({ userId: users.learner, lessonId: row.id });
-  assert.equal(repositoryProgress.progress.attemptCount, 1);
 });
 
 test('authentication, publication permission and validation reject invalid requests', async () => {
@@ -232,7 +230,7 @@ test('authentication, publication permission and validation reject invalid reque
 
 test('publication checks expected revision and is idempotent without changing published_at', async () => {
   const row = await lesson(en, {}, { status: 'draft' });
-  assert.equal((await publish(row, 2).expect(409)).body.error.code, 'CONTENT_VERSION_CONFLICT');
+  assert.equal((await publish(row, 2).expect(409)).body.error.code, 'CONFLICT');
   const data = (await publish(row).expect(200)).body.data;
   assert.ok(z.fromJSONSchema(dataSchemas.Lesson).safeParse(data).success);
   assert.equal(data.status, 'published');
@@ -242,7 +240,7 @@ test('publication checks expected revision and is idempotent without changing pu
   assert.deepEqual((await db.query('SELECT published_at FROM learning.learning_lessons WHERE id=$1', [row.id])).rows[0].published_at, timestamp);
   await publish(row, 2).expect(409);
   await db.query("UPDATE learning.learning_lessons SET status='archived' WHERE id=$1", [row.id]);
-  assert.equal((await publish(row).expect(409)).body.error.code, 'LESSON_ARCHIVED');
+  assert.equal((await publish(row).expect(409)).body.error.code, 'CONFLICT');
 });
 
 test('publication rejects unapproved imports, missing exercises/keys, invalid media and stale stimulus references', async () => {
@@ -265,7 +263,7 @@ test('publication rejects unapproved imports, missing exercises/keys, invalid me
       { status: 'draft', published_at: null });
   }
   const disabled = await lesson(en, {}, { status: 'draft', skill: 'writing' });
-  assert.equal((await publish(disabled).expect(403)).body.error.code, 'FEATURE_DISABLED');
+  assert.equal((await publish(disabled).expect(403)).body.error.code, 'FORBIDDEN');
 });
 
 test('publication replaces only the explicitly superseded revision and keeps its content and history', async () => {
@@ -279,14 +277,14 @@ test('publication replaces only the explicitly superseded revision and keeps its
   await get(`/${old.id}`).expect(404);
   assert.equal((await get(`/${old.id}/progress`).expect(200)).body.data.status, 'completed');
   const wrong = await lesson(en, { supersedes_id: old.id }, { status: 'draft' });
-  assert.equal((await publish(wrong).expect(422)).body.error.code, 'INVALID_LESSON_REVISION');
+  assert.equal((await publish(wrong).expect(422)).body.error.code, 'VALIDATION_ERROR');
 });
 
 test('slot conflicts and database failures roll back both publication and archiving', async () => {
   const old = await lesson();
   const occupied = await lesson();
   const row = await lesson(en, { stable_key: old.stable_key, revision: 2, supersedes_id: old.id, position: occupied.position }, { status: 'draft' });
-  assert.equal((await publish(row).expect(409)).body.error.code, 'PUBLICATION_CONFLICT');
+  assert.equal((await publish(row).expect(409)).body.error.code, 'CONFLICT');
   assert.equal((await db.query('SELECT status FROM learning.learning_lessons WHERE id=$1', [old.id])).rows[0].status, 'published');
   assert.equal((await db.query('SELECT status FROM learning.learning_lessons WHERE id=$1', [row.id])).rows[0].status, 'draft');
   await db.query('UPDATE learning.learning_lessons SET position=$2 WHERE id=$1', [row.id, old.position]);

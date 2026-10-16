@@ -48,12 +48,12 @@ src/
   config/env.js             # Đọc và kiểm tra biến môi trường
   database/                 # Pool PostgreSQL và transaction helper
   middlewares/              # Auth, quyền, validation, request ID, lỗi
-  modules/<feature>/        # routes, controller, service, repository, validation
-  modules/health/           # Module mẫu hoạt động đầy đủ
-  routes/index.js           # Mount các module tại /api/v2
+  modules/<feature>/        # contract (route + schema), controller, service, repository
+  modules/health/           # Health check, mount riêng ngoài /api/v2
+  routes/                   # Gộp contract, tự sinh router và mount tại /api/v2
   integrations/             # Adapter dịch vụ ngoài (chưa triển khai)
   jobs/                     # Worker nền (chưa triển khai)
-  shared/                   # AppError, response và logger
+  shared/                   # AppError, response, logger, builder contract, idempotency
 docs/                       # Phạm vi module, hướng dẫn FE và OpenAPI hợp đồng dự kiến
 migrations/                 # 11 migration PostgreSQL, có checksum và transaction
 seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
@@ -68,16 +68,16 @@ Xem [Swagger UI](http://127.0.0.1:3000/api-docs/), [phạm vi module](docs/modul
 
 ## Thêm một endpoint
 
-1. Cập nhật hợp đồng request/response tại `src/routes/contracts.js`, rồi chạy `npm run api:docs`.
-2. Viết SQL có tham số tại repository. Dùng createRepository(client) khi service mở transaction.
-3. Chọn hàm service theo tên nghiệp vụ đã có khung, kiểm tra quyền và gọi repository/transaction cần thiết.
-4. Controller cùng tên nhận req.validated/req.user, gọi service và sendData; chọn mã HTTP phù hợp khi hoàn thiện.
-5. Route được tạo từ hợp đồng, gắn authenticate(adapter), authorize(...) và validate(schema) theo khai báo.
-6. Thêm kiểm thử hành vi thực tế. Các module ngoài auth/user hiện còn ném lỗi 501.
+1. Thêm route vào `src/modules/<name>/<name>.contract.js` (method, path, tên hàm, quyền, `query`/`body`, `data`), rồi chạy `npm run api:docs`.
+2. Viết hàm controller cùng tên: `(req, res)` gọi service với `{ user: req.user, input: req.validated }` rồi `sendData(res, result)`.
+3. Viết hàm service cùng tên: nhận `{ user, input }`, kiểm tra quyền, gọi repository/transaction và trả dữ liệu.
+4. Viết SQL có tham số trong một hàm export của repository: `fn(params, db = getPool())`. Khi service mở transaction, truyền `client` làm tham số cuối.
+5. Router tự gắn authenticate, authorize(...), validate(schema) theo contract rồi gọi controller; không viết route tay.
+6. Thêm kiểm thử hành vi thực tế. Quy ước đầy đủ xem [phạm vi module](docs/modules.md#cấu-trúc-module).
 
 Adapter auth phải xác minh token thực sự (chữ ký, hạn, issuer, audience), trả { id, roles } từ nguồn tin cậy;
 token không hợp lệ trả null hoặc ném AppError(401, ...). Lỗi nhà cung cấp cần ánh xạ thành AppError(503, ...).
-Không mount controller riêng tư trước khi có adapter. Middleware thiếu adapter luôn từ chối truy cập.
+Không mount route riêng tư trước khi có adapter. Middleware thiếu adapter luôn từ chối truy cập.
 
 Các thao tác nộp bài/SRS cần transaction và unique key chống ghi trùng. Mọi query trong transaction phải dùng cùng client.
 Chưa có hệ thống đánh giá chữ viết/phát âm: không tự tạo điểm giả cho phần chưa triển khai.

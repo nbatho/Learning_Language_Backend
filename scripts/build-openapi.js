@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import YAML from 'yaml';
 import { contracts, dataSchemas, requestSchema } from '../src/routes/contracts.js';
+import { ERROR_CODES } from '../src/shared/errors/app-error.js';
 
 const errorResponse = {
   type: 'object',
@@ -10,7 +11,7 @@ const errorResponse = {
       type: 'object',
       required: ['code', 'message'],
       properties: {
-        code: { type: 'string' },
+        code: { type: 'string', enum: Object.values(ERROR_CODES) },
         message: { type: 'string' },
         details: { type: 'array', items: { type: 'object', additionalProperties: true } },
       },
@@ -130,5 +131,5 @@ function buildDocument() {
 }
 
 const document = buildDocument();
-await writeFile(new URL('../docs/openapi.yaml', import.meta.url), YAML.stringify(document), 'utf8');
+await writeFile(new URL('../docs/openapi.yaml', import.meta.url), YAML.stringify(document, { aliasDuplicateObjects: false }), 'utf8');
 console.log('OpenAPI written:', Object.values(contracts).reduce((total, routes) => total + routes.length, 0), 'business operations.');

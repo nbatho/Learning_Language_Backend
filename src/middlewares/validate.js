@@ -1,10 +1,10 @@
-import { AppError } from '../shared/errors/app-error.js';
+import { validationError } from '../shared/errors/app-error.js';
 
 export function validate(schema) {
   return (req, res, next) => {
     const result = schema.safeParse({ body: req.body, params: req.params, query: req.query });
     if (!result.success) {
-      return next(new AppError(422, 'VALIDATION_ERROR', 'Invalid request data.',
+      return next(validationError('Invalid request data.',
         result.error.issues.map(({ path, message }) => ({ field: path.join('.'), message })),
       ));
     }

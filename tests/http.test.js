@@ -31,7 +31,7 @@ test('liveness does not touch the DB; readiness does', async () => {
 
 test('readiness fails without leaking database errors', async () => {
   const res = await request(makeApp(async () => { throw new Error('password=secret'); })).get('/health/ready').expect(503);
-  assert.equal(res.body.error.code, 'DATABASE_UNAVAILABLE');
+  assert.equal(res.body.error.code, 'SERVICE_UNAVAILABLE');
   assert.ok(!JSON.stringify(res.body).includes('secret'));
 });
 
@@ -79,13 +79,13 @@ test('removed community endpoints return 404 for authenticated and anonymous cli
 test('business routes validate input and fail closed until services and auth are configured', async () => {
   const app = makeApp();
   const missingToken = await request(app).get('/api/v2/courses').expect(401);
-  assert.equal(missingToken.body.error.code, 'UNAUTHENTICATED');
+  assert.equal(missingToken.body.error.code, 'UNAUTHORIZED');
   const unconfigured = await request(app).get('/api/v2/courses').set('Authorization', 'Bearer token').expect(503);
-  assert.equal(unconfigured.body.error.code, 'AUTH_NOT_CONFIGURED');
+  assert.equal(unconfigured.body.error.code, 'SERVICE_UNAVAILABLE');
   const badPublicInput = await request(app).post('/api/v2/auth/login').send({ email: 'invalid', password: '' }).expect(422);
   assert.equal(badPublicInput.body.error.code, 'VALIDATION_ERROR');
   const authMissing = await request(app).post('/api/v2/auth/login').send({ email: 'learner@example.com', password: 'password123' }).expect(503);
-  assert.equal(authMissing.body.error.code, 'AUTH_NOT_CONFIGURED');
+  assert.equal(authMissing.body.error.code, 'SERVICE_UNAVAILABLE');
   await request(app).get('/api/v2/unknown-route').expect(404);
 });
 
@@ -104,7 +104,7 @@ test('verified courses routes work and unfinished services still enforce roles',
 test('malformed JSON and large payloads produce safe errors', async () => {
   const app = makeApp();
   const malformed = await request(app).post('/api/v2/auth').set('Content-Type', 'application/json').send('{').expect(400);
-  assert.equal(malformed.body.error.code, 'INVALID_JSON');
+  assert.equal(malformed.body.error.code, 'BAD_REQUEST');
   const large = await request(app).post('/api/v2/auth').send({ text: 'a'.repeat(1024 * 1024) }).expect(413);
   assert.equal(large.body.error.code, 'PAYLOAD_TOO_LARGE');
 });
@@ -144,7 +144,7 @@ test('API rate limiting leaves liveness available', async () => {
   const app = createApp({ config: { ...config, RATE_LIMIT_MAX: 1 }, healthRepository: { checkDatabase: async () => {} } });
   await request(app).get('/api/v2/courses').expect(401);
   const res = await request(app).get('/api/v2/courses').expect(429);
-  assert.equal(res.body.error.code, 'RATE_LIMITED');
+  assert.equal(res.body.error.code, 'TOO_MANY_REQUESTS');
   await request(app).get('/health').expect(200);
 });
 
@@ -160,7 +160,7 @@ test('authentication fails closed when missing or unconfigured', async () => {
   const app = protectedApp();
   await request(app).get('/private').expect(401);
   const res = await request(app).get('/private').set('Authorization', 'Bearer any-token').expect(503);
-  assert.equal(res.body.error.code, 'AUTH_NOT_CONFIGURED');
+  assert.equal(res.body.error.code, 'SERVICE_UNAVAILABLE');
 });
 
 test('verified identity is required and roles are enforced', async () => {

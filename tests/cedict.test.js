@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { buildLexemes, normalizePinyin, parseCedict, toDisplayPinyin } from '../scripts/lib/cedict.js';
 import { insertLexemes } from '../scripts/lib/dictionary-import.js';
-import { createRepository } from '../src/modules/vocabulary/vocabulary.repository.js';
+import * as repository from '../src/modules/vocabulary/vocabulary.repository.js';
 
 const sample = `# CC-CEDICT
 #! format=ts
@@ -85,7 +85,7 @@ test('import skips headwords already in the dictionary and stores English senses
   const { rows: [reviewer] } = await db.query(`INSERT INTO learning.learning_users (display_name) VALUES ('Reviewer') RETURNING id`);
   await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [cedict, reviewer.id]);
   const { rows: [hair] } = await db.query(`SELECT id FROM learning.learning_lexemes WHERE stable_key = 'zh:发|fa4'`);
-  assert.deepEqual(await createRepository(db).getLexeme({ lexemeId: hair.id, locale: 'vi' }), {
+  assert.deepEqual(await repository.getLexeme({ lexemeId: hair.id, locale: 'vi' }, db), {
     id: hair.id, languageCode: 'zh', text: '发', pronunciation: 'fà', pronunciationType: 'pinyin', traditional: ['髮'],
     meanings: [{ senseIndex: 1, locale: 'en', partOfSpeech: null, gloss: 'hair' }], audioUrl: null,
   });

@@ -74,8 +74,8 @@ const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice
 test('course progress counts published lessons by stable key and requires enrollment', async () => {
   assert.deepEqual(await call(getCourseProgress, { params: { courseId: course.id } }),
     { courseId: course.id, completedLessons: 1, totalLessons: 2, percent: 50 });
-  await rejectsWith(call(getCourseProgress, { params: { courseId: course.id } }, outsider), 403, 'NOT_ENROLLED');
-  await rejectsWith(call(getCourseProgress, { params: { courseId: randomUUID() } }), 404, 'COURSE_NOT_FOUND');
+  await rejectsWith(call(getCourseProgress, { params: { courseId: course.id } }, outsider), 403, 'FORBIDDEN');
+  await rejectsWith(call(getCourseProgress, { params: { courseId: randomUUID() } }), 404, 'NOT_FOUND');
 });
 
 test('lesson progress reports completed, unfinished and untouched lessons', async () => {
@@ -86,7 +86,7 @@ test('lesson progress reports completed, unfinished and untouched lessons', asyn
   assert.deepEqual(await call(getLessonProgress, { params: { lessonId: lessons.second.id } }),
     { lessonId: lessons.second.id, completedAt: null, attemptCount: 0, bestScore: null, status: 'in_progress' });
   assert.equal((await call(getLessonProgress, { params: { lessonId: lessons.extra.id } })).status, 'not_started');
-  await rejectsWith(call(getLessonProgress, { params: { lessonId: lessons.draft.id } }), 404, 'LESSON_NOT_FOUND');
+  await rejectsWith(call(getLessonProgress, { params: { lessonId: lessons.draft.id } }), 404, 'NOT_FOUND');
 });
 
 test('study sessions are idempotent, credit only confirmed time and close when silent', async () => {
@@ -94,8 +94,8 @@ test('study sessions are idempotent, credit only confirmed time and close when s
   const first = await call(startStudySession, { body });
   assert.equal(first.status, 'active');
   assert.equal((await call(startStudySession, { body })).id, first.id, 'retry returns the same session');
-  await rejectsWith(call(startStudySession, { body: { ...body, resourceKind: 'review' } }), 409, 'IDEMPOTENCY_CONFLICT');
-  await rejectsWith(call(startStudySession, { body: { ...body, clientRequestId: randomUUID() } }, outsider), 403, 'NOT_ENROLLED');
+  await rejectsWith(call(startStudySession, { body: { ...body, resourceKind: 'review' } }), 409, 'CONFLICT');
+  await rejectsWith(call(startStudySession, { body: { ...body, clientRequestId: randomUUID() } }, outsider), 403, 'FORBIDDEN');
 
   // Pretend the session started a minute ago and the last heartbeat was 40 s ago.
   await db.query(`UPDATE learning.learning_study_sessions SET started_at = started_at - interval '60 seconds',
@@ -109,7 +109,7 @@ test('study sessions are idempotent, credit only confirmed time and close when s
     last_heartbeat_at = last_heartbeat_at - interval '200 seconds' WHERE id = $1`, [first.id]);
   const silent = await call(heartbeatStudySession, { params: { sessionId: first.id }, body: { activeSeconds: 30 } });
   assert.deepEqual([silent.status, silent.activeSeconds], ['ended', 30]);
-  await rejectsWith(call(heartbeatStudySession, { params: { sessionId: first.id }, body: { activeSeconds: 30 } }), 409, 'SESSION_ENDED');
+  await rejectsWith(call(heartbeatStudySession, { params: { sessionId: first.id }, body: { activeSeconds: 30 } }), 409, 'CONFLICT');
   assert.equal((await call(endStudySession, { params: { sessionId: first.id } })).status, 'ended');
 
   const second = await call(startStudySession, { body: { courseId: course.id, clientRequestId: randomUUID() } });
@@ -117,7 +117,7 @@ test('study sessions are idempotent, credit only confirmed time and close when s
   assert.notEqual(second.id, third.id);
   assert.equal((await call(endStudySession, { params: { sessionId: second.id } })).status, 'ended', 'a new session closes the open one');
   assert.equal((await call(endStudySession, { params: { sessionId: third.id } })).status, 'ended');
-  await rejectsWith(call(endStudySession, { params: { sessionId: third.id } }, outsider), 404, 'SESSION_NOT_FOUND');
+  await rejectsWith(call(endStudySession, { params: { sessionId: third.id } }, outsider), 404, 'NOT_FOUND');
 });
 
 test('weekly and monthly stats count time, completions and first answers in the range', async () => {

@@ -58,7 +58,7 @@ test('SM-2 grows the interval 1, 6, then by ease, and a lapse relearns in minute
 test('adding a topic creates due cards once and keeps existing schedules', async () => {
   assert.deepEqual(await call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), { addedCount: 2, existingCount: 0 });
   assert.deepEqual(await call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), { addedCount: 0, existingCount: 2 });
-  await rejectsWith(call(addCardsFromTopic, { params: { topicId: draftTopic.id }, body: {} }), 404, 'TOPIC_NOT_FOUND');
+  await rejectsWith(call(addCardsFromTopic, { params: { topicId: draftTopic.id }, body: {} }), 404, 'NOT_FOUND');
   const due = await call(listDueCards, { query: { languageCode: 'zh' } });
   assert.equal(due.length, 2);
   assert.deepEqual(due.map(({ version, ease }) => [version, ease]), [[1, 2.5], [1, 2.5]]);
@@ -71,9 +71,9 @@ test('a review updates the schedule, replays on retry and rejects stale or reuse
   assert.equal(reviewed.version, 2);
   assert.ok(Math.abs(new Date(reviewed.dueAt) - Date.now() - DAY_MS) < 60 * 1000);
   assert.deepEqual(JSON.parse(JSON.stringify(await review(body))), JSON.parse(JSON.stringify(reviewed)), 'retry replays the stored result');
-  await rejectsWith(review({ ...body, rating: 5 }), 409, 'IDEMPOTENCY_CONFLICT');
-  await rejectsWith(review({ cardId: first.id, rating: 5, expectedVersion: 1 }), 409, 'VERSION_CONFLICT');
-  await rejectsWith(review({ cardId: randomUUID(), rating: 5, expectedVersion: 1 }), 404, 'CARD_NOT_FOUND');
+  await rejectsWith(review({ ...body, rating: 5 }), 409, 'CONFLICT');
+  await rejectsWith(review({ cardId: first.id, rating: 5, expectedVersion: 1 }), 409, 'CONFLICT');
+  await rejectsWith(review({ cardId: randomUUID(), rating: 5, expectedVersion: 1 }), 404, 'NOT_FOUND');
 
   const lapsed = await review({ cardId: second.id, rating: 1, expectedVersion: 1 });
   const { rows: [stored] } = await db.query(`SELECT wrong_count, correct_streak, repetitions FROM learning.learning_review_cards WHERE id = $1`, [second.id]);
@@ -89,11 +89,11 @@ test('a review updates the schedule, replays on retry and rejects stale or reuse
 });
 
 test('course filters require an enrolled course and SRS can be switched off', async () => {
-  await rejectsWith(call(listDueCards, { query: { languageCode: 'zh', courseId: randomUUID() } }), 404, 'COURSE_NOT_FOUND');
+  await rejectsWith(call(listDueCards, { query: { languageCode: 'zh', courseId: randomUUID() } }), 404, 'NOT_FOUND');
   await db.query(`UPDATE learning.learning_languages SET capabilities = jsonb_set(capabilities, '{features,srs}', 'false') WHERE code = 'zh'`);
   try {
-    await rejectsWith(call(listDueCards, { query: { languageCode: 'zh' } }), 403, 'FEATURE_DISABLED');
-    await rejectsWith(call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), 403, 'FEATURE_DISABLED');
+    await rejectsWith(call(listDueCards, { query: { languageCode: 'zh' } }), 403, 'FORBIDDEN');
+    await rejectsWith(call(addCardsFromTopic, { params: { topicId: topic.id }, body: {} }), 403, 'FORBIDDEN');
   } finally {
     await db.query(`UPDATE learning.learning_languages SET capabilities = jsonb_set(capabilities, '{features,srs}', 'true') WHERE code = 'zh'`);
   }

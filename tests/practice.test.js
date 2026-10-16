@@ -111,8 +111,7 @@ test('practice keeps exactly the existing service and repository functions', asy
   const service = await import('../src/modules/practice/practice.service.js');
   const repository = await import('../src/modules/practice/practice.repository.js');
   assert.deepEqual(Object.keys(service).sort(), names);
-  assert.deepEqual(Object.keys(repository), ['createRepository']);
-  assert.deepEqual(Object.keys(repository.createRepository(pool)).sort(), names);
+  assert.deepEqual(Object.keys(repository).sort(), names);
 });
 
 test('writing/speaking prompts paginate accessible subjective exercises without leaking keys', async () => {
@@ -140,7 +139,7 @@ test('writing/speaking prompts paginate accessible subjective exercises without 
 
 test('prompt access requires enrollment, active user, a published course and enabled features', async () => {
   const path = `/writing-prompts?courseId=${courses.en.id}`;
-  assert.equal((await get(path, 'outsider').expect(403)).body.error.code, 'ENROLLMENT_REQUIRED');
+  assert.equal((await get(path, 'outsider').expect(403)).body.error.code, 'FORBIDDEN');
   await get(`/speaking-prompts?courseId=${randomUUID()}`).expect(404);
   await db.query("UPDATE learning.learning_users SET status='suspended' WHERE id=$1", [learner]);
   try { await get(path).expect(403); } finally { await db.query("UPDATE learning.learning_users SET status='active' WHERE id=$1", [learner]); }
@@ -148,7 +147,7 @@ test('prompt access requires enrollment, active user, a published course and ena
   try { await get(path).expect(404); } finally { await db.query("UPDATE learning.learning_courses SET status='published' WHERE id=$1", [courses.en.id]); }
   await db.query("UPDATE learning.learning_languages SET capabilities='{}' WHERE code='en'");
   try {
-    assert.equal((await get(path).expect(403)).body.error.code, 'FEATURE_DISABLED');
+    assert.equal((await get(path).expect(403)).body.error.code, 'FORBIDDEN');
     await post('/sessions', startBody(fixtures.en)).expect(403);
     await post('/self-practice', selfBody(fixtures.en)).expect(403);
   } finally { await db.query(`UPDATE learning.learning_languages SET capabilities=$1 WHERE code='en'`, [{ features: { writing: true, speaking: true } }]); }
@@ -172,8 +171,8 @@ test('start and resume keep a single open session and replay requests without du
     assert.deepEqual((await get(`/sessions/${first.id}`).expect(200)).body.data, first);
     const rows = (await db.query('SELECT count(*)::int AS count FROM learning.learning_practice_sessions WHERE lesson_id=$1 AND user_id=$2', [f.lesson.id, learner])).rows;
     assert.equal(rows[0].count, 1);
-    assert.equal((await post('/sessions', { ...body, contentVersion: 2 }).expect(409)).body.error.code, 'REQUEST_CONFLICT');
-    assert.equal((await post('/sessions', startBody(f, { contentVersion: 2 })).expect(409)).body.error.code, 'CONTENT_VERSION_CONFLICT');
+    assert.equal((await post('/sessions', { ...body, contentVersion: 2 }).expect(409)).body.error.code, 'CONFLICT');
+    assert.equal((await post('/sessions', startBody(f, { contentVersion: 2 })).expect(409)).body.error.code, 'CONFLICT');
   }
 });
 
@@ -188,9 +187,9 @@ test('session start rejects hidden, locked, missing, unenrolled and subjective-o
   const before = await counts();
   for (const f of [fixtures.draft, fixtures.archived, fixtures.bank]) await post('/sessions', startBody(f)).expect(404);
   await post('/sessions', startBody(fixtures.en, { lessonId: randomUUID() })).expect(404);
-  assert.equal((await post('/sessions', startBody(fixtures.locked)).expect(403)).body.error.code, 'LESSON_LOCKED');
+  assert.equal((await post('/sessions', startBody(fixtures.locked)).expect(403)).body.error.code, 'FORBIDDEN');
   await post('/sessions', startBody(fixtures.en), 'outsider').expect(403);
-  assert.equal((await post('/sessions', startBody(fixtures.subjective)).expect(422)).body.error.code, 'NO_PRACTICE_EXERCISES');
+  assert.equal((await post('/sessions', startBody(fixtures.subjective)).expect(422)).body.error.code, 'VALIDATION_ERROR');
   assert.deepEqual(await counts(), before);
 });
 
@@ -226,7 +225,7 @@ test('session progress uses first answers only; retries cannot inflate the origi
   assert.equal(complete.answeredExerciseIds.length, 2);
   await answer(0, 'yes', { retryOfAnswerId: first.answerId });
   assert.deepEqual((await get(`/sessions/${session.id}`).expect(200)).body.data, complete);
-  assert.equal((await post(`/sessions/${session.id}/abandon`).expect(409)).body.error.code, 'SESSION_CLOSED');
+  assert.equal((await post(`/sessions/${session.id}/abandon`).expect(409)).body.error.code, 'CONFLICT');
   const progress = (await db.query('SELECT attempt_count, best_correct, total_items FROM learning.learning_lesson_progress WHERE lesson_id=$1 AND user_id=$2', [f.lesson.id, learner])).rows[0];
   assert.deepEqual(progress, { attempt_count: 1, best_correct: 1, total_items: 2 });
 });
@@ -261,7 +260,7 @@ test('self-practice records actual activity, replays safely and never creates a 
       assert.equal(activity.exercise_id, body.promptId);
       assert.equal(activity.occurred_at.toISOString(), body.practicedAt);
       assert.deepEqual(activity.metadata, { skill, durationSeconds: body.durationSeconds });
-      assert.equal((await post('/self-practice', { ...body, durationSeconds: 121 }).expect(409)).body.error.code, 'REQUEST_CONFLICT');
+      assert.equal((await post('/self-practice', { ...body, durationSeconds: 121 }).expect(409)).body.error.code, 'CONFLICT');
     }
     const progress = (await db.query('SELECT attempt_count, best_correct, total_items, completed_at, self_practiced_at FROM learning.learning_lesson_progress WHERE lesson_id=$1 AND user_id=$2', [f.lesson.id, learner])).rows[0];
     assert.equal(progress.attempt_count, 0);

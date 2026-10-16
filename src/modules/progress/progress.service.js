@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
-import { createRepository } from './progress.repository.js';
+import * as repository from './progress.repository.js';
 import { withTransaction } from '../../database/transaction.js';
-import { AppError } from '../../shared/errors/app-error.js';
+import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
+import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
 
 // Tiến độ theo khóa, phiên học và thống kê tuần/tháng; tách loại kết quả.
-// Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
 // `pool` is only passed by tests; routes use the shared pool.
 
 // No time is credited after this long without a heartbeat (clients send one every 30 s).
@@ -13,27 +12,26 @@ const START_SCOPE = 'study_session.start';
 
 const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : null);
 
-async function requireCourse(repository, { userId, courseId }) {
-  const access = await repository.getCourseAccess({ userId, courseId });
-  if (!access) throw new AppError(404, 'COURSE_NOT_FOUND', 'Course was not found.');
-  if (!access.enrolled) throw new AppError(403, 'NOT_ENROLLED', 'Enroll in this course to see its progress.');
+async function requireCourse({ userId, courseId }, db) {
+  const access = await repository.getCourseAccess({ userId, courseId }, db);
+  if (!access) throw notFound('Course was not found.');
+  if (!access.enrolled) throw forbidden('Enroll in this course to see its progress.');
 }
 
 // Lấy tiến độ khóa học từ view và lượt học.
 export async function getCourseProgress({ user, input, pool } = {}) {
   const { courseId } = input.params;
-  const repository = createRepository(pool);
-  await requireCourse(repository, { userId: user.id, courseId });
-  const { completedLessons, totalLessons } = await repository.getCourseProgress({ userId: user.id, courseId });
+  await requireCourse({ userId: user.id, courseId }, pool);
+  const { completedLessons, totalLessons } = await repository.getCourseProgress({ userId: user.id, courseId }, pool);
   return { courseId, completedLessons, totalLessons, percent: percent(completedLessons, totalLessons) ?? 0 };
 }
 
 // Lấy tiến độ bài, kể cả phiên mobile chưa hoàn thành.
 export async function getLessonProgress({ user, input, pool } = {}) {
   const { lessonId } = input.params;
-  const lesson = await createRepository(pool).getLessonProgress({ userId: user.id, lessonId });
-  if (!lesson) throw new AppError(404, 'LESSON_NOT_FOUND', 'Lesson was not found.');
-  if (!lesson.enrolled) throw new AppError(403, 'NOT_ENROLLED', 'Enroll in this course to see its progress.');
+  const lesson = await repository.getLessonProgress({ userId: user.id, lessonId }, pool);
+  if (!lesson) throw notFound('Lesson was not found.');
+  if (!lesson.enrolled) throw forbidden('Enroll in this course to see its progress.');
   const { progress } = lesson;
   return {
     lessonId,
@@ -69,14 +67,20 @@ function addMonth(date) {
 async function getStats({ user, input, pool }, nextDate) {
   const { courseId = null, from, timezone } = input.query;
   if (!validTimezone(timezone)) {
-    throw new AppError(422, 'VALIDATION_ERROR', 'Invalid request data.', [{ field: 'query.timezone', message: 'Unknown IANA time zone' }]);
+    throw validationError('Invalid request data.', [{ field: 'query.timezone', message: 'Unknown IANA time zone' }]);
   }
-  const repository = createRepository(pool);
-  if (courseId) await requireCourse(repository, { userId: user.id, courseId });
+  if (courseId) await requireCourse({ userId: user.id, courseId }, pool);
   const to = nextDate(from);
-  const stats = await repository.getStats({ userId: user.id, courseId, from, to, timezone });
-  return { from, to, timezone, activeSeconds: stats.activeSeconds, completedLessons: stats.completedLessons,
-    reviewedLexemes: stats.reviewedLexemes, accuracy: stats.accuracy === null ? null : Math.round(stats.accuracy * 1000) / 10 };
+  const stats = await repository.getStats({ userId: user.id, courseId, from, to, timezone }, pool);
+  return {
+    from,
+    to,
+    timezone,
+    activeSeconds: stats.activeSeconds,
+    completedLessons: stats.completedLessons,
+    reviewedLexemes: stats.reviewedLexemes,
+    accuracy: stats.accuracy === null ? null : Math.round(stats.accuracy * 1000) / 10,
+  };
 }
 
 // Tổng hợp thống kê theo tuần và múi giờ. Khoảng [from, to) gồm 7 ngày.
@@ -92,26 +96,27 @@ export async function getMonthlyStats(context = {}) {
 // Mở phiên học của người dùng. Phiên đang mở trước đó được đóng tại heartbeat cuối.
 export async function startStudySession({ user, input, pool } = {}) {
   const { courseId, resourceKind = 'lesson', clientRequestId } = input.body;
-  const payloadHash = createHash('sha256').update(JSON.stringify({ courseId, resourceKind })).digest('hex');
+  const request = { userId: user.id, scope: START_SCOPE, requestId: clientRequestId };
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockUser({ userId: user.id });
-    const previous = await repository.claimRequest({ userId: user.id, scope: START_SCOPE, clientRequestId, payloadHash });
-    if (previous?.conflict) {
-      throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'This clientRequestId was already used for a different session.');
-    }
-    if (previous) return previous.response;
-    await requireCourse(repository, { userId: user.id, courseId });
-    await repository.closeActiveSession({ userId: user.id });
-    const session = await repository.createSession({ userId: user.id, courseId, resourceKind });
-    await repository.saveResponse({ userId: user.id, scope: START_SCOPE, clientRequestId, response: session });
+    const requests = createRequestLog(client);
+    await repository.lockUser({ userId: user.id }, client);
+    const previous = await requests.claim({
+      ...request,
+      payloadHash: hashPayload({ courseId, resourceKind }),
+      onConflict: () => conflict('This clientRequestId was already used for a different session.'),
+    });
+    if (previous !== null) return previous;
+    await requireCourse({ userId: user.id, courseId }, client);
+    await repository.closeActiveSession({ userId: user.id }, client);
+    const session = await repository.createSession({ userId: user.id, courseId, resourceKind }, client);
+    await requests.save({ ...request, response: session });
     return session;
   }, pool);
 }
 
-async function lockOwnSession(repository, { userId, sessionId }) {
-  const session = await repository.lockSession({ userId, sessionId });
-  if (!session) throw new AppError(404, 'SESSION_NOT_FOUND', 'Study session was not found.');
+async function lockOwnSession({ userId, sessionId }, db) {
+  const session = await repository.lockSession({ userId, sessionId }, db);
+  if (!session) throw notFound('Study session was not found.');
   return session;
 }
 
@@ -123,14 +128,13 @@ export async function heartbeatStudySession({ user, input, pool } = {}) {
   const { sessionId } = input.params;
   const { activeSeconds } = input.body;
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    const session = await lockOwnSession(repository, { userId: user.id, sessionId });
-    if (session.status === 'ended') throw new AppError(409, 'SESSION_ENDED', 'This study session has ended. Start a new one.');
+    const session = await lockOwnSession({ userId: user.id, sessionId }, client);
+    if (session.status === 'ended') throw conflict('This study session has ended. Start a new one.');
     if (session.idleSeconds > HEARTBEAT_TIMEOUT_SECONDS) {
-      return repository.endSession({ sessionId, atLastHeartbeat: true });
+      return repository.endSession({ sessionId, atLastHeartbeat: true }, client);
     }
     const creditedSeconds = Math.min(activeSeconds, Math.floor(session.idleSeconds));
-    return repository.recordHeartbeat({ sessionId, creditedSeconds });
+    return repository.recordHeartbeat({ sessionId, creditedSeconds }, client);
   }, pool);
 }
 
@@ -138,9 +142,11 @@ export async function heartbeatStudySession({ user, input, pool } = {}) {
 export async function endStudySession({ user, input, pool } = {}) {
   const { sessionId } = input.params;
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    const session = await lockOwnSession(repository, { userId: user.id, sessionId });
+    const session = await lockOwnSession({ userId: user.id, sessionId }, client);
     if (session.status === 'ended') return publicSession(session);
-    return repository.endSession({ sessionId, atLastHeartbeat: session.idleSeconds > HEARTBEAT_TIMEOUT_SECONDS });
+    return repository.endSession(
+      { sessionId, atLastHeartbeat: session.idleSeconds > HEARTBEAT_TIMEOUT_SECONDS },
+      client,
+    );
   }, pool);
 }

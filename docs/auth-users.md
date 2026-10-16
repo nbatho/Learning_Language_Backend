@@ -3,7 +3,7 @@
 Các route bên dưới đã triển khai trong backend Express. Base path: `/api/v2`.
 PostgreSQL được truy cập qua backend; Android không nhận credential database, JWT secret hay Google client secret.
 
-Auth/user giữ 5 file ban đầu của từng module: controller, service, repository, routes và validation. `auth.service.js` giữ 7 hàm gốc, `users.service.js` giữ 6 hàm gốc; chỉ triển khai logic trong TODO, giữ nguyên chữ ký và chú thích bên ngoài. Các hàm controller cũ giữ nguyên; controller Google/OTP bổ sung gọi luồng tương ứng trong `shared/auth.js` rồi `sendData`. `auth.routes.js` xử lý cookie/redirect và cấu hình status 201. Hàm hỗ trợ JWT (`jsonwebtoken`), bcrypt và context nằm trong `shared/auth.js`; adapter Google/Resend nằm trong `integrations/auth-providers.js`; SQL ở repository. Kết nối DB theo từng app/request được truyền qua context tại lớp database, không thay cấu hình toàn cục.
+Module auth gồm: `auth.contract.js` (12 route, status 201 cho đăng ký), `auth.controller.js` (lớp HTTP, gồm cookie state và redirect của Google OAuth), `auth.service.js` (mọi luồng đăng ký/OTP/đăng nhập/Google/refresh/đăng xuất/đặt lại mật khẩu), `auth.helpers.js` (JWT bằng `jsonwebtoken`, bcrypt, context config/Google/mailer, `verifyAccessToken` cho middleware) và `auth.repository.js` (SQL). Module users gồm contract, controller, service (6 route + `findProfile` cho auth) và repository. Adapter Google/Resend nằm trong `integrations/auth-providers.js`. Kết nối DB theo từng app/request được truyền qua context tại lớp database, không thay cấu hình toàn cục.
 
 ## Cấu hình và chạy
 
@@ -17,7 +17,7 @@ Auth/user giữ 5 file ban đầu của từng module: controller, service, repo
    Đặt kết quả vào `JWT_SECRET`; giữ `JWT_ISSUER` và `JWT_AUDIENCE` giống nhau ở mọi instance backend. Đổi secret làm token/challenge hiện tại mất hiệu lực.
 3. Cho đăng nhập Google trên Android, tạo OAuth client theo ứng dụng/package và SHA của bản ký. Cấu hình SDK xin ID token với **Web/server client ID**, rồi thêm audience thực tế đó vào `GOOGLE_CLIENT_IDS` (danh sách phân cách bằng dấu phẩy).
 4. Cho đăng nhập qua trình duyệt, cấu hình `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` của Web OAuth client và `GOOGLE_REDIRECT_URI`. Đăng ký chính xác redirect URI này trong Google Cloud Console. Ví dụ local: `http://127.0.0.1:3000/api/v2/auth/google/callback`. Giữ cùng hostname khi mở authorize và callback để cookie hoạt động. Production dùng HTTPS.
-5. Đăng ký email/password, gửi lại OTP và khôi phục mật khẩu dùng SDK `resend`. Điền `RESEND_API_KEY` từ Resend dashboard và `RESEND_FROM`, ví dụ `Learning Language <auth@your-domain.com>`, với domain đã xác minh trên Resend. Cấu hình `PASSWORD_RESET_URL` là trang frontend tiếp nhận `?token=...`; trang đó gọi API đặt lại mật khẩu. Google login không cần Resend. Request gửi email có timeout 10 giây; provider từ chối hoặc lỗi mạng trả 503 `EMAIL_UNAVAILABLE`.
+5. Đăng ký email/password, gửi lại OTP và khôi phục mật khẩu dùng SDK `resend`. Điền `RESEND_API_KEY` từ Resend dashboard và `RESEND_FROM`, ví dụ `Learning Language <auth@your-domain.com>`, với domain đã xác minh trên Resend. Cấu hình `PASSWORD_RESET_URL` là trang frontend tiếp nhận `?token=...`; trang đó gọi API đặt lại mật khẩu. Google login không cần Resend. Request gửi email có timeout 10 giây; provider từ chối hoặc lỗi mạng trả 503 `SERVICE_UNAVAILABLE`.
 6. Sau khi chọn đúng database và xem migration, áp dụng schema mới:
 
    ```powershell
@@ -49,7 +49,7 @@ Android có thể cấu hình `PASSWORD_RESET_URL=learninglanguage://auth/reset-
 | POST | `/auth/password/reset-request` | `{email}`; gửi liên kết reset nếu có tài khoản local đang hoạt động. Response thành công luôn `{success:true}`. |
 | POST | `/auth/password/reset` | `{token,newPassword}`; mật khẩu tối thiểu 8 ký tự, tối đa 72 byte UTF-8; token một lần, hạn 15 phút; đổi mật khẩu và thu hồi mọi phiên của user. |
 
-Google token được xác minh bằng `google-auth-library`: chữ ký RSA, issuer, audience, thời hạn và email đã xác minh. User Google được nhận diện bằng `sub`; việc đổi email ở Google không tạo user mới. Trùng email với user đã có nhưng chưa liên kết trả `409 IDENTITY_CONFLICT`. Đăng nhập tài khoản hiện có và gọi `/auth/google/link` để liên kết. Backend không cấp quyền truy cập tài khoản hiện có chỉ vì email trong Google token trùng nhau.
+Google token được xác minh bằng `google-auth-library`: chữ ký RSA, issuer, audience, thời hạn và email đã xác minh. User Google được nhận diện bằng `sub`; việc đổi email ở Google không tạo user mới. Trùng email với user đã có nhưng chưa liên kết trả `409 CONFLICT`. Đăng nhập tài khoản hiện có và gọi `/auth/google/link` để liên kết. Backend không cấp quyền truy cập tài khoản hiện có chỉ vì email trong Google token trùng nhau.
 
 Session khi đăng nhập:
 

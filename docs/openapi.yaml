@@ -96,7 +96,7 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: &a5
+                  data:
                     type: object
                     additionalProperties: false
                     properties:
@@ -202,7 +202,7 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: &a1
+                  data:
                     type: object
                     additionalProperties: false
                     properties:
@@ -291,7 +291,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -549,7 +556,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -906,7 +920,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -974,7 +995,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -1055,7 +1083,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -1268,7 +1303,7 @@ paths:
                   maxLength: 100
                 preferredLanguage:
                   type: string
-                  enum: &a2
+                  enum:
                     - en
                     - zh
                 timezone:
@@ -1368,7 +1403,9 @@ paths:
               properties:
                 preferredLanguage:
                   type: string
-                  enum: *a2
+                  enum:
+                    - en
+                    - zh
                 timezone:
                   type: string
                   minLength: 1
@@ -1485,7 +1522,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -1591,7 +1635,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -1766,7 +1817,9 @@ paths:
           required: false
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
         - name: limit
           in: query
           required: false
@@ -2065,10 +2118,10 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: &a3
+                  data:
                     type: object
                     additionalProperties: false
-                    properties: &a8
+                    properties:
                       vocabulary:
                         type: boolean
                       srs:
@@ -2093,7 +2146,7 @@ paths:
                         type: boolean
                       planner:
                         type: boolean
-                    required: &a9 []
+                    required: []
                   requestId:
                     type: string
                     format: uuid
@@ -2149,7 +2202,35 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a3
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      vocabulary:
+                        type: boolean
+                      srs:
+                        type: boolean
+                      grammar:
+                        type: boolean
+                      listening:
+                        type: boolean
+                      reading:
+                        type: boolean
+                      writing:
+                        type: boolean
+                      speaking:
+                        type: boolean
+                      pronunciation:
+                        type: boolean
+                      ocr:
+                        type: boolean
+                      assessment:
+                        type: boolean
+                      games:
+                        type: boolean
+                      planner:
+                        type: boolean
+                    required: []
                   requestId:
                     type: string
                     format: uuid
@@ -2195,7 +2276,35 @@ paths:
         required: true
         content:
           application/json:
-            schema: *a3
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                vocabulary:
+                  type: boolean
+                srs:
+                  type: boolean
+                grammar:
+                  type: boolean
+                listening:
+                  type: boolean
+                reading:
+                  type: boolean
+                writing:
+                  type: boolean
+                speaking:
+                  type: boolean
+                pronunciation:
+                  type: boolean
+                ocr:
+                  type: boolean
+                assessment:
+                  type: boolean
+                games:
+                  type: boolean
+                planner:
+                  type: boolean
+              required: []
   /api/v2/features/languages/{languageCode}:
     patch:
       tags:
@@ -2213,7 +2322,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
       responses:
         "200":
           description: Kết quả khi nghiệp vụ được triển khai
@@ -2225,7 +2336,35 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a3
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      vocabulary:
+                        type: boolean
+                      srs:
+                        type: boolean
+                      grammar:
+                        type: boolean
+                      listening:
+                        type: boolean
+                      reading:
+                        type: boolean
+                      writing:
+                        type: boolean
+                      speaking:
+                        type: boolean
+                      pronunciation:
+                        type: boolean
+                      ocr:
+                        type: boolean
+                      assessment:
+                        type: boolean
+                      games:
+                        type: boolean
+                      planner:
+                        type: boolean
+                    required: []
                   requestId:
                     type: string
                     format: uuid
@@ -2271,7 +2410,35 @@ paths:
         required: true
         content:
           application/json:
-            schema: *a3
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                vocabulary:
+                  type: boolean
+                srs:
+                  type: boolean
+                grammar:
+                  type: boolean
+                listening:
+                  type: boolean
+                reading:
+                  type: boolean
+                writing:
+                  type: boolean
+                speaking:
+                  type: boolean
+                pronunciation:
+                  type: boolean
+                ocr:
+                  type: boolean
+                assessment:
+                  type: boolean
+                games:
+                  type: boolean
+                planner:
+                  type: boolean
+              required: []
   /api/v2/lessons:
     get:
       tags:
@@ -2855,7 +3022,7 @@ paths:
                   minimum: 1
                   maximum: 2147483647
                 value:
-                  oneOf: &a4
+                  oneOf:
                     - type: string
                       minLength: 1
                       maxLength: 200
@@ -2993,7 +3160,16 @@ paths:
                         type: string
                         format: uuid
                       value:
-                        oneOf: *a4
+                        oneOf:
+                          - type: string
+                            minLength: 1
+                            maxLength: 200
+                          - type: array
+                            items:
+                              type: string
+                              minLength: 1
+                              maxLength: 100
+                            maxItems: 100
                     required:
                       - exerciseId
                       - value
@@ -3019,7 +3195,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
         - name: q
           in: query
           required: true
@@ -3114,7 +3292,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
       responses:
         "200":
           description: Kết quả khi nghiệp vụ được triển khai
@@ -3179,14 +3359,14 @@ paths:
         - name: limit
           in: query
           required: false
-          schema: &a6
+          schema:
             type: integer
             minimum: 1
             maximum: 100
         - name: cursor
           in: query
           required: false
-          schema: &a7
+          schema:
             type: string
             minLength: 1
             maxLength: 500
@@ -3382,7 +3562,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
         - name: courseId
           in: query
           required: false
@@ -3456,7 +3638,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
         - name: courseId
           in: query
           required: false
@@ -3484,8 +3668,7 @@ paths:
                         maximum: 2147483647
                       nextDueAt:
                         anyOf:
-                          - &a16
-                            type: string
+                          - type: string
                             format: date-time
                           - type: "null"
                       cards:
@@ -3719,7 +3902,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
         - name: limit
           in: query
           required: false
@@ -3807,7 +3992,9 @@ paths:
           required: true
           schema:
             type: string
-            enum: *a2
+            enum:
+              - en
+              - zh
         - name: level
           in: query
           required: false
@@ -4587,7 +4774,20 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a5
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        minLength: 1
+                        maxLength: 40
+                    required:
+                      - id
+                      - status
                   requestId:
                     type: string
                     format: uuid
@@ -5403,7 +5603,7 @@ paths:
               additionalProperties: false
               properties:
                 value:
-                  oneOf: &a14
+                  oneOf:
                     - type: string
                       minLength: 1
                       maxLength: 50000
@@ -5590,7 +5790,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -5790,7 +5997,20 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a5
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        minLength: 1
+                        maxLength: 40
+                    required:
+                      - id
+                      - status
                   requestId:
                     type: string
                     format: uuid
@@ -6445,7 +6665,7 @@ paths:
                   maxLength: 100
                 windows:
                   type: array
-                  items: &a15
+                  items:
                     type: object
                     additionalProperties: false
                     properties:
@@ -6936,7 +7156,20 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a5
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        minLength: 1
+                        maxLength: 40
+                    required:
+                      - id
+                      - status
                   requestId:
                     type: string
                     format: uuid
@@ -7023,7 +7256,14 @@ paths:
                   - data
                   - requestId
                 properties:
-                  data: *a1
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
                   requestId:
                     type: string
                     format: uuid
@@ -7072,11 +7312,17 @@ paths:
         - name: limit
           in: query
           required: false
-          schema: *a6
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
         - name: cursor
           in: query
           required: false
-          schema: *a7
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
       responses:
         "200":
           description: Kết quả khi nghiệp vụ được triển khai
@@ -7625,6 +7871,28 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    AuthSession:
+      type: object
+      additionalProperties: false
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 64
+        expiresAt:
+          type: string
+          format: date-time
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - accessToken
+        - refreshToken
+        - expiresAt
+        - user
     UserProfile:
       type: object
       additionalProperties: false
@@ -7645,7 +7913,9 @@ components:
         preferredLanguage:
           anyOf:
             - type: string
-              enum: *a2
+              enum:
+                - en
+                - zh
             - type: "null"
         timezone:
           type: string
@@ -7683,35 +7953,15 @@ components:
         - roles
         - createdAt
         - updatedAt
-    AuthSession:
-      type: object
-      additionalProperties: false
-      properties:
-        accessToken:
-          type: string
-          minLength: 1
-          maxLength: 4096
-        refreshToken:
-          type: string
-          minLength: 1
-          maxLength: 64
-        expiresAt:
-          type: string
-          format: date-time
-        user:
-          $ref: "#/components/schemas/UserProfile"
-      required:
-        - accessToken
-        - refreshToken
-        - expiresAt
-        - user
     Language:
       type: object
       additionalProperties: false
       properties:
         code:
           type: string
-          enum: *a2
+          enum:
+            - en
+            - zh
         name:
           type: string
           minLength: 1
@@ -7719,8 +7969,32 @@ components:
         capabilities:
           type: object
           additionalProperties: false
-          properties: *a8
-          required: *a9
+          properties:
+            vocabulary:
+              type: boolean
+            srs:
+              type: boolean
+            grammar:
+              type: boolean
+            listening:
+              type: boolean
+            reading:
+              type: boolean
+            writing:
+              type: boolean
+            speaking:
+              type: boolean
+            pronunciation:
+              type: boolean
+            ocr:
+              type: boolean
+            assessment:
+              type: boolean
+            games:
+              type: boolean
+            planner:
+              type: boolean
+          required: []
       required:
         - code
         - name
@@ -7734,7 +8008,9 @@ components:
           format: uuid
         languageCode:
           type: string
-          enum: *a2
+          enum:
+            - en
+            - zh
         title:
           type: string
           minLength: 1
@@ -7750,8 +8026,32 @@ components:
         featureFlags:
           type: object
           additionalProperties: false
-          properties: *a8
-          required: *a9
+          properties:
+            vocabulary:
+              type: boolean
+            srs:
+              type: boolean
+            grammar:
+              type: boolean
+            listening:
+              type: boolean
+            reading:
+              type: boolean
+            writing:
+              type: boolean
+            speaking:
+              type: boolean
+            pronunciation:
+              type: boolean
+            ocr:
+              type: boolean
+            assessment:
+              type: boolean
+            games:
+              type: boolean
+            planner:
+              type: boolean
+          required: []
       required:
         - id
         - languageCode
@@ -7840,166 +8140,6 @@ components:
         - title
         - contentVersion
         - status
-    RadicalSummary:
-      type: object
-      additionalProperties: false
-      properties:
-        guideId:
-          type: string
-          format: uuid
-        languageCode:
-          type: string
-          enum: &a10
-            - zh
-        radicalNumber:
-          type: integer
-          minimum: 1
-          maximum: 214
-        character:
-          type: string
-          minLength: 1
-          maxLength: 10
-        symbol:
-          type: string
-          minLength: 1
-          maxLength: 10
-        strokeCount:
-          type: integer
-          minimum: 1
-          maximum: 30
-        variants:
-          type: array
-          items: &a11
-            type: string
-            minLength: 1
-            maxLength: 10
-          maxItems: 20
-      required:
-        - guideId
-        - languageCode
-        - radicalNumber
-        - character
-        - symbol
-        - strokeCount
-        - variants
-    RadicalGuide:
-      type: object
-      additionalProperties: false
-      properties:
-        guideId:
-          type: string
-          format: uuid
-        languageCode:
-          type: string
-          enum: *a10
-        radicalNumber:
-          type: integer
-          minimum: 1
-          maximum: 214
-        character:
-          type: string
-          minLength: 1
-          maxLength: 10
-        symbol:
-          type: string
-          minLength: 1
-          maxLength: 10
-        strokeCount:
-          type: integer
-          minimum: 1
-          maximum: 30
-        variants:
-          type: array
-          items: *a11
-          maxItems: 20
-        guidance:
-          type: array
-          items:
-            type: string
-            minLength: 1
-            maxLength: 1000
-          maxItems: 10
-        coordinateSystem:
-          type: object
-          additionalProperties: false
-          properties:
-            viewBox:
-              type: string
-              minLength: 1
-              maxLength: 100
-            transform:
-              type: string
-              minLength: 1
-              maxLength: 100
-          required:
-            - viewBox
-            - transform
-        strokes:
-          type: array
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              order:
-                type: integer
-                minimum: 1
-                maximum: 30
-              nextOrder:
-                anyOf:
-                  - type: integer
-                    minimum: 1
-                    maximum: 30
-                  - type: "null"
-              instruction:
-                type: string
-                minLength: 1
-                maxLength: 1000
-              startPoint:
-                type: array
-                items: &a12
-                  type: number
-                  minimum: -1024
-                  maximum: 2048
-                minItems: 2
-                maxItems: 2
-              endPoint:
-                type: array
-                items: *a12
-                minItems: 2
-                maxItems: 2
-              path:
-                type: string
-                minLength: 1
-                maxLength: 5000
-              median:
-                type: array
-                items:
-                  type: array
-                  items: *a12
-                  minItems: 2
-                  maxItems: 2
-                maxItems: 500
-                minItems: 2
-            required:
-              - order
-              - nextOrder
-              - instruction
-              - startPoint
-              - endPoint
-              - path
-              - median
-          maxItems: 30
-      required:
-        - guideId
-        - languageCode
-        - radicalNumber
-        - character
-        - symbol
-        - strokeCount
-        - variants
-        - guidance
-        - coordinateSystem
-        - strokes
     Exercise:
       type: object
       additionalProperties: false
@@ -8056,6 +8196,55 @@ components:
         - type
         - skill
         - prompt
+    AnswerResult:
+      type: object
+      additionalProperties: false
+      properties:
+        answerId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        exerciseId:
+          type: string
+          format: uuid
+        correct:
+          type: boolean
+        completedSentence:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 5000
+            - type: "null"
+        explanation:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 5000
+            - type: "null"
+        answeredCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        sessionStatus:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+        - answerId
+        - sessionId
+        - exerciseId
+        - correct
+        - completedSentence
+        - explanation
+        - answeredCount
+        - totalCount
+        - sessionStatus
     Lexeme:
       type: object
       additionalProperties: false
@@ -8065,7 +8254,9 @@ components:
           format: uuid
         languageCode:
           type: string
-          enum: *a2
+          enum:
+            - en
+            - zh
         text:
           type: string
           minLength: 1
@@ -8153,7 +8344,9 @@ components:
           format: uuid
         languageCode:
           type: string
-          enum: *a2
+          enum:
+            - en
+            - zh
         title:
           type: string
           minLength: 1
@@ -8198,7 +8391,9 @@ components:
           format: uuid
         languageCode:
           type: string
-          enum: *a2
+          enum:
+            - en
+            - zh
         title:
           type: string
           minLength: 1
@@ -8225,6 +8420,176 @@ components:
         - level
         - explanation
         - examples
+    RadicalSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        guideId:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+          enum:
+            - zh
+        radicalNumber:
+          type: integer
+          minimum: 1
+          maximum: 214
+        character:
+          type: string
+          minLength: 1
+          maxLength: 10
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 10
+        strokeCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        variants:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 10
+          maxItems: 20
+      required:
+        - guideId
+        - languageCode
+        - radicalNumber
+        - character
+        - symbol
+        - strokeCount
+        - variants
+    RadicalGuide:
+      type: object
+      additionalProperties: false
+      properties:
+        guideId:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+          enum:
+            - zh
+        radicalNumber:
+          type: integer
+          minimum: 1
+          maximum: 214
+        character:
+          type: string
+          minLength: 1
+          maxLength: 10
+        symbol:
+          type: string
+          minLength: 1
+          maxLength: 10
+        strokeCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        variants:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 10
+          maxItems: 20
+        guidance:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1000
+          maxItems: 10
+        coordinateSystem:
+          type: object
+          additionalProperties: false
+          properties:
+            viewBox:
+              type: string
+              minLength: 1
+              maxLength: 100
+            transform:
+              type: string
+              minLength: 1
+              maxLength: 100
+          required:
+            - viewBox
+            - transform
+        strokes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              order:
+                type: integer
+                minimum: 1
+                maximum: 30
+              nextOrder:
+                anyOf:
+                  - type: integer
+                    minimum: 1
+                    maximum: 30
+                  - type: "null"
+              instruction:
+                type: string
+                minLength: 1
+                maxLength: 1000
+              startPoint:
+                type: array
+                items:
+                  type: number
+                  minimum: -1024
+                  maximum: 2048
+                minItems: 2
+                maxItems: 2
+              endPoint:
+                type: array
+                items:
+                  type: number
+                  minimum: -1024
+                  maximum: 2048
+                minItems: 2
+                maxItems: 2
+              path:
+                type: string
+                minLength: 1
+                maxLength: 5000
+              median:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: number
+                    minimum: -1024
+                    maximum: 2048
+                  minItems: 2
+                  maxItems: 2
+                maxItems: 500
+                minItems: 2
+            required:
+              - order
+              - nextOrder
+              - instruction
+              - startPoint
+              - endPoint
+              - path
+              - median
+          maxItems: 30
+      required:
+        - guideId
+        - languageCode
+        - radicalNumber
+        - character
+        - symbol
+        - strokeCount
+        - variants
+        - guidance
+        - coordinateSystem
+        - strokes
     PracticePrompt:
       type: object
       additionalProperties: false
@@ -8275,13 +8640,15 @@ components:
             - abandoned
         exerciseIds:
           type: array
-          items: &a13
+          items:
             type: string
             format: uuid
           maxItems: 100
         answeredExerciseIds:
           type: array
-          items: *a13
+          items:
+            type: string
+            format: uuid
           maxItems: 100
         correctCount:
           type: integer
@@ -8300,55 +8667,6 @@ components:
         - answeredExerciseIds
         - correctCount
         - totalCount
-    AnswerResult:
-      type: object
-      additionalProperties: false
-      properties:
-        answerId:
-          type: string
-          format: uuid
-        sessionId:
-          type: string
-          format: uuid
-        exerciseId:
-          type: string
-          format: uuid
-        correct:
-          type: boolean
-        completedSentence:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 5000
-            - type: "null"
-        explanation:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 5000
-            - type: "null"
-        answeredCount:
-          type: integer
-          minimum: 0
-          maximum: 2147483647
-        totalCount:
-          type: integer
-          minimum: 0
-          maximum: 2147483647
-        sessionStatus:
-          type: string
-          minLength: 1
-          maxLength: 40
-      required:
-        - answerId
-        - sessionId
-        - exerciseId
-        - correct
-        - completedSentence
-        - explanation
-        - answeredCount
-        - totalCount
-        - sessionStatus
     PronunciationTask:
       type: object
       additionalProperties: false
@@ -8504,7 +8822,16 @@ components:
                 type: string
                 format: uuid
               value:
-                oneOf: *a14
+                oneOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 50000
+                  - type: array
+                    items:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+                    maxItems: 100
             required:
               - itemId
               - value
@@ -8653,7 +8980,26 @@ components:
           maximum: 2147483647
         availability:
           type: array
-          items: *a15
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              weekday:
+                type: integer
+                minimum: 1
+                maximum: 7
+              start:
+                type: string
+                minLength: 1
+                maxLength: 5
+              end:
+                type: string
+                minLength: 1
+                maxLength: 5
+            required:
+              - weekday
+              - start
+              - end
           maxItems: 100
         version:
           type: integer
@@ -8758,7 +9104,8 @@ components:
           format: uuid
         completedAt:
           anyOf:
-            - *a16
+            - type: string
+              format: date-time
             - type: "null"
         attemptCount:
           type: integer
@@ -8885,6 +9232,19 @@ components:
           properties:
             code:
               type: string
+              enum:
+                - BAD_REQUEST
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - METHOD_NOT_ALLOWED
+                - CONFLICT
+                - PAYLOAD_TOO_LARGE
+                - VALIDATION_ERROR
+                - TOO_MANY_REQUESTS
+                - INTERNAL_ERROR
+                - NOT_IMPLEMENTED
+                - SERVICE_UNAVAILABLE
             message:
               type: string
             details:

@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { buildEnglishLexemes, normalizeEnglish, parseWiktionaryEnglish } from '../scripts/lib/wiktionary-en.js';
 import { insertLexemes } from '../scripts/lib/dictionary-import.js';
-import { createRepository } from '../src/modules/vocabulary/vocabulary.repository.js';
+import * as repository from '../src/modules/vocabulary/vocabulary.repository.js';
 
 const audio = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/En-us-hi.ogg/En-us-hi.ogg.mp3';
 const sample = [
@@ -71,8 +71,7 @@ test('import skips course words and the API repository serves Vietnamese senses 
   assert.deepEqual(rows.map((row) => [row.text, row.pronunciation, row.pronunciation_type]),
     [['children', null, null], ['hi', 'ˈhɑɪ', 'ipa'], ['polish', null, null], ['run', 'ˈrən', 'ipa']]);
   await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [wiktionary, reviewer.id]);
-  const repository = createRepository(db);
-  const found = await repository.searchLexemes({ languageCode: 'en', text: 'ru', limit: 5, locale: 'vi' });
+  const found = await repository.searchLexemes({ languageCode: 'en', text: 'ru', limit: 5, locale: 'vi' }, db);
   assert.deepEqual(found.items.map((item) => item.text), ['run']);
   assert.equal(found.items[0].pronunciationType, 'ipa');
   assert.deepEqual(found.items[0].traditional, []);
@@ -81,7 +80,7 @@ test('import skips course words and the API repository serves Vietnamese senses 
     { senseIndex: 2, locale: 'vi', partOfSpeech: 'verb', gloss: 'Chạy.', examples: ['to run down a slope — chạy xuống con đường dốc', 'to run fast'] },
     { senseIndex: 3, locale: 'vi', partOfSpeech: 'verb', gloss: 'Sự chạy.' },
   ]);
-  const byGloss = await repository.searchLexemes({ languageCode: 'en', text: 'đánh bóng', limit: 5, locale: 'vi' });
+  const byGloss = await repository.searchLexemes({ languageCode: 'en', text: 'đánh bóng', limit: 5, locale: 'vi' }, db);
   assert.deepEqual(byGloss.items.map((item) => item.text), ['polish']);
-  assert.equal((await repository.searchLexemes({ languageCode: 'en', text: 'hi', limit: 5, locale: 'vi' })).items[0].audioUrl, audio);
+  assert.equal((await repository.searchLexemes({ languageCode: 'en', text: 'hi', limit: 5, locale: 'vi' }, db)).items[0].audioUrl, audio);
 });
