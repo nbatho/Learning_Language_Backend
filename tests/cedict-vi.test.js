@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { formatReferences, insertVietnameseSenses, parseJsonl, validateEntries } from '../scripts/lib/cedict-vi.js';
-import { createRepository } from '../src/modules/vocabulary/vocabulary.repository.js';
+import * as repository from '../src/modules/vocabulary/vocabulary.repository.js';
 
 let db, author, reviewer;
 const ids = {};
@@ -64,17 +64,16 @@ test('Vietnamese senses stay hidden until their import is approved and keep the 
   const result = await insertVietnameseSenses(db, { importId: contentImport.id, entries });
   assert.deepEqual(result, { insertedLexemes: 2, skippedExistingVietnamese: 1, meanings: 3, unresolvedLexemes: 1, unresolved: ['zh:麒麟'] });
 
-  const repository = createRepository(db);
-  const draft = await repository.getLexeme({ lexemeId: ids['zh:狗'], locale: 'vi' });
+  const draft = await repository.getLexeme({ lexemeId: ids['zh:狗'], locale: 'vi' }, db);
   assert.deepEqual(draft.meanings.map((meaning) => [meaning.locale, meaning.gloss]), [['en', 'dog'], ['en', 'CL:隻|只[zhi1],條|条[tiao2]']]);
-  assert.equal((await repository.searchLexemes({ languageCode: 'zh', text: 'mẹ', limit: 10, locale: 'vi' })).items.length, 0);
+  assert.equal((await repository.searchLexemes({ languageCode: 'zh', text: 'mẹ', limit: 10, locale: 'vi' }, db)).items.length, 0);
 
   await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [contentImport.id, reviewer.id]);
-  const dog = await repository.getLexeme({ lexemeId: ids['zh:狗'], locale: 'vi' });
+  const dog = await repository.getLexeme({ lexemeId: ids['zh:狗'], locale: 'vi' }, db);
   assert.deepEqual(dog.meanings.map((meaning) => [meaning.locale, meaning.senseIndex, meaning.gloss]),
     [['vi', 1, 'con chó'], ['vi', 2, 'lượng từ: 只 (zhī), 条 (tiáo)']]);
-  assert.equal((await repository.getLexeme({ lexemeId: ids['zh:学习'], locale: 'vi' })).meanings[0].gloss, 'học');
-  assert.deepEqual((await repository.searchLexemes({ languageCode: 'zh', text: 'mẹ', limit: 10, locale: 'vi' })).items.map((item) => item.text), ['母亲']);
+  assert.equal((await repository.getLexeme({ lexemeId: ids['zh:学习'], locale: 'vi' }, db)).meanings[0].gloss, 'học');
+  assert.deepEqual((await repository.searchLexemes({ languageCode: 'zh', text: 'mẹ', limit: 10, locale: 'vi' }, db)).items.map((item) => item.text), ['母亲']);
   const { rows: [{ count }] } = await db.query(`SELECT count(*)::int FROM learning.learning_meanings WHERE locale = 'en' AND lexeme_id = ANY($1::uuid[])`,
     [Object.values(ids)]);
   assert.equal(count, 4, 'English senses are kept');

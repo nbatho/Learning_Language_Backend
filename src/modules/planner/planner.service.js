@@ -1,10 +1,9 @@
-import { createRepository } from './planner.repository.js';
+import * as repository from './planner.repository.js';
 import { withTransaction } from '../../database/transaction.js';
-import { AppError } from '../../shared/errors/app-error.js';
+import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 
 // Mục tiêu, múi giờ, khung rảnh, lập lịch nhiệm vụ, dời buổi và tạm dừng.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
-// `pool` is only passed by tests; routes use the shared pool.
 //
 // Quy ước thời gian:
 // - weekday theo ISO: 1 = thứ Hai … 7 = Chủ nhật; giờ "HH:mm" theo múi giờ của kế hoạch.
@@ -16,14 +15,14 @@ import { AppError } from '../../shared/errors/app-error.js';
 // chạy tuần tự, kể cả giữa các khóa học, nên kiểm tra chồng lịch không bị hai request vượt qua.
 
 // Một lần xem/lập lịch tối đa 31 ngày; mảng PlanTask trong contract tối đa 100 phần tử.
-export const MAX_RANGE_DAYS = 31;
-export const MAX_TASKS = 100;
+const MAX_RANGE_DAYS = 31;
+const MAX_TASKS = 100;
 // Một task kéo dài tối đa 180 phút, như giới hạn estimated_minutes của DB.
 const MAX_TASK_MINUTES = 180;
 // TODO: Các tham số dưới đây là giá trị tạm, chưa có quyết định sản phẩm: nhắc trước giờ học bao
 // lâu, mỗi thẻ ôn mất bao lâu, buổi ôn ngắn/dài nhất, bước lưới giờ khi xếp từ thời điểm hiện tại.
 // Đổi giá trị chỉ ảnh hưởng các lần xếp/dời sau, không sửa task hoặc nhắc đã tạo.
-export const REMINDER_LEAD_MINUTES = 15;
+const REMINDER_LEAD_MINUTES = 15;
 const REVIEW_SECONDS_PER_CARD = 30;
 const REVIEW_MINUTES = { min: 5, max: 30 };
 const SLOT_STEP_MINUTES = 5;
@@ -37,15 +36,15 @@ const END_TIME = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/;
 // IANA names only: PostgreSQL reads offsets such as '+07:00' as POSIX zones with the sign inverted.
 const ZONE_NAME = /^(?:UTC|[A-Za-z]+(?:\/[A-Za-z0-9_+-]+)+)$/;
 
-const invalid = (details) => new AppError(422, 'VALIDATION_ERROR', 'Invalid request data.', details);
+const invalid = (details) => validationError('Invalid request data.', details);
 const invalidField = (field, message) => invalid([{ field, message }]);
-const planNotFound = () => new AppError(404, 'PLAN_NOT_FOUND', 'Study plan was not found for this course.');
-const planClosed = () => new AppError(409, 'PLAN_CLOSED', 'This study plan is completed or cancelled.');
-const planPaused = () => new AppError(409, 'PLAN_PAUSED', 'Resume the study plan before changing its schedule.');
-const versionConflict = () => new AppError(409, 'VERSION_CONFLICT', 'The study plan was changed elsewhere. Reload it and try again.');
-const taskVersionConflict = () => new AppError(409, 'VERSION_CONFLICT', 'The task was moved elsewhere. Reload it and try again.');
-const scheduleConflict = () => new AppError(409, 'SCHEDULE_CONFLICT', 'The time overlaps another scheduled task.');
-const activePlanExists = () => new AppError(409, 'ACTIVE_PLAN_EXISTS', 'Another study plan of this course is active.');
+const planNotFound = () => notFound('Study plan was not found for this course.');
+const planClosed = () => conflict('This study plan is completed or cancelled.');
+const planPaused = () => conflict('Resume the study plan before changing its schedule.');
+const versionConflict = () => conflict('The study plan was changed elsewhere. Reload it and try again.');
+const taskVersionConflict = () => conflict('The task was moved elsewhere. Reload it and try again.');
+const scheduleConflict = () => conflict('The time overlaps another scheduled task.');
+const activePlanExists = () => conflict('Another study plan of this course is active.');
 
 function validTimezone(timezone) {
   if (typeof timezone !== 'string' || !ZONE_NAME.test(timezone)) return false;
@@ -68,10 +67,23 @@ const mondayOf = (date) => addDays(date, 1 - isoWeekday(date));
 
 // Conversions between instants (ms) and wall-clock time of one IANA zone.
 function zoneOf(timezone) {
-  const format = new Intl.DateTimeFormat('en-US', { timeZone: timezone, hourCycle: 'h23', year: 'numeric',
-    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const parts = (ms) => Object.fromEntries(format.formatToParts(new Date(ms))
-    .filter(({ type }) => type !== 'literal').map(({ type, value }) => [type, Number(value)]));
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const parts = (ms) =>
+    Object.fromEntries(
+      format
+        .formatToParts(new Date(ms))
+        .filter(({ type }) => type !== 'literal')
+        .map(({ type, value }) => [type, Number(value)]),
+    );
   const offset = (ms) => {
     const p = parts(ms);
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
@@ -100,7 +112,8 @@ function zoneOf(timezone) {
 
 // Instants of one local day's windows. Touching windows (18:00–19:00, 19:00–20:00) form one stretch.
 function windowsOn(zone, availability, date) {
-  return availability.filter(({ weekday }) => weekday === isoWeekday(date))
+  return availability
+    .filter(({ weekday }) => weekday === isoWeekday(date))
     .map(({ start, end }) => [zone.instant(date, start, 'later'), zone.instant(date, end, 'earlier')])
     .filter(([start, end]) => end > start)
     .reduce((merged, window) => {
@@ -122,32 +135,49 @@ function checkRange(from, to, location) {
 // { weekday, start, end }. Both read as { weekday, start, end } sorted by day and time.
 function normalizeAvailability(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.map((slot) => ({
-    weekday: slot?.weekday,
-    start: String(slot?.start ?? slot?.startTime ?? '').slice(0, 5),
-    end: String(slot?.end ?? slot?.endTime ?? '').slice(0, 5),
-  })).filter(({ weekday, start, end }) => Number.isInteger(weekday) && weekday >= 1 && weekday <= 7
-    && START_TIME.test(start) && END_TIME.test(end) && start < end)
+  return raw
+    .map((slot) => ({
+      weekday: slot?.weekday,
+      start: String(slot?.start ?? slot?.startTime ?? '').slice(0, 5),
+      end: String(slot?.end ?? slot?.endTime ?? '').slice(0, 5),
+    }))
+    .filter(
+      ({ weekday, start, end }) =>
+        Number.isInteger(weekday) &&
+        weekday >= 1 &&
+        weekday <= 7 &&
+        START_TIME.test(start) &&
+        END_TIME.test(end) &&
+        start < end,
+    )
     .sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
 }
 
-const weeklyMinutesOf = (plan) => (Number.isInteger(plan.weeklyMinutes) && plan.weeklyMinutes > 0 ? plan.weeklyMinutes : 0);
+const weeklyMinutesOf = (plan) =>
+  Number.isInteger(plan.weeklyMinutes) && plan.weeklyMinutes > 0 ? plan.weeklyMinutes : 0;
 
 function toStudyPlan(plan) {
-  return { id: plan.id, courseId: plan.courseId, status: plan.status, timezone: plan.timezone,
-    weeklyMinutes: weeklyMinutesOf(plan), availability: normalizeAvailability(plan.availability), version: plan.version };
+  return {
+    id: plan.id,
+    courseId: plan.courseId,
+    status: plan.status,
+    timezone: plan.timezone,
+    weeklyMinutes: weeklyMinutesOf(plan),
+    availability: normalizeAvailability(plan.availability),
+    version: plan.version,
+  };
 }
 
-async function loadPlan(repository, { userId, courseId, lock = false }) {
-  const access = await repository.getPlan({ userId, courseId, lock });
-  if (!access) throw new AppError(404, 'COURSE_NOT_FOUND', 'Course was not found.');
-  if (!access.enrolled) throw new AppError(403, 'NOT_ENROLLED', 'Enroll in this course to use its study plan.');
-  if (!access.plannerEnabled) throw new AppError(403, 'FEATURE_DISABLED', 'The study planner is not enabled for this course.');
+async function loadPlan({ userId, courseId, lock = false }, db) {
+  const access = await repository.getPlan({ userId, courseId, lock }, db);
+  if (!access) throw notFound('Course was not found.');
+  if (!access.enrolled) throw forbidden('Enroll in this course to use its study plan.');
+  if (!access.plannerEnabled) throw forbidden('The study planner is not enabled for this course.');
   return access;
 }
 
-async function requirePlan(repository, context) {
-  const access = await loadPlan(repository, context);
+async function requirePlan(context, db) {
+  const access = await loadPlan(context, db);
   if (!access.plan) throw planNotFound();
   return access;
 }
@@ -187,14 +217,14 @@ function requireSchedulable(plan, now) {
   if (now && zoneValid && plan.targetDate < zoneOf(plan.timezone).dateOf(now.getTime())) {
     details.push({ field: 'targetDate', message: 'The target date has passed; save a new goal first' });
   }
-  if (details.length) throw new AppError(422, 'PLAN_INCOMPLETE', 'The study plan cannot be scheduled yet.', details);
+  if (details.length) throw validationError('The study plan cannot be scheduled yet.', details);
   return availability;
 }
 
 // Lấy kế hoạch học của người dùng theo khóa.
-export async function getPlan({ user, input, pool } = {}) {
+export async function getPlan({ user, input } = {}) {
   const { courseId } = input.params;
-  const { plan } = await loadPlan(createRepository(pool), { userId: user.id, courseId });
+  const { plan } = await loadPlan({ userId: user.id, courseId });
   if (!plan) throw planNotFound();
   return toStudyPlan(plan);
 }
@@ -205,45 +235,61 @@ export async function getPlan({ user, input, pool } = {}) {
 // Kế hoạch mới lấy timezone hồ sơ người dùng và assessment_cycle 'none'.
 // TODO: Chưa có chính sách cho task 'scheduled' nằm sau targetDate mới hoặc vượt weeklyMinutes mới
 // khi giảm mục tiêu; hiện các task đó được giữ nguyên, chỉ lần lập lịch sau theo mục tiêu mới.
-export async function saveGoals({ user, input, pool } = {}) {
+export async function saveGoals({ user, input } = {}) {
   const { courseId } = input.params;
   const { weeklyMinutes, targetDate, expectedVersion } = input.body;
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockOwner({ userId: user.id });
-    const access = await loadPlan(repository, { userId: user.id, courseId, lock: true });
+    await repository.lockOwner({ userId: user.id }, client);
+    const access = await loadPlan({ userId: user.id, courseId, lock: true }, client);
     const { plan, now } = access;
     if (!plan || !OPEN_STATUSES.has(plan.status)) {
       if (expectedVersion !== undefined) throw plan ? planClosed() : planNotFound();
       if (!targetDate) throw invalidField('body.targetDate', 'Required when creating a study plan');
       const timezone = validTimezone(access.userTimezone) ? access.userTimezone : DEFAULT_TIMEZONE;
       assertTargetDate(targetDate, timezone, now);
-      const created = await repository.saveGoals({ userId: user.id, courseId, weeklyMinutes, targetDate, timezone });
+      const created = await repository.saveGoals(
+        { userId: user.id, courseId, weeklyMinutes, targetDate, timezone },
+        client,
+      );
       return toStudyPlan(created.plan);
     }
     if (expectedVersion === undefined) {
-      throw new AppError(409, 'VERSION_CONFLICT', 'A study plan already exists. Send expectedVersion to update it.');
+      throw conflict('A study plan already exists. Send expectedVersion to update it.');
     }
     assertVersion(plan, expectedVersion);
-    if (weeklyMinutes === weeklyMinutesOf(plan) && (!targetDate || targetDate === plan.targetDate)) return toStudyPlan(plan);
+    if (weeklyMinutes === weeklyMinutesOf(plan) && (!targetDate || targetDate === plan.targetDate))
+      return toStudyPlan(plan);
     if (targetDate) assertTargetDate(targetDate, validTimezone(plan.timezone) ? plan.timezone : DEFAULT_TIMEZONE, now);
-    const saved = await repository.saveGoals({ userId: user.id, courseId, planId: plan.id, expectedVersion,
-      weeklyMinutes, targetDate });
+    const saved = await repository.saveGoals(
+      {
+        userId: user.id,
+        courseId,
+        planId: plan.id,
+        expectedVersion,
+        weeklyMinutes,
+        targetDate,
+      },
+      client,
+    );
     if (saved.conflict) throw conflictError(saved);
     return toStudyPlan(saved.plan);
-  }, pool);
+  });
 }
 
 function parseAvailability(timezone, windows) {
   const details = [];
   if (!validTimezone(timezone)) details.push({ field: 'body.timezone', message: 'Unknown IANA time zone' });
   windows.forEach(({ start, end }, index) => {
-    if (!START_TIME.test(start)) details.push({ field: `body.windows.${index}.start`, message: 'Expected HH:mm from 00:00 to 23:59' });
-    if (!END_TIME.test(end)) details.push({ field: `body.windows.${index}.end`, message: 'Expected HH:mm from 00:01 to 24:00' });
-    else if (START_TIME.test(start) && start >= end) details.push({ field: `body.windows.${index}.end`, message: 'Must be later than start' });
+    if (!START_TIME.test(start))
+      details.push({ field: `body.windows.${index}.start`, message: 'Expected HH:mm from 00:00 to 23:59' });
+    if (!END_TIME.test(end))
+      details.push({ field: `body.windows.${index}.end`, message: 'Expected HH:mm from 00:01 to 24:00' });
+    else if (START_TIME.test(start) && start >= end)
+      details.push({ field: `body.windows.${index}.end`, message: 'Must be later than start' });
   });
   if (details.length) throw invalid(details);
-  const sorted = windows.map(({ weekday, start, end }, index) => ({ weekday, start, end, index }))
+  const sorted = windows
+    .map(({ weekday, start, end }, index) => ({ weekday, start, end, index }))
     .sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start) || a.index - b.index);
   // Touching windows (09:00–10:00, 10:00–11:00) are allowed; overlapping or repeated ones are not.
   sorted.forEach((window, i) => {
@@ -261,24 +307,33 @@ function parseAvailability(timezone, windows) {
 // TODO: Chưa có chính sách cho task tương lai và nhắc học khi đổi timezone/khung rảnh (giữ, dời theo
 // khung mới hay hủy task nằm ngoài khung). Hiện task và nhắc đã tạo giữ nguyên thời điểm tuyệt đối;
 // khung mới chỉ áp dụng cho lần generate/reschedule sau.
-export async function updateAvailability({ user, input, pool } = {}) {
+export async function updateAvailability({ user, input } = {}) {
   const { courseId } = input.params;
   const { timezone, windows, expectedVersion } = input.body;
   const availability = parseAvailability(timezone, windows);
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockOwner({ userId: user.id });
-    const { plan } = await requirePlan(repository, { userId: user.id, courseId, lock: true });
+    await repository.lockOwner({ userId: user.id }, client);
+    const { plan } = await requirePlan({ userId: user.id, courseId, lock: true }, client);
     assertOpen(plan);
     assertVersion(plan, expectedVersion);
     const stored = Array.isArray(plan.availability)
-      ? plan.availability.map((slot) => ({ weekday: slot?.weekday, start: slot?.start, end: slot?.end })) : null;
+      ? plan.availability.map((slot) => ({ weekday: slot?.weekday, start: slot?.start, end: slot?.end }))
+      : null;
     if (timezone === plan.timezone && JSON.stringify(stored) === JSON.stringify(availability)) return toStudyPlan(plan);
-    const saved = await repository.updateAvailability({ userId: user.id, courseId, planId: plan.id, expectedVersion,
-      timezone, availability });
+    const saved = await repository.updateAvailability(
+      {
+        userId: user.id,
+        courseId,
+        planId: plan.id,
+        expectedVersion,
+        timezone,
+        availability,
+      },
+      client,
+    );
     if (saved.conflict) throw conflictError(saved);
     return toStudyPlan(saved.plan);
-  }, pool);
+  });
 }
 
 // Earliest start inside the windows that overlaps no busy interval. busy is sorted by start.
@@ -317,7 +372,8 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
   let longest = 0;
   let stretch = null;
   for (const { weekday, start, end } of availability) {
-    if (stretch && stretch.weekday === weekday && clock(start) <= stretch.end) stretch.end = Math.max(stretch.end, clock(end));
+    if (stretch && stretch.weekday === weekday && clock(start) <= stretch.end)
+      stretch.end = Math.max(stretch.end, clock(end));
     else stretch = { weekday, start: clock(start), end: clock(end) };
     longest = Math.max(longest, stretch.end - stretch.start);
   }
@@ -345,8 +401,8 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
     const place = (kind, minutes, lessonId = null) => {
       if (created.length >= capacity) return false;
       const usedToday = dayUsed.get(date) ?? 0;
-      const fits = minutes <= weeklyMinutes - (weekUsed.get(week) ?? 0)
-        && (usedToday === 0 || minutes <= dailyCap - usedToday);
+      const fits =
+        minutes <= weeklyMinutes - (weekUsed.get(week) ?? 0) && (usedToday === 0 || minutes <= dailyCap - usedToday);
       if (!fits) return false;
       const start = findSlot(windows, busy, minutes * MINUTE_MS, notBefore);
       if (start === null || start + minutes * MINUTE_MS > dayEnds[index]) return false;
@@ -355,14 +411,21 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
       busy.splice(at === -1 ? busy.length : at, 0, [start, end]);
       add(dayUsed, date, minutes);
       add(weekUsed, week, minutes);
-      created.push({ kind, lesson_id: lessonId, estimated_minutes: minutes,
-        scheduled_at: new Date(start).toISOString(), due_at: new Date(end).toISOString() });
+      created.push({
+        kind,
+        lesson_id: lessonId,
+        estimated_minutes: minutes,
+        scheduled_at: new Date(start).toISOString(),
+        due_at: new Date(end).toISOString(),
+      });
       return true;
     };
     const newlyDue = dueCards - allotted;
     if (newlyDue > 0) {
-      const minutes = Math.min(REVIEW_MINUTES.max,
-        Math.max(REVIEW_MINUTES.min, Math.ceil((newlyDue * REVIEW_SECONDS_PER_CARD) / 60)));
+      const minutes = Math.min(
+        REVIEW_MINUTES.max,
+        Math.max(REVIEW_MINUTES.min, Math.ceil((newlyDue * REVIEW_SECONDS_PER_CARD) / 60)),
+      );
       if (place('review', minutes)) allotted = dueCards;
     }
     while (lessons.length && place('lesson', lessons[0].minutes, lessons[0].id)) lessons.shift();
@@ -374,14 +437,13 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
 // Trả mọi task của kế hoạch bắt đầu trong [from, to]; gọi lại với version mới không tạo trùng.
 // Task đã có (đã hoàn thành, đã dời tay hoặc đã lỡ) không bị sửa. Kế hoạch nháp được kích hoạt khi
 // có task đầu tiên; không có nội dung thì không tạo task giả và không tăng version.
-export async function generateTasks({ user, input, pool } = {}) {
+export async function generateTasks({ user, input } = {}) {
   const { courseId } = input.params;
   const { from, to, expectedVersion } = input.body;
   checkRange(from, to, 'body');
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockOwner({ userId: user.id });
-    const access = await requirePlan(repository, { userId: user.id, courseId, lock: true });
+    await repository.lockOwner({ userId: user.id }, client);
+    const access = await requirePlan({ userId: user.id, courseId, lock: true }, client);
     const { plan, now } = access;
     assertOpen(plan);
     if (plan.status === 'paused') throw planPaused();
@@ -398,55 +460,89 @@ export async function generateTasks({ user, input, pool } = {}) {
     const dayEnds = days.map((date) => zone.instant(addDays(date, 1)));
     const lo = new Date(zone.instant(from));
     const hi = new Date(zone.instant(addDays(to, 1)));
-    const context = await repository.getGenerationContext({ userId: user.id, courseId, planId: plan.id,
-      languageCode: access.languageCode, srsEnabled: access.srsEnabled, lo, hi: new Date(dayEnds.at(-1)),
-      weekLo: new Date(zone.instant(mondayOf(from))), weekHi: new Date(zone.instant(addDays(mondayOf(to), 7))),
-      dayEnds: dayEnds.map((ms) => new Date(ms)), limit: MAX_TASKS });
+    const context = await repository.getGenerationContext(
+      {
+        userId: user.id,
+        courseId,
+        planId: plan.id,
+        languageCode: access.languageCode,
+        srsEnabled: access.srsEnabled,
+        lo,
+        hi: new Date(dayEnds.at(-1)),
+        weekLo: new Date(zone.instant(mondayOf(from))),
+        weekHi: new Date(zone.instant(addDays(mondayOf(to), 7))),
+        dayEnds: dayEnds.map((ms) => new Date(ms)),
+        limit: MAX_TASKS,
+      },
+      client,
+    );
     const inRange = context.planTasks.filter(({ startsAt }) => startsAt >= lo && startsAt < hi).length;
     const step = SLOT_STEP_MINUTES * MINUTE_MS;
-    const tasks = placeTasks({ zone, days, dayEnds, availability, weeklyMinutes: weeklyMinutesOf(plan), context,
-      notBefore: Math.ceil((nowMs + 1) / step) * step, capacity: MAX_TASKS - inRange });
+    const tasks = placeTasks({
+      zone,
+      days,
+      dayEnds,
+      availability,
+      weeklyMinutes: weeklyMinutesOf(plan),
+      context,
+      notBefore: Math.ceil((nowMs + 1) / step) * step,
+      capacity: MAX_TASKS - inRange,
+    });
     if (tasks.length) {
       let result;
       try {
-        result = await repository.generateTasks({ userId: user.id, courseId, planId: plan.id, expectedVersion,
-          tasks, reminderLeadMinutes: REMINDER_LEAD_MINUTES });
+        result = await repository.generateTasks(
+          {
+            userId: user.id,
+            courseId,
+            planId: plan.id,
+            expectedVersion,
+            tasks,
+            reminderLeadMinutes: REMINDER_LEAD_MINUTES,
+          },
+          client,
+        );
       } catch (error) {
         if (error?.code === '23505') throw activePlanExists();
         throw error;
       }
       if (result.conflict) throw conflictError(result, planPaused);
     }
-    return repository.listTasks({ userId: user.id, courseId, planId: plan.id, lo, hi, limit: MAX_TASKS });
-  }, pool);
+    return repository.listTasks({ userId: user.id, courseId, planId: plan.id, lo, hi, limit: MAX_TASKS }, client);
+  });
 }
 
 // Liệt kê nhiệm vụ theo khoảng ngày.
 // Gồm task mọi trạng thái của mọi kế hoạch của người dùng trong khóa; biên ngày theo timezone của
 // kế hoạch hiện hành. Chưa có kế hoạch thì trả mảng rỗng.
-export async function listTasks({ user, input, pool } = {}) {
+export async function listTasks({ user, input } = {}) {
   const { courseId, from, to } = input.query;
   checkRange(from, to, 'query');
-  const repository = createRepository(pool);
-  const { plan } = await loadPlan(repository, { userId: user.id, courseId });
+
+  const { plan } = await loadPlan({ userId: user.id, courseId });
   if (!plan) return [];
   const zone = zoneOf(validTimezone(plan.timezone) ? plan.timezone : DEFAULT_TIMEZONE);
-  const tasks = await repository.listTasks({ userId: user.id, courseId, lo: new Date(zone.instant(from)),
-    hi: new Date(zone.instant(addDays(to, 1))), limit: MAX_TASKS + 1 });
+  const tasks = await repository.listTasks({
+    userId: user.id,
+    courseId,
+    lo: new Date(zone.instant(from)),
+    hi: new Date(zone.instant(addDays(to, 1))),
+    limit: MAX_TASKS + 1,
+  });
   if (tasks.length > MAX_TASKS) {
-    throw new AppError(422, 'RANGE_TOO_LARGE', `More than ${MAX_TASKS} tasks in this range. Request a shorter range.`);
+    throw validationError(`More than ${MAX_TASKS} tasks in this range. Request a shorter range.`);
   }
   return tasks;
 }
 
 // Order of the checks on a task that is about to move; also names why a guarded UPDATE matched no row.
 function assertMovable(task, expectedVersion) {
-  if (!task) throw new AppError(404, 'TASK_NOT_FOUND', 'Task was not found.');
+  if (!task) throw notFound('Task was not found.');
   if (task.planStatus === 'paused') throw planPaused();
-  if (task.planStatus !== 'active') throw new AppError(409, 'PLAN_NOT_ACTIVE', 'Only tasks of an active study plan can be moved.');
-  if (task.status !== 'scheduled') throw new AppError(409, 'TASK_NOT_SCHEDULED', 'Only a scheduled task can be moved.');
+  if (task.planStatus !== 'active') throw conflict('Only tasks of an active study plan can be moved.');
+  if (task.status !== 'scheduled') throw conflict('Only a scheduled task can be moved.');
   if (task.kind === 'assessment') {
-    throw new AppError(409, 'TASK_NOT_RESCHEDULABLE', 'Assessment tasks follow their assignment window.');
+    throw conflict('Assessment tasks follow their assignment window.');
   }
   if (task.scheduleVersion !== expectedVersion) throw taskVersionConflict();
 }
@@ -456,7 +552,7 @@ function assertMovable(task, expectedVersion) {
 // estimated_minutes của task, tối đa 180 phút, nằm trọn một khung rảnh của ngày bắt đầu (timezone
 // kế hoạch), không làm tuần đích vượt weeklyMinutes và không đè task scheduled khác của người dùng.
 // TODO: Chưa có chính sách cho việc dời task sang sau target_date của kế hoạch; hiện được phép.
-export async function rescheduleTask({ user, input, pool } = {}) {
+export async function rescheduleTask({ user, input } = {}) {
   const { taskId } = input.params;
   const { startsAt, endsAt, expectedVersion } = input.body;
   const start = Date.parse(startsAt);
@@ -464,13 +560,13 @@ export async function rescheduleTask({ user, input, pool } = {}) {
   if (Number.isNaN(start)) throw invalidField('body.startsAt', 'Expected a date-time with a time zone offset');
   if (Number.isNaN(end)) throw invalidField('body.endsAt', 'Expected a date-time with a time zone offset');
   if (!(end > start)) throw invalidField('body.endsAt', 'Must be later than startsAt');
-  if (end - start > MAX_TASK_MINUTES * MINUTE_MS) throw invalidField('body.endsAt', `A task lasts at most ${MAX_TASK_MINUTES} minutes`);
+  if (end - start > MAX_TASK_MINUTES * MINUTE_MS)
+    throw invalidField('body.endsAt', `A task lasts at most ${MAX_TASK_MINUTES} minutes`);
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockOwner({ userId: user.id });
-    const task = await repository.findTask({ userId: user.id, taskId, lock: true });
-    if (!task) throw new AppError(404, 'TASK_NOT_FOUND', 'Task was not found.');
-    const { now } = await loadPlan(repository, { userId: user.id, courseId: task.courseId });
+    await repository.lockOwner({ userId: user.id }, client);
+    const task = await repository.findTask({ userId: user.id, taskId, lock: true }, client);
+    if (!task) throw notFound('Task was not found.');
+    const { now } = await loadPlan({ userId: user.id, courseId: task.courseId }, client);
     assertMovable(task, expectedVersion);
     if (end - start < task.estimatedMinutes * MINUTE_MS) {
       throw invalidField('body.endsAt', `This task needs at least ${task.estimatedMinutes} minutes`);
@@ -485,40 +581,64 @@ export async function rescheduleTask({ user, input, pool } = {}) {
     // Moving inside its week keeps the weekly total; moving to another week must fit its goal.
     const week = mondayOf(date);
     if (week !== mondayOf(zone.dateOf(task.startsAt.getTime()))) {
-      const used = await repository.plannedMinutes({ userId: user.id, planId: task.planId, excludeTaskId: taskId,
-        lo: new Date(zone.instant(week)), hi: new Date(zone.instant(addDays(week, 7))) });
+      const used = await repository.plannedMinutes(
+        {
+          userId: user.id,
+          planId: task.planId,
+          excludeTaskId: taskId,
+          lo: new Date(zone.instant(week)),
+          hi: new Date(zone.instant(addDays(week, 7))),
+        },
+        client,
+      );
       if (used + task.estimatedMinutes > weeklyMinutesOf(task)) {
-        throw new AppError(409, 'WEEKLY_GOAL_EXCEEDED', 'That week has no room left in the weekly goal.');
+        throw conflict('That week has no room left in the weekly goal.');
       }
     }
     const range = { startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString() };
-    if (await repository.findOverlap({ userId: user.id, ...range, excludeTaskId: taskId })) throw scheduleConflict();
-    const moved = await repository.rescheduleTask({ userId: user.id, taskId, expectedVersion, ...range,
-      reminderLeadMinutes: REMINDER_LEAD_MINUTES });
+    if (await repository.findOverlap({ userId: user.id, ...range, excludeTaskId: taskId }, client))
+      throw scheduleConflict();
+    const moved = await repository.rescheduleTask(
+      {
+        userId: user.id,
+        taskId,
+        expectedVersion,
+        ...range,
+        reminderLeadMinutes: REMINDER_LEAD_MINUTES,
+      },
+      client,
+    );
     if (!moved.task) {
       assertMovable(moved.current, expectedVersion);
       throw taskVersionConflict();
     }
     return moved.task;
-  }, pool);
+  });
 }
 
 // Tạm dừng kế hoạch và hủy nhắc liên quan. Gọi lại khi đã tạm dừng trả hiện trạng, không ghi lặp.
 // Chỉ kế hoạch active được tạm dừng; draft trả PLAN_NOT_ACTIVE, completed/cancelled trả PLAN_CLOSED.
-export async function pausePlan({ user, input, pool } = {}) {
+export async function pausePlan({ user, input } = {}) {
   const { courseId } = input.params;
-  const notActive = () => new AppError(409, 'PLAN_NOT_ACTIVE', 'Only an active study plan can be paused.');
+  const notActive = () => conflict('Only an active study plan can be paused.');
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockOwner({ userId: user.id });
-    const { plan } = await requirePlan(repository, { userId: user.id, courseId, lock: true });
+    await repository.lockOwner({ userId: user.id }, client);
+    const { plan } = await requirePlan({ userId: user.id, courseId, lock: true }, client);
     if (plan.status === 'paused') return toStudyPlan(plan);
     assertOpen(plan);
     if (plan.status !== 'active') throw notActive();
-    const paused = await repository.pausePlan({ userId: user.id, courseId, planId: plan.id, expectedVersion: plan.version });
+    const paused = await repository.pausePlan(
+      {
+        userId: user.id,
+        courseId,
+        planId: plan.id,
+        expectedVersion: plan.version,
+      },
+      client,
+    );
     if (paused.conflict) throw conflictError(paused, notActive);
     return toStudyPlan(paused.plan);
-  }, pool);
+  });
 }
 
 // Tiếp tục kế hoạch và lập lại lịch phù hợp. Gọi lại khi đang active trả hiện trạng.
@@ -526,27 +646,33 @@ export async function pausePlan({ user, input, pool } = {}) {
 // schedule_version và nhắc học mới; draft trả PLAN_NOT_PAUSED, completed/cancelled không hồi sinh.
 // TODO: Chưa có chính sách xếp lại task tương lai không còn nằm trong khung rảnh đã đổi lúc tạm dừng;
 // hiện giữ nguyên giờ, người học dời từng task hoặc generate cho ngày còn trống.
-export async function resumePlan({ user, input, pool } = {}) {
+export async function resumePlan({ user, input } = {}) {
   const { courseId } = input.params;
-  const notPaused = () => new AppError(409, 'PLAN_NOT_PAUSED',
-    'Only a paused study plan can be resumed. Generate tasks to start a draft plan.');
+  const notPaused = () => conflict('Only a paused study plan can be resumed. Generate tasks to start a draft plan.');
   return withTransaction(async (client) => {
-    const repository = createRepository(client);
-    await repository.lockOwner({ userId: user.id });
-    const { plan, now } = await requirePlan(repository, { userId: user.id, courseId, lock: true });
+    await repository.lockOwner({ userId: user.id }, client);
+    const { plan, now } = await requirePlan({ userId: user.id, courseId, lock: true }, client);
     if (plan.status === 'active') return toStudyPlan(plan);
     assertOpen(plan);
     if (plan.status !== 'paused') throw notPaused();
     requireSchedulable(plan, now);
     let resumed;
     try {
-      resumed = await repository.resumePlan({ userId: user.id, courseId, planId: plan.id, expectedVersion: plan.version,
-        reminderLeadMinutes: REMINDER_LEAD_MINUTES });
+      resumed = await repository.resumePlan(
+        {
+          userId: user.id,
+          courseId,
+          planId: plan.id,
+          expectedVersion: plan.version,
+          reminderLeadMinutes: REMINDER_LEAD_MINUTES,
+        },
+        client,
+      );
     } catch (error) {
       if (error?.code === '23505') throw activePlanExists();
       throw error;
     }
     if (resumed.conflict) throw conflictError(resumed, notPaused);
     return toStudyPlan(resumed.plan);
-  }, pool);
+  });
 }

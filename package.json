@@ -17,6 +17,7 @@
     "db:migrations": "node scripts/migrate-db.js --list",
     "db:migrate": "node scripts/migrate-db.js",
     "db:seed": "node scripts/seed-db.js",
+    "db:seed:radicals": "node scripts/seed-radical-guides.js",
     "db:import:cedict": "node scripts/import-cedict.js",
     "db:import:wiktionary-en": "node scripts/import-wiktionary-en.js",
     "db:import:topics": "node scripts/import-topics.js",
@@ -24,7 +25,9 @@
     "translate:cedict-vi:export": "node scripts/export-cedict-vi.js",
     "test:db": "node --test tests/database.test.js tests/database-simplification.test.js tests/database-mobile-practice.test.js tests/database-remove-community.test.js",
     "db:docs": "node scripts/build-database-reference.js",
-    "api:docs": "node scripts/build-openapi.js"
+    "api:docs": "node scripts/build-openapi.js",
+    "format": "prettier --write src/modules",
+    "format:check": "prettier --check src/modules"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -43,6 +46,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
+    "prettier": "3.9.10",
     "supertest": "^7.1.4",
     "yaml": "^2.9.1"
   }

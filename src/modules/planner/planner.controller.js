@@ -1,41 +1,52 @@
-import * as service from './planner.service.js';
 import { sendData } from '../../shared/http/respond.js';
+import * as service from './planner.service.js';
 
-export async function getPlan(req, res) {
-  const result = await service.getPlan({ user: req.user, input: req.validated });
-  return sendData(res, result);
-}
+// HTTP layer: read the validated request, call the service, send the response.
+// Route, roles and validation come from planner.contract.js (see src/routes/build-router.js).
 
-export async function saveGoals(req, res) {
-  const result = await service.saveGoals({ user: req.user, input: req.validated });
-  return sendData(res, result);
-}
-
-export async function updateAvailability(req, res) {
-  const result = await service.updateAvailability({ user: req.user, input: req.validated });
-  return sendData(res, result);
-}
-
-export async function generateTasks(req, res) {
-  const result = await service.generateTasks({ user: req.user, input: req.validated });
-  return sendData(res, result);
-}
-
+// GET /api/v2/planner/tasks — Lịch nhiệm vụ
 export async function listTasks(req, res) {
   const result = await service.listTasks({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
 
+// GET /api/v2/planner/plans/:courseId — Kế hoạch học
+export async function getPlan(req, res) {
+  const result = await service.getPlan({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// PUT /api/v2/planner/plans/:courseId/goals — Lưu mục tiêu
+export async function saveGoals(req, res) {
+  const result = await service.saveGoals({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// PUT /api/v2/planner/plans/:courseId/availability — Cập nhật khung rảnh
+export async function updateAvailability(req, res) {
+  const result = await service.updateAvailability({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// POST /api/v2/planner/plans/:courseId/tasks/generate — Lập lịch nhiệm vụ
+export async function generateTasks(req, res) {
+  const result = await service.generateTasks({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// POST /api/v2/planner/tasks/:taskId/reschedule — Dời nhiệm vụ
 export async function rescheduleTask(req, res) {
   const result = await service.rescheduleTask({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
 
+// POST /api/v2/planner/plans/:courseId/pause — Tạm dừng kế hoạch
 export async function pausePlan(req, res) {
   const result = await service.pausePlan({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
 
+// POST /api/v2/planner/plans/:courseId/resume — Tiếp tục kế hoạch
 export async function resumePlan(req, res) {
   const result = await service.resumePlan({ user: req.user, input: req.validated });
   return sendData(res, result);

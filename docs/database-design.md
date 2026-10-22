@@ -22,7 +22,7 @@ Ngày thiết kế: 23/09/2026. Cơ sở nghiệp vụ: [báo cáo phân tích h
 | Nháp và OCR | Room trên Android giữ nội dung tự luyện, file ghi âm tự luyện, OCR và lịch sử tra cứu. PostgreSQL nhận đáp án luyện viết từng câu và hoạt động Speaking đã tự luyện; file nói/viết của kỳ kiểm tra là luồng riêng. |
 | Xóa | Học liệu/khóa lưu trữ bằng trạng thái; FK mặc định RESTRICT/NO ACTION. Chỉ xóa review card mới cascade review events theo BR04. |
 
-Không đưa AI Tutor hội thoại mở, cửa hàng hay chấm band chính thức vào schema: báo cáo xác định ngoài phạm vi dù Android hiện có màn chatbot mẫu. Ba bảng handwriting của bản 65 bảng đã bỏ ở bản 51 bảng; module backend còn là scaffold chưa mở tính năng. Luyện viết thường ngày en/zh dùng ordering hoặc multiple_choice với skill=writing; bài viết tự luận chỉ giữ ở luồng kiểm tra riêng. Community đã được loại khỏi sản phẩm; migration 009 xóa 5 bảng liên quan.
+Không đưa AI Tutor hội thoại mở, cửa hàng hay chấm band chính thức vào schema: báo cáo xác định ngoài phạm vi dù Android hiện có màn chatbot mẫu. Ba bảng handwriting cũ đã bỏ ở bản 51 bảng. Migration 011 thêm `learning_radical_guides` chỉ lưu hướng dẫn vẽ 214 bộ thủ tiếng Trung, gồm thứ tự nét, điểm đầu/cuối và đường đi; không lưu bài viết người học. Luyện viết thường ngày en/zh dùng ordering hoặc multiple_choice với skill=writing; bài viết tự luận chỉ giữ ở luồng kiểm tra riêng. Community đã được loại khỏi sản phẩm; migration 009 xóa 5 bảng liên quan.
 
 ## 2. Điều chỉnh so với báo cáo gốc
 
@@ -55,7 +55,7 @@ Migration cũng dừng nếu một exercise cũ gắn nhiều grammar point, con
 
 ## 3. ERD theo nhóm nghiệp vụ
 
-Các nhãn dưới đây bỏ tiền tố `learning_` để dễ đọc. Sơ đồ này mô tả các bảng học tập sau 009; 5 bảng auth mới được mô tả trong [auth/user](auth-users.md). Chi tiết PK/FK, nullability, CHECK và index của toàn bộ 53 bảng nằm trong [từ điển dữ liệu](database-dictionary.md), sinh trực tiếp từ migration đã chạy.
+Các nhãn dưới đây bỏ tiền tố `learning_` để dễ đọc. Sơ đồ mô tả các bảng học tập sau 009; auth ở [auth/user](auth-users.md), bảng hướng dẫn bộ thủ ở [handwriting](handwriting.md). Chi tiết PK/FK, nullability, CHECK và index của toàn bộ 54 bảng nằm trong [từ điển dữ liệu](database-dictionary.md), sinh trực tiếp từ migration đã chạy.
 
 ### 3.1. Tài khoản, học liệu và từ điển
 
@@ -276,6 +276,9 @@ DataStore giữ activeCourseId, locale và cache cấu hình nhắc có version;
 | [007_mobile_practice.sql](../migrations/007_mobile_practice.sql) | Hai bảng phiên/đáp án, guard hoàn thành, view tiến độ và tắt cộng đồng |
 | [008_auth_users.sql](../migrations/008_auth_users.sql) | Hồ sơ và 5 bảng auth |
 | [009_remove_community.sql](../migrations/009_remove_community.sql) | Xóa 5 bảng community và feature flags |
+| [010_meaning_imports.sql](../migrations/010_meaning_imports.sql) | Nguồn import của từng nghĩa từ |
+| [011_radical_guides.sql](../migrations/011_radical_guides.sql) | Hướng dẫn vẽ bộ thủ, chỉ zh |
+| [seed-radical-guides.js](../scripts/seed-radical-guides.js) | Import 214 bộ thủ và 1.216 nét trong một transaction |
 | [001_reference_data.sql](../seeds/001_reference_data.sql) | zh/en và 12 tính năng trong languages.capabilities |
 
 Không seed tài khoản admin hay mật khẩu mặc định. Không bịa source_hash của giáo trình, ngày thẩm định hoặc tự publish 22 bài chưa biên soạn. Dữ liệu fixture trong test có nhãn test và chỉ sống trong bộ nhớ.

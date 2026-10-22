@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { insertTopics, parseTopicDraft } from '../scripts/lib/topic-import.js';
-import { createRepository } from '../src/modules/vocabulary/vocabulary.repository.js';
+import * as repository from '../src/modules/vocabulary/vocabulary.repository.js';
 
 let db, author, reviewer;
 const draft = {
@@ -43,16 +43,15 @@ test('topics link existing lexemes in order, report unknown words and appear onl
   const result = await insertTopics(db, { importId: contentImport.id, draft: parseTopicDraft(JSON.stringify(draft)) });
   assert.deepEqual(result, { topics: 3, links: 5, unresolvedWords: 1, unresolved: ['zh/animals: 麒麟'], emptyTopics: ['en/transport-travel'] });
 
-  const repository = createRepository(db);
-  assert.deepEqual(await repository.listTopics({ languageCode: 'zh' }), [], 'draft import stays hidden');
+  assert.deepEqual(await repository.listTopics({ languageCode: 'zh' }, db), [], 'draft import stays hidden');
   await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [contentImport.id, reviewer.id]);
-  const zhTopics = await repository.listTopics({ languageCode: 'zh' });
+  const zhTopics = await repository.listTopics({ languageCode: 'zh' }, db);
   assert.deepEqual(zhTopics.map((topic) => topic.title), ['Giao thông', 'Động vật']);
   const animals = zhTopics.find((topic) => topic.title === 'Động vật');
-  const page = await repository.listTopicLexemes({ topicId: animals.id, limit: 10, locale: 'vi' });
+  const page = await repository.listTopicLexemes({ topicId: animals.id, limit: 10, locale: 'vi' }, db);
   assert.deepEqual(page.items.map((item) => item.text), ['狗', '猫']);
-  const [enAnimals] = await repository.listTopics({ languageCode: 'en' });
-  assert.deepEqual((await repository.listTopicLexemes({ topicId: enAnimals.id, limit: 10, locale: 'vi' })).items.map((item) => item.text), ['dog', 'cat']);
+  const [enAnimals] = await repository.listTopics({ languageCode: 'en' }, db);
+  assert.deepEqual((await repository.listTopicLexemes({ topicId: enAnimals.id, limit: 10, locale: 'vi' }, db)).items.map((item) => item.text), ['dog', 'cat']);
 
   await assert.rejects(insertTopics(db, { importId: contentImport.id, draft: parseTopicDraft(JSON.stringify(draft)) }), /already exist/);
 });

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 import { env } from '../config/env.js';
-import { AppError } from '../shared/errors/app-error.js';
+import { unavailable } from '../shared/errors/app-error.js';
 import { logger } from '../shared/logger.js';
 
 let pool;
@@ -14,7 +14,7 @@ export function runWithPool(instance, work) {
 
 export function buildPoolOptions(config) {
   if (!config.DATABASE_URL && !config.DB_HOST) {
-    throw new AppError(503, 'DATABASE_NOT_CONFIGURED', 'Database connection is not configured.');
+    throw unavailable('Database connection is not configured.');
   }
   let connection;
   if (config.DATABASE_URL) {

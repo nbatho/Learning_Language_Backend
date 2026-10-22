@@ -1,0 +1,15 @@
+{
+  "unicodeVersion": "17.0.0",
+  "hanziWriterDataVersion": "2.0.1",
+  "sources": [
+    {
+      "file": "CJKRadicals.txt",
+      "sha256": "826f83be25cd18fb8a5015a514704504e1982e840ea14d058bf583e1cc620c83"
+    },
+    {
+      "file": "hanzi-writer-data.tgz",
+      "sha256": "72baf3d82b114e60d6e40ea05f24d2262a05cd39d544e2f322ba2fceb7beff15"
+    }
+  ],
+  "catalogSha256": "a3eb17b5e57d7e7db8043d5f896c0e370f3311a193ac3e14e99639f889ec2924"
+}
