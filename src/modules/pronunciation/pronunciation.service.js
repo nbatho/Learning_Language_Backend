@@ -11,6 +11,12 @@ export async function getTask({ user, input } = {}) {
   notImplemented('pronunciation.getTask');
 }
 
+// Xin upload audio: tạo media 'pending' (expires_at ≤ 24h, consented_at = now()) và trả URL upload có hạn.
+export async function createMedia({ user, input } = {}) {
+  // TODO: Cần adapter Storage; createAttempt xác minh object (HEAD, size, type) rồi chuyển media sang 'ready'.
+  notImplemented('pronunciation.createMedia');
+}
+
 // Tạo lượt phát âm gắn media đã sẵn sàng.
 export async function createAttempt({ user, input } = {}) {
   notImplemented('pronunciation.createAttempt');

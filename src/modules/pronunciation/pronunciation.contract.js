@@ -1,5 +1,9 @@
 import {
+  array,
+  dateTime,
   get,
+  integer,
+  language,
   nullable,
   number,
   object,
@@ -14,14 +18,44 @@ import {
   values,
 } from '../../shared/contract.js';
 
+// Điểm 0–100 theo hợp đồng dự kiến; adapter bộ chấm quy đổi về thang này.
+const score = number(0, 100);
+const metrics = object({ overall: score, accuracy: score, fluency: score, completeness: score });
+const wordFeedback = object({
+  word: str(200),
+  accuracy: score,
+  errorType: values('none', 'mispronunciation', 'omission', 'insertion'),
+});
+// Matches the CHECK constraints on learning_media_objects.
+const audioType = values('audio/mp4', 'audio/aac');
+
 export const schemas = {
-  PronunciationTask: object({ id: uuid, lessonId: uuid, text: str(5000), audioUrl: nullable(str(2048)) }),
+  PronunciationTask: object({
+    id: uuid,
+    exerciseId: uuid,
+    lessonId: uuid,
+    courseId: uuid,
+    languageCode: language,
+    referenceText: str(5000),
+    sampleAudioUrl: str(2048),
+  }),
   PronunciationAttempt: object({
     id: uuid,
     taskId: uuid,
     status: values('pending', 'processing', 'completed', 'failed'),
-    feedback: nullable(str(10000)),
-    score: nullable(number()),
+    transcript: nullable(str(10000)),
+    score: nullable(score),
+    metrics: nullable(metrics),
+    wordFeedback: nullable(array(wordFeedback, 500)),
+    errorCode: nullable(str(80)),
+    createdAt: dateTime,
+    completedAt: nullable(dateTime),
+  }),
+  PronunciationMedia: object({
+    id: uuid,
+    status: values('pending', 'ready', 'rejected', 'deleted'),
+    uploadUrl: str(2048),
+    expiresAt: dateTime,
   }),
 };
 
@@ -31,11 +65,22 @@ export const routes = [
     data: page(ref('PronunciationTask')),
   }),
   get('/tasks/:taskId', 'getTask', 'Chi tiết câu phát âm', { data: ref('PronunciationTask') }),
+  post('/media', 'createMedia', 'Xin upload audio phát âm', {
+    status: 201,
+    body: object({
+      contentType: audioType,
+      sizeBytes: integer(1, 10485760),
+      durationMs: integer(1, 300000),
+      consent: { type: 'boolean', const: true },
+    }),
+    data: ref('PronunciationMedia'),
+  }),
   get('/attempts', 'listAttempts', 'Lịch sử phát âm', {
     query: object({ taskId: optional(uuid), ...pageFields }),
     data: page(ref('PronunciationAttempt')),
   }),
   post('/attempts', 'createAttempt', 'Tạo lượt phát âm', {
+    status: 202,
     body: object({ taskId: uuid, mediaId: uuid, clientRequestId: requestId }),
     data: ref('PronunciationAttempt'),
   }),

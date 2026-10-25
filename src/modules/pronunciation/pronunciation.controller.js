@@ -16,6 +16,12 @@ export async function getTask(req, res) {
   return sendData(res, result);
 }
 
+// POST /api/v2/pronunciation/media — Xin upload audio phát âm
+export async function createMedia(req, res) {
+  const result = await service.createMedia({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
 // GET /api/v2/pronunciation/attempts — Lịch sử phát âm
 export async function listAttempts(req, res) {
   const result = await service.listAttempts({ user: req.user, input: req.validated });
