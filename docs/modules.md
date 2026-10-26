@@ -74,7 +74,7 @@ modules/<name>/
 - Game answers nằm trong `game_sessions.answers`; khóa hàng session để nhận đáp án đầu và không trả key/snapshot nội bộ trước khi kết thúc.
 - Availability và notification preferences là JSON của plan/user; validation các khung giờ, version và trạng thái ở service.
 - API quản trị/người chấm đặt trong module liên quan và phải gắn authorize cùng kiểm tra phạm vi dữ liệu.
-- Đã mount 97 route nghiệp vụ; handwriting chỉ giữ hai API GET hướng dẫn, bỏ API attempts. Contract request/response và quyền được khai báo trong `modules/<name>/<name>.contract.js` (gộp tại `src/routes/contracts.js`), xuất ra `docs/openapi.yaml`. Xem [hướng dẫn bộ thủ](handwriting.md).
+- Đã mount 98 route nghiệp vụ; handwriting chỉ giữ hai API GET hướng dẫn, bỏ API attempts. Contract request/response và quyền được khai báo trong `modules/<name>/<name>.contract.js` (gộp tại `src/routes/contracts.js`), xuất ra `docs/openapi.yaml`. Xem [hướng dẫn bộ thủ](handwriting.md).
 - Hàm service không có trong contract (`checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries`, `recordDeliveryResult`, `getAccessibleLesson`, `findProfile`...) là luồng nội bộ/worker, không thành endpoint HTTP.
 - Auth middleware dùng JWT ứng dụng, kiểm tra session/user/roles trong DB. Xem [auth/user](auth-users.md) để cấu hình Google OAuth và Resend.
 

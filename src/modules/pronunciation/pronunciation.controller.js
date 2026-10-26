@@ -22,6 +22,12 @@ export async function createMedia(req, res) {
   return sendData(res, result);
 }
 
+// POST /api/v2/pronunciation/media/:mediaId/complete — Xác nhận đã upload audio
+export async function completeMedia(req, res) {
+  const result = await service.completeMedia({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
 // GET /api/v2/pronunciation/attempts — Lịch sử phát âm
 export async function listAttempts(req, res) {
   const result = await service.listAttempts({ user: req.user, input: req.validated });

@@ -33,13 +33,13 @@ test('every documented route has a controller, service function, validation sche
       operationCount++;
     }
   }
-  assert.equal(operationCount, 97);
+  assert.equal(operationCount, 98);
 });
 
 test('pronunciation media upload requires consent and an allowed audio file', () => {
   const operation = contracts.pronunciation.find((item) => item.handler === 'createMedia');
   const schema = compileValidation(operation);
-  const body = { contentType: 'audio/mp4', sizeBytes: 2048, durationMs: 3000, consent: true };
+  const body = { contentType: 'audio/mp4', sizeBytes: 2048, durationMs: 3000, consent: true, clientRequestId: 'req-1' };
   const parse = (override) => schema.safeParse({ params: {}, query: {}, body: { ...body, ...override } });
   assert.equal(parse({}).success, true);
   assert.equal(parse({ consent: false }).success, false);

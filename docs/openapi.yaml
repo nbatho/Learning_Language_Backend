@@ -5082,11 +5082,80 @@ paths:
                 consent:
                   type: boolean
                   const: true
+                clientRequestId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
               required:
                 - contentType
                 - sizeBytes
                 - durationMs
                 - consent
+                - clientRequestId
+  /api/v2/pronunciation/media/{mediaId}/complete:
+    post:
+      tags:
+        - pronunciation
+      operationId: pronunciation_completeMedia
+      summary: Xác nhận đã upload audio
+      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
+        validation.
+      x-implementation-status: scaffold
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Kết quả khi nghiệp vụ được triển khai
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PronunciationMedia"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: Service chưa triển khai
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/pronunciation/attempts:
     get:
       tags:
@@ -8914,16 +8983,34 @@ components:
             - ready
             - rejected
             - deleted
-        uploadUrl:
+        contentType:
           type: string
-          minLength: 1
-          maxLength: 2048
+          enum:
+            - audio/mp4
+            - audio/aac
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        durationMs:
+          type: integer
+          minimum: 1
+          maximum: 300000
+        uploadUrl:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 4096
+            - type: "null"
         expiresAt:
           type: string
           format: date-time
       required:
         - id
         - status
+        - contentType
+        - sizeBytes
+        - durationMs
         - uploadUrl
         - expiresAt
     Assessment:

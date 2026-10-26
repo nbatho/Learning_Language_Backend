@@ -51,10 +51,14 @@ export const schemas = {
     createdAt: dateTime,
     completedAt: nullable(dateTime),
   }),
+  // uploadUrl chỉ có khi media còn 'pending'; client PUT file lên URL này rồi gọi /complete.
   PronunciationMedia: object({
     id: uuid,
     status: values('pending', 'ready', 'rejected', 'deleted'),
-    uploadUrl: str(2048),
+    contentType: audioType,
+    sizeBytes: integer(1, 10485760),
+    durationMs: integer(1, 300000),
+    uploadUrl: nullable(str(4096)),
     expiresAt: dateTime,
   }),
 };
@@ -72,9 +76,11 @@ export const routes = [
       sizeBytes: integer(1, 10485760),
       durationMs: integer(1, 300000),
       consent: { type: 'boolean', const: true },
+      clientRequestId: requestId,
     }),
     data: ref('PronunciationMedia'),
   }),
+  post('/media/:mediaId/complete', 'completeMedia', 'Xác nhận đã upload audio', { data: ref('PronunciationMedia') }),
   get('/attempts', 'listAttempts', 'Lịch sử phát âm', {
     query: object({ taskId: optional(uuid), ...pageFields }),
     data: page(ref('PronunciationAttempt')),

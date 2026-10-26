@@ -32,6 +32,9 @@ const schema = z.object({
   RESEND_FROM: z.string().trim().default(''),
   PASSWORD_RESET_URL: z.union([z.literal(''), z.url()]).default(''),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
+  SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
+  PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
 });
 
 export function parseEnv(input) {
@@ -55,6 +58,15 @@ export function parseEnv(input) {
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (!androidReset && url.protocol !== 'https:' && !(url.protocol === 'http:' && local && result.data.NODE_ENV !== 'production')) {
       throw new Error(`Invalid environment variables: ${key} must use HTTPS, or HTTP localhost in development.`);
+    }
+  }
+  // The service role key travels in every Storage request; never send it over plain HTTP.
+  if (result.data.SUPABASE_URL) {
+    const url = new URL(result.data.SUPABASE_URL);
+    if (url.protocol !== 'https:') throw new Error('Invalid environment variables: SUPABASE_URL must use HTTPS.');
+    // The adapter appends /storage/v1 itself; a pasted /rest/v1 or dashboard path breaks every Storage call.
+    if (url.pathname.replace(/\/+$/, '') || url.search || url.hash) {
+      throw new Error('Invalid environment variables: SUPABASE_URL must be the project URL only, e.g. https://<ref>.supabase.co');
     }
   }
   return result.data;
