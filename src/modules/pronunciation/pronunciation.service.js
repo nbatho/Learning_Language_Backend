@@ -2,7 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { withTransaction } from '../../database/transaction.js';
 import { getStorage } from '../../integrations/storage.js';
 import { createRequestLog, hashPayload, requestUuid } from '../../shared/idempotency.js';
-import { AppError, conflict, notFound, notImplemented, unauthorized } from '../../shared/errors/app-error.js';
+import {
+  AppError,
+  conflict,
+  forbidden,
+  notFound,
+  notImplemented,
+  unauthorized,
+  validationError,
+} from '../../shared/errors/app-error.js';
+import { getAccessibleLesson } from '../exercises/exercises.service.js';
+import { isFeatureEnabled } from '../features/feature-catalog.js';
 import * as repository from './pronunciation.repository.js';
 
 // Câu mẫu, audio đã xác nhận, tác vụ đánh giá phát âm, trạng thái, phản hồi và lịch sử.
@@ -21,14 +31,75 @@ async function uploadUrlFor(media, storage) {
   return (await storage.createUploadUrl(media.storageKey)).url;
 }
 
-// Liệt kê câu mẫu và audio đã xác nhận.
-export async function listTasks({ user, input } = {}) {
-  notImplemented('pronunciation.listTasks');
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const invalidCursor = () => validationError('Invalid cursor.', [{ field: 'query.cursor', message: 'Invalid cursor' }]);
+
+// Opaque cursor: base64url JSON { i: <last item id> }.
+function decodeCursor(cursor) {
+  try {
+    const { i } = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+    if (typeof i === 'string' && UUID.test(i)) return i.toLowerCase();
+  } catch {
+    /* rejected below */
+  }
+  throw invalidCursor();
 }
 
-// Lấy chi tiết tác vụ phát âm.
+const encodeCursor = (id) => Buffer.from(JSON.stringify({ i: id })).toString('base64url');
+
+// Repositories return undefined when the cursor row is not in the listed set.
+function toPage(page, toItem) {
+  if (!page) throw invalidCursor();
+  return { items: page.items.map(toItem), nextCursor: page.next ? encodeCursor(page.next) : null };
+}
+
+function toTask({ id, exerciseId, lessonId, courseId, languageCode, referenceText, sampleAudioUrl }) {
+  return { id, exerciseId, lessonId, courseId, languageCode, referenceText, sampleAudioUrl };
+}
+
+// Chưa có bộ chấm thì mọi trường kết quả là null; điểm tổng lấy từ metrics.overall khi bộ chấm ghi vào.
+function toAttempt(attempt) {
+  const { id, taskId, mediaId, status, transcript, metrics, wordFeedback, errorCode, createdAt, completedAt } = attempt;
+  return {
+    id,
+    taskId,
+    mediaId,
+    status,
+    transcript,
+    score: metrics?.overall ?? null,
+    metrics,
+    wordFeedback,
+    errorCode,
+    createdAt: new Date(createdAt).toISOString(),
+    completedAt: completedAt ? new Date(completedAt).toISOString() : null,
+  };
+}
+
+// Bài học phải mở được cho người dùng (đã phát hành, đã ghi danh, qua bài tiên quyết) và bật tính năng phát âm.
+async function getPronunciationLesson({ db, lessonId, userId, lock = false }) {
+  const lesson = await getAccessibleLesson({ db, lessonId, userId, lock, action: 'practicing pronunciation' });
+  if (!isFeatureEnabled('pronunciation', lesson.capabilities, lesson.featureFlags)) {
+    throw forbidden('Pronunciation is disabled for this course or language.');
+  }
+  return lesson;
+}
+
+// Liệt kê câu mẫu (đã duyệt) của một bài học theo thứ tự bài tập.
+export async function listTasks({ user, input } = {}) {
+  if (!user?.id) throw unauthorized('Authentication is required.');
+  const { lessonId, cursor, limit = 20 } = input.query;
+  const afterId = cursor ? decodeCursor(cursor) : null;
+  await getPronunciationLesson({ lessonId, userId: user.id });
+  return toPage(await repository.listTasks({ lessonId, afterId, limit }), toTask);
+}
+
+// Lấy chi tiết câu mẫu; câu chưa duyệt hoặc ngoài quyền học trả 404/403 như bài học.
 export async function getTask({ user, input } = {}) {
-  notImplemented('pronunciation.getTask');
+  if (!user?.id) throw unauthorized('Authentication is required.');
+  const task = await repository.getTask({ taskId: input.params.taskId });
+  if (!task) throw notFound('Pronunciation task was not found.');
+  await getPronunciationLesson({ lessonId: task.lessonId, userId: user.id });
+  return toTask(task);
 }
 
 // Xin upload audio: tạo media 'pending' (hết hạn sau 24h, ghi nhận consent) và trả URL upload có hạn.
@@ -93,19 +164,53 @@ export async function completeMedia({ user, input, pool, storage = getStorage() 
   return toMedia(media);
 }
 
-// Tạo lượt phát âm gắn media đã sẵn sàng.
-export async function createAttempt({ user, input } = {}) {
-  notImplemented('pronunciation.createAttempt');
+// Nộp một bản ghi âm đã 'ready' cho câu mẫu. Lượt mới ở 'pending' chờ bộ chấm; không tạo điểm tại đây.
+// Mỗi bản ghi âm chỉ nộp một lần; gửi lại cùng clientRequestId trả lại lượt cũ.
+export async function createAttempt({ user, input, pool } = {}) {
+  if (!user?.id) throw unauthorized('Authentication is required.');
+  const taskId = input.body.taskId.toLowerCase();
+  const mediaId = input.body.mediaId.toLowerCase();
+  const requestId = requestUuid(`pronunciation:attempt:${input.body.clientRequestId}`);
+  const payloadHash = hashPayload({ taskId, mediaId });
+  const attempt = await withTransaction(async (client) => {
+    await repository.lockUser({ userId: user.id }, client);
+    const previous = await repository.getAttemptByRequest({ userId: user.id, requestId }, client);
+    if (previous) {
+      if (previous.payloadHash !== payloadHash) {
+        throw conflict('This clientRequestId was used for a different attempt.');
+      }
+      return previous;
+    }
+    const task = await repository.getTask({ taskId }, client);
+    if (!task) throw notFound('Pronunciation task was not found.');
+    const lesson = await getPronunciationLesson({ db: client, lessonId: task.lessonId, userId: user.id, lock: true });
+    const media = await repository.getMedia({ userId: user.id, mediaId, lock: true }, client);
+    if (!media) throw notFound('Audio upload was not found.');
+    if (media.status !== 'ready') throw conflict('Audio upload is not ready.');
+    if (media.expired) throw conflict('Audio upload has expired.');
+    if (await repository.isMediaUsed({ mediaId }, client)) throw conflict('This recording was already submitted.');
+    return repository.insertAttempt(
+      { taskId, userId: user.id, courseId: lesson.courseId, mediaId, requestId, payloadHash },
+      client,
+    );
+  }, pool);
+  return toAttempt(attempt);
 }
 
-// Lấy trạng thái và phản hồi của lượt phát âm.
+// Lấy trạng thái và phản hồi của lượt phát âm; chỉ chủ sở hữu xem được.
 export async function getAttempt({ user, input } = {}) {
-  notImplemented('pronunciation.getAttempt');
+  if (!user?.id) throw unauthorized('Authentication is required.');
+  const attempt = await repository.getAttempt({ userId: user.id, attemptId: input.params.attemptId });
+  if (!attempt) throw notFound('Pronunciation attempt was not found.');
+  return toAttempt(attempt);
 }
 
-// Liệt kê lịch sử lượt phát âm của người dùng.
+// Liệt kê lịch sử lượt phát âm của người dùng, mới nhất trước; lọc theo câu mẫu nếu có.
 export async function listAttempts({ user, input } = {}) {
-  notImplemented('pronunciation.listAttempts');
+  if (!user?.id) throw unauthorized('Authentication is required.');
+  const { taskId = null, cursor, limit = 20 } = input.query;
+  const afterId = cursor ? decodeCursor(cursor) : null;
+  return toPage(await repository.listAttempts({ userId: user.id, taskId, afterId, limit }), toAttempt);
 }
 
 // Lưu kết quả từ bộ chấm thật và cập nhật trạng thái.

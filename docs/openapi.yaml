@@ -8870,6 +8870,9 @@ components:
         taskId:
           type: string
           format: uuid
+        mediaId:
+          type: string
+          format: uuid
         status:
           type: string
           enum:
@@ -8961,6 +8964,7 @@ components:
       required:
         - id
         - taskId
+        - mediaId
         - status
         - transcript
         - score

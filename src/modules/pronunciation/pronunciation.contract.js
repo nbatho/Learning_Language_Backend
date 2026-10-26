@@ -39,9 +39,11 @@ export const schemas = {
     referenceText: str(5000),
     sampleAudioUrl: str(2048),
   }),
+  // Chưa có bộ chấm: lượt mới ở 'pending', các trường kết quả là null cho tới khi bộ chấm ghi vào.
   PronunciationAttempt: object({
     id: uuid,
     taskId: uuid,
+    mediaId: uuid,
     status: values('pending', 'processing', 'completed', 'failed'),
     transcript: nullable(str(10000)),
     score: nullable(score),
