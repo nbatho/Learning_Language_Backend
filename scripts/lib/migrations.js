@@ -28,14 +28,22 @@ export async function applyMigrations(client, migrations, exec = (sql) => client
     const files = new Map(migrations.map((migration) => [migration.name, migration]));
     for (const row of rows) {
       if (files.get(row.name)?.checksum !== row.checksum) {
-        throw new Error(`Applied migration is missing or changed: ${row.name}`);
+        const reason = files.has(row.name) ? 'applied_migration_changed' : 'applied_migration_missing';
+        throw Object.assign(new Error(`Applied migration is missing or changed: ${row.name}`), {
+          code: reason,
+          migration: row.name,
+        });
       }
     }
     const applied = new Set(rows.map((row) => row.name));
     const lastApplied = rows.at(-1)?.name;
     const pending = migrations.filter((migration) => !applied.has(migration.name));
-    if (pending.some((migration) => lastApplied && migration.name < lastApplied)) {
-      throw new Error('Refusing an out-of-order migration.');
+    const outOfOrder = pending.find((migration) => lastApplied && migration.name < lastApplied);
+    if (outOfOrder) {
+      throw Object.assign(new Error('Refusing an out-of-order migration.'), {
+        code: 'out_of_order_migration',
+        migration: outOfOrder.name,
+      });
     }
     for (const migration of pending) {
       await exec(migration.sql);

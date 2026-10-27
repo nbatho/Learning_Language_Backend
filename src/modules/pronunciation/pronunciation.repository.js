@@ -167,7 +167,7 @@ export async function getMedia(params = {}, db = getPool()) {
   return media ?? null;
 }
 
-// Only 'ready' and 'rejected' are set here; 'deleted' belongs to the cleanup worker (needs deleted_at).
+// Only 'ready' and 'rejected' are set here; 'deleted' goes through markMediaDeleted (needs deleted_at).
 export async function setMediaStatus(params = {}, db = getPool()) {
   const { mediaId, status } = params;
   const {
@@ -178,4 +178,128 @@ export async function setMediaStatus(params = {}, db = getPool()) {
     [mediaId, status],
   );
   return media;
+}
+
+// --- Hàng đợi chấm phát âm (chỉ worker dùng). `lease` là claim_until dạng text, giữ đủ micro giây,
+// để worker bị reclaim không ghi đè kết quả của worker khác.
+
+// Worker died mid-grading: retry the attempt, or fail it after the third retry.
+export async function recoverStaleAttempts(params = {}, db = getPool()) {
+  const { rows } = await db.query(
+    `WITH stale AS (
+      SELECT id FROM learning.learning_pronunciation_attempts
+      WHERE status = 'processing' AND claim_until < clock_timestamp()
+      FOR UPDATE SKIP LOCKED
+    )
+    UPDATE learning.learning_pronunciation_attempts a SET
+      status = CASE WHEN a.retry_count < 3 THEN 'pending' ELSE 'failed' END,
+      error_code = CASE WHEN a.retry_count < 3 THEN NULL ELSE 'EVALUATION_TIMEOUT' END,
+      retry_count = LEAST(a.retry_count + 1, 3),
+      claim_until = NULL,
+      next_attempt_at = clock_timestamp()
+    FROM stale, learning.learning_media_objects m
+    WHERE a.id = stale.id AND m.id = a.media_id
+    RETURNING a.id, a.status, a.media_id AS "mediaId", m.storage_key AS "storageKey"`,
+  );
+  return rows;
+}
+
+// Audio phát âm chỉ giữ 24 giờ: lượt chưa chấm mà audio đã hết hạn/bị xóa thì không thể chấm nữa.
+export async function failExpiredAttempts(params = {}, db = getPool()) {
+  const { rows } = await db.query(
+    `WITH expired AS (
+      SELECT a.id FROM learning.learning_pronunciation_attempts a
+      JOIN learning.learning_media_objects m ON m.id = a.media_id
+      WHERE a.status = 'pending' AND (m.status <> 'ready' OR m.expires_at <= clock_timestamp())
+      FOR UPDATE OF a SKIP LOCKED
+    )
+    UPDATE learning.learning_pronunciation_attempts a
+    SET status = 'failed', error_code = 'MEDIA_EXPIRED', claim_until = NULL
+    FROM expired, learning.learning_media_objects m
+    WHERE a.id = expired.id AND m.id = a.media_id
+    RETURNING a.id, a.status, a.media_id AS "mediaId", m.storage_key AS "storageKey"`,
+  );
+  return rows;
+}
+
+// SKIP LOCKED lets several workers claim different attempts; commit before calling the grader.
+export async function claimAttempts(params = {}, db = getPool()) {
+  const { limit, leaseSeconds } = params;
+  const { rows } = await db.query(
+    `WITH picked AS (
+      SELECT a.id FROM learning.learning_pronunciation_attempts a
+      JOIN learning.learning_media_objects m ON m.id = a.media_id
+      WHERE a.status = 'pending' AND a.next_attempt_at <= clock_timestamp()
+        AND m.status = 'ready' AND m.expires_at > clock_timestamp()
+      ORDER BY a.next_attempt_at, a.id
+      LIMIT $1
+      FOR UPDATE OF a SKIP LOCKED
+    )
+    UPDATE learning.learning_pronunciation_attempts a
+    SET status = 'processing', claim_until = clock_timestamp() + $2 * interval '1 second'
+    FROM picked, learning.learning_pronunciation_tasks t, learning.learning_media_objects m
+    WHERE a.id = picked.id AND t.id = a.task_id AND m.id = a.media_id
+    RETURNING a.id, a.claim_until::text AS lease, a.retry_count AS "retryCount", a.media_id AS "mediaId",
+      t.reference_text AS "referenceText", t.language_code AS "languageCode", t.rubric_version AS "rubricVersion",
+      m.storage_key AS "storageKey", m.expires_at AS "mediaExpiresAt"`,
+    [limit, leaseSeconds],
+  );
+  return rows;
+}
+
+const LEASE_HELD = `status = 'processing' AND claim_until = $2::timestamptz`;
+
+// Null when the lease was lost (the attempt was reclaimed or already finished).
+export async function completeAttempt(params = {}, db = getPool()) {
+  const { attemptId, lease, transcript, metrics, wordFeedback, evaluatorVersion } = params;
+  const {
+    rows: [attempt],
+  } = await db.query(
+    `UPDATE learning.learning_pronunciation_attempts
+    SET status = 'completed', transcript = $3, metrics = $4::jsonb, word_feedback = $5::jsonb,
+      evaluator_version = $6, completed_at = now(), claim_until = NULL, error_code = NULL
+    WHERE id = $1 AND ${LEASE_HELD}
+    RETURNING id, status, media_id AS "mediaId"`,
+    [attemptId, lease, transcript, JSON.stringify(metrics), JSON.stringify(wordFeedback), evaluatorVersion],
+  );
+  return attempt ?? null;
+}
+
+export async function retryAttempt(params = {}, db = getPool()) {
+  const { attemptId, lease, delaySeconds } = params;
+  const {
+    rows: [attempt],
+  } = await db.query(
+    `UPDATE learning.learning_pronunciation_attempts
+    SET status = 'pending', retry_count = retry_count + 1, claim_until = NULL, error_code = NULL,
+      next_attempt_at = clock_timestamp() + $3 * interval '1 second'
+    WHERE id = $1 AND ${LEASE_HELD} AND retry_count < 3
+    RETURNING id, status, media_id AS "mediaId"`,
+    [attemptId, lease, delaySeconds],
+  );
+  return attempt ?? null;
+}
+
+export async function failAttempt(params = {}, db = getPool()) {
+  const { attemptId, lease, errorCode } = params;
+  const {
+    rows: [attempt],
+  } = await db.query(
+    `UPDATE learning.learning_pronunciation_attempts
+    SET status = 'failed', error_code = $3, claim_until = NULL
+    WHERE id = $1 AND ${LEASE_HELD}
+    RETURNING id, status, media_id AS "mediaId"`,
+    [attemptId, lease, errorCode],
+  );
+  return attempt ?? null;
+}
+
+// Gọi sau khi đã xóa object trên Storage; row media giữ lại cho khóa ngoại của lượt phát âm.
+export async function markMediaDeleted(params = {}, db = getPool()) {
+  const { mediaId } = params;
+  await db.query(
+    `UPDATE learning.learning_media_objects SET status = 'deleted', deleted_at = now()
+    WHERE id = $1 AND status <> 'deleted'`,
+    [mediaId],
+  );
 }

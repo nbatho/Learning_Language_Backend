@@ -7,6 +7,9 @@ import { z } from 'zod';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import { createStorage } from '../src/integrations/storage.js';
+import { createPronunciationGrader, GraderError } from '../src/integrations/pronunciation-grader.js';
+import { runPronunciationWorkerOnce } from '../src/jobs/pronunciation-worker.js';
+import * as pronunciation from '../src/modules/pronunciation/pronunciation.service.js';
 import { dataSchemas } from '../src/routes/contracts.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 
@@ -27,6 +30,9 @@ const storage = {
   async getObject(key) {
     return objects.get(key) ?? null;
   },
+  async download(key) {
+    return objects.has(key) ? Buffer.from(`audio:${key}`) : null;
+  },
   async remove(key) {
     removed.push(key);
     objects.delete(key);
@@ -38,7 +44,7 @@ const call = (method, path, body, token = 'learner', target = app) => {
   return body === undefined ? req : req.send(body);
 };
 const upload = (overrides = {}) => ({
-  contentType: 'audio/mp4',
+  contentType: 'audio/wav',
   sizeBytes: 4096,
   durationMs: 3200,
   consent: true,
@@ -158,7 +164,7 @@ async function seedLessons() {
 // A media row that passed /complete, ready to submit.
 async function readyMedia(token = 'learner') {
   const media = (await call('post', '/media', upload(), token).expect(201)).body.data;
-  objects.set((await storedRow(media.id)).storageKey, { sizeBytes: 4096, contentType: 'audio/mp4' });
+  objects.set((await storedRow(media.id)).storageKey, { sizeBytes: 4096, contentType: 'audio/wav' });
   await call('post', `/media/${media.id}/complete`, undefined, token).expect(200);
   return media.id;
 }
@@ -213,7 +219,7 @@ test('createMedia stores a 24-hour pending upload with consent and is idempotent
   assert.equal(row.status, 'pending');
   assert.ok(row.consentedAt);
   assert.equal(row.lifetimeSeconds, 24 * 3600);
-  assert.equal(row.storageKey, `${users.learner}/${media.id}.m4a`);
+  assert.equal(row.storageKey, `${users.learner}/${media.id}.wav`);
 
   // Retrying returns the same media with a freshly signed URL.
   const retried = await call('post', '/media', body).expect(201);
@@ -223,9 +229,9 @@ test('createMedia stores a 24-hour pending upload with consent and is idempotent
   assert.equal(conflict.body.error.code, 'CONFLICT');
 
   await call('post', '/media', upload({ consent: false })).expect(422);
-  await call('post', '/media', upload({ contentType: 'audio/wav' })).expect(422);
-  const aac = await call('post', '/media', upload({ contentType: 'audio/aac' })).expect(201);
-  assert.match((await storedRow(aac.body.data.id)).storageKey, /\.aac$/);
+  // Azure grades WAV PCM only, at most 30 seconds.
+  await call('post', '/media', upload({ contentType: 'audio/mp4' })).expect(422);
+  await call('post', '/media', upload({ durationMs: 30001 })).expect(422);
 });
 
 test('completeMedia marks a matching upload ready and rejects a mismatched one', async () => {
@@ -236,7 +242,7 @@ test('completeMedia marks a matching upload ready and rejects a mismatched one',
   assert.match(early.body.error.message, /not been uploaded/);
   assert.equal((await storedRow(media.id)).status, 'pending');
 
-  objects.set(storageKey, { sizeBytes: 4096, contentType: 'audio/mp4' });
+  objects.set(storageKey, { sizeBytes: 4096, contentType: 'audio/wav' });
   const ready = (await call('post', `/media/${media.id}/complete`).expect(200)).body.data;
   schema(ready);
   assert.equal(ready.status, 'ready');
@@ -246,7 +252,7 @@ test('completeMedia marks a matching upload ready and rejects a mismatched one',
 
   const wrong = (await call('post', '/media', upload()).expect(201)).body.data;
   const wrongKey = (await storedRow(wrong.id)).storageKey;
-  objects.set(wrongKey, { sizeBytes: 999, contentType: 'audio/mp4' });
+  objects.set(wrongKey, { sizeBytes: 999, contentType: 'audio/wav' });
   assert.equal((await call('post', `/media/${wrong.id}/complete`).expect(200)).body.data.status, 'rejected');
   assert.ok(removed.includes(wrongKey));
   assert.equal(objects.has(wrongKey), false);
@@ -261,7 +267,7 @@ test('completeMedia hides other users uploads and refuses expired ones', async (
     SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = $1`,
     [media.id],
   );
-  objects.set((await storedRow(media.id)).storageKey, { sizeBytes: 4096, contentType: 'audio/mp4' });
+  objects.set((await storedRow(media.id)).storageKey, { sizeBytes: 4096, contentType: 'audio/wav' });
   const expired = await call('post', `/media/${media.id}/complete`).expect(409);
   assert.match(expired.body.error.message, /expired/);
 });
@@ -480,4 +486,343 @@ test('getAttempt and listAttempts only show the owner history, newest first', as
   const foreign = Buffer.from(JSON.stringify({ i: randomUUID() })).toString('base64url');
   await call('get', `/attempts?cursor=${foreign}`).expect(422);
   assert.deepEqual((await call('get', '/attempts', undefined, 'other').expect(200)).body.data.items, []);
+});
+
+// --- Grading worker. The fake grader stands in for Azure; scores only come from it.
+const evaluation = (overrides = {}) => ({
+  transcript: 'Sentence number 1.',
+  metrics: { overall: 88.5, accuracy: 90, fluency: 85, completeness: 100 },
+  wordFeedback: [
+    { word: 'Sentence', accuracy: 92, errorType: 'none' },
+    { word: 'number', accuracy: 40, errorType: 'mispronunciation' },
+  ],
+  evaluatorVersion: 'fake:v1',
+  ...overrides,
+});
+const gradedRequests = [];
+let gradeWith = () => evaluation();
+const fakeGrader = {
+  name: 'fake',
+  configured: true,
+  async evaluate(request) {
+    gradedRequests.push(request);
+    return gradeWith(request);
+  },
+};
+const noGrader = { name: 'none', configured: false };
+const runWorker = (overrides = {}) =>
+  runPronunciationWorkerOnce({ pool, storage, grader: fakeGrader, batchSize: 20, leaseSeconds: 60, ...overrides });
+const submit = async () =>
+  (await call('post', '/attempts', attemptBody(fixture.main.tasks[0].id, await readyMedia())).expect(202)).body.data;
+const attemptRow = async (id) =>
+  (
+    await db.query(
+      `SELECT a.status, a.retry_count AS "retryCount", a.error_code AS "errorCode", a.metrics,
+        a.next_attempt_at > clock_timestamp() AS delayed, a.media_id AS "mediaId",
+        m.status AS "mediaStatus", m.storage_key AS "storageKey"
+      FROM learning.learning_pronunciation_attempts a JOIN learning.learning_media_objects m ON m.id = a.media_id
+      WHERE a.id = $1`,
+      [id],
+    )
+  ).rows[0];
+const makeDue = (id) =>
+  db.query(
+    `UPDATE learning.learning_pronunciation_attempts SET next_attempt_at = clock_timestamp() - interval '1 second'
+    WHERE id = $1`,
+    [id],
+  );
+
+test('worker without a grader only cleans up: attempts stay pending without a score', async () => {
+  const attempt = await submit();
+  const stats = await runWorker({ grader: noGrader });
+  assert.equal(stats.claimed, 0);
+  const row = await attemptRow(attempt.id);
+  assert.equal(row.status, 'pending');
+  assert.equal(row.metrics, null);
+  assert.equal(row.mediaStatus, 'ready');
+  assert.equal((await call('get', `/attempts/${attempt.id}`).expect(200)).body.data.score, null);
+});
+
+test('worker grades pending attempts, stores the real score and deletes the recording', async () => {
+  gradeWith = () => evaluation();
+  const attempt = await submit();
+  const { storageKey } = await attemptRow(attempt.id);
+  const stats = await runWorker();
+  assert.ok(stats.completed >= 1);
+
+  const graded = (await call('get', `/attempts/${attempt.id}`).expect(200)).body.data;
+  schema(graded, 'PronunciationAttempt');
+  assert.equal(graded.status, 'completed');
+  assert.equal(graded.score, 88.5);
+  assert.deepEqual(graded.metrics, evaluation().metrics);
+  assert.deepEqual(graded.wordFeedback, evaluation().wordFeedback);
+  assert.equal(graded.transcript, 'Sentence number 1.');
+  assert.equal(graded.errorCode, null);
+  assert.ok(graded.completedAt);
+
+  const request = gradedRequests.find(({ audio }) => audio.toString() === `audio:${storageKey}`);
+  assert.deepEqual(
+    { referenceText: request.referenceText, languageCode: request.languageCode, rubricVersion: request.rubricVersion },
+    { referenceText: 'Sentence number 1.', languageCode: 'en', rubricVersion: 'v1' },
+  );
+  assert.equal((await attemptRow(attempt.id)).mediaStatus, 'deleted');
+  assert.ok(removed.includes(storageKey));
+  assert.equal(objects.has(storageKey), false);
+});
+
+test('worker retries temporary grader failures three times, then fails the attempt', async () => {
+  gradeWith = () => {
+    throw new GraderError('GRADER_UNAVAILABLE', { retryable: true });
+  };
+  const attempt = await submit();
+  for (let retry = 1; retry <= 3; retry += 1) {
+    await runWorker();
+    const row = await attemptRow(attempt.id);
+    assert.deepEqual(
+      { status: row.status, retryCount: row.retryCount, errorCode: row.errorCode, delayed: row.delayed },
+      { status: 'pending', retryCount: retry, errorCode: null, delayed: true },
+    );
+    // While retrying, clients only see "pending".
+    assert.equal((await call('get', `/attempts/${attempt.id}`).expect(200)).body.data.errorCode, null);
+    await makeDue(attempt.id);
+  }
+  await runWorker();
+  const row = await attemptRow(attempt.id);
+  assert.equal(row.status, 'failed');
+  assert.equal(row.errorCode, 'GRADER_UNAVAILABLE');
+  assert.equal(row.mediaStatus, 'deleted');
+});
+
+test('worker fails attempts at once for unusable audio, missing files and invalid grader output', async () => {
+  gradeWith = () => {
+    throw new GraderError('NO_SPEECH');
+  };
+  const silent = await submit();
+  await runWorker();
+  const silentRow = await attemptRow(silent.id);
+  assert.deepEqual(
+    [silentRow.status, silentRow.errorCode, silentRow.retryCount, silentRow.mediaStatus],
+    ['failed', 'NO_SPEECH', 0, 'deleted'],
+  );
+
+  gradeWith = () => evaluation();
+  const missing = await submit();
+  objects.delete((await attemptRow(missing.id)).storageKey);
+  await runWorker();
+  assert.equal((await attemptRow(missing.id)).errorCode, 'MEDIA_MISSING');
+
+  for (const invalid of [
+    evaluation({ metrics: { overall: 150, accuracy: 90, fluency: 85, completeness: 100 } }),
+    evaluation({ wordFeedback: [{ word: 'number', accuracy: 40, errorType: 'Monotone' }] }),
+  ]) {
+    gradeWith = () => invalid;
+    const attempt = await submit();
+    await runWorker();
+    const row = await attemptRow(attempt.id);
+    assert.equal(row.status, 'failed');
+    assert.equal(row.errorCode, 'INVALID_EVALUATION');
+    assert.equal(row.metrics, null);
+  }
+});
+
+test('worker fails attempts whose audio expired and recovers attempts left by a crashed worker', async () => {
+  const expiring = await submit();
+  await db.query(
+    `UPDATE learning.learning_media_objects
+    SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = $1`,
+    [expiring.mediaId],
+  );
+  const stale = await submit();
+  const exhausted = await submit();
+  await db.query(
+    `UPDATE learning.learning_pronunciation_attempts
+    SET status = 'processing', claim_until = clock_timestamp() - interval '1 minute',
+      retry_count = CASE WHEN id = $2 THEN 3 ELSE 0 END
+    WHERE id IN ($1, $2)`,
+    [stale.id, exhausted.id],
+  );
+  await runWorker({ grader: noGrader });
+
+  const expired = await attemptRow(expiring.id);
+  assert.deepEqual([expired.status, expired.errorCode, expired.mediaStatus], ['failed', 'MEDIA_EXPIRED', 'deleted']);
+  const recovered = await attemptRow(stale.id);
+  assert.deepEqual([recovered.status, recovered.retryCount, recovered.errorCode], ['pending', 1, null]);
+  const timedOut = await attemptRow(exhausted.id);
+  assert.deepEqual(
+    [timedOut.status, timedOut.errorCode, timedOut.mediaStatus],
+    ['failed', 'EVALUATION_TIMEOUT', 'deleted'],
+  );
+});
+
+test('saveEvaluation only writes while the worker still holds the lease', async () => {
+  const attempt = await submit();
+  const { claimed } = await pronunciation.claimEvaluations({ limit: 20, leaseSeconds: 60, pool });
+  const job = claimed.find(({ id }) => id === attempt.id);
+  assert.match(job.lease, /\d{4}-\d{2}-\d{2}/);
+
+  const stolen = { attemptId: job.id, lease: '2000-01-01 00:00:00+00', evaluation: evaluation() };
+  assert.equal(await pronunciation.saveEvaluation({ input: stolen, pool }), null);
+  assert.equal((await attemptRow(attempt.id)).status, 'processing');
+
+  for (const { id, lease } of claimed) {
+    const saved = await pronunciation.saveEvaluation({
+      input: { attemptId: id, lease, evaluation: evaluation() },
+      pool,
+    });
+    assert.equal(saved.status, 'completed');
+  }
+  // The lease ended with the first write.
+  const again = { attemptId: job.id, lease: job.lease, evaluation: evaluation() };
+  assert.equal(await pronunciation.saveEvaluation({ input: again, pool }), null);
+});
+
+// --- Azure Speech adapter (fake fetch; no network).
+function wav({ sampleRate = 16000, channels = 1, bits = 16, seconds = 1, codec = 1 } = {}) {
+  const dataBytes = Math.round((seconds * sampleRate * channels * bits) / 8);
+  const buffer = Buffer.alloc(44 + dataBytes);
+  buffer.write('RIFF', 0, 'ascii');
+  buffer.writeUInt32LE(36 + dataBytes, 4);
+  buffer.write('WAVE', 8, 'ascii');
+  buffer.write('fmt ', 12, 'ascii');
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(codec, 20);
+  buffer.writeUInt16LE(channels, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE((sampleRate * channels * bits) / 8, 28);
+  buffer.writeUInt16LE((channels * bits) / 8, 32);
+  buffer.writeUInt16LE(bits, 34);
+  buffer.write('data', 36, 'ascii');
+  buffer.writeUInt32LE(dataBytes, 40);
+  return buffer;
+}
+
+test('Azure grader sends WAV with a pronunciation assessment header and maps the scores', async () => {
+  const calls = [];
+  let reply;
+  const fetch = async (url, options) => {
+    calls.push({ url: String(url), ...options });
+    return reply();
+  };
+  const json = (status, body) => () => new Response(JSON.stringify(body), { status });
+  const azureConfig = {
+    PRONUNCIATION_GRADER: 'azure',
+    AZURE_SPEECH_KEY: 'speech-key',
+    AZURE_SPEECH_REGION: 'southeastasia',
+  };
+  const azure = createPronunciationGrader(parseEnv(azureConfig), { fetch });
+  assert.equal(azure.configured, true);
+  const audio = wav();
+  const request = { audio, referenceText: 'Good morning.', languageCode: 'en', rubricVersion: 'v1' };
+
+  // Sample response from the Azure short-audio documentation, plus a mispronounced and an omitted word.
+  reply = json(200, {
+    RecognitionStatus: 'Success',
+    DisplayText: 'Good morning.',
+    NBest: [
+      {
+        Display: 'Good morning.',
+        AccuracyScore: 100.0,
+        FluencyScore: 100.0,
+        CompletenessScore: 100.0,
+        PronScore: 95.14,
+        Words: [
+          { Word: 'good', AccuracyScore: 100.0, ErrorType: 'None' },
+          { Word: 'morning', AccuracyScore: 61.27, ErrorType: 'Mispronunciation' },
+          { Word: 'everyone', ErrorType: 'Omission' },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(await azure.evaluate(request), {
+    transcript: 'Good morning.',
+    metrics: { overall: 95.1, accuracy: 100, fluency: 100, completeness: 100 },
+    wordFeedback: [
+      { word: 'good', accuracy: 100, errorType: 'none' },
+      { word: 'morning', accuracy: 61.3, errorType: 'mispronunciation' },
+      { word: 'everyone', accuracy: 0, errorType: 'omission' },
+    ],
+    evaluatorVersion: 'azure-short-audio:HundredMark:Word:v1',
+  });
+  const [first] = calls;
+  assert.equal(
+    first.url,
+    'https://southeastasia.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed',
+  );
+  assert.equal(first.method, 'POST');
+  assert.equal(first.body, audio);
+  assert.equal(first.headers['Ocp-Apim-Subscription-Key'], 'speech-key');
+  assert.equal(first.headers['Content-Type'], 'audio/wav; codecs=audio/pcm; samplerate=16000');
+  assert.deepEqual(JSON.parse(Buffer.from(first.headers['Pronunciation-Assessment'], 'base64').toString('utf8')), {
+    ReferenceText: 'Good morning.',
+    GradingSystem: 'HundredMark',
+    Granularity: 'Word',
+    Dimension: 'Comprehensive',
+    EnableMiscue: 'True',
+  });
+  await azure.evaluate({ ...request, languageCode: 'zh' });
+  assert.match(calls.at(-1).url, /language=zh-CN/);
+
+  const networkDown = () => {
+    throw new TypeError('fetch failed');
+  };
+  for (const [response, code, retryable] of [
+    [json(400, {}), 'AUDIO_REJECTED', false],
+    [json(401, {}), 'GRADER_UNAVAILABLE', true],
+    [json(503, {}), 'GRADER_UNAVAILABLE', true],
+    [json(200, { RecognitionStatus: 'NoMatch' }), 'NO_SPEECH', false],
+    [json(200, { RecognitionStatus: 'InitialSilenceTimeout' }), 'NO_SPEECH', false],
+    [json(200, { RecognitionStatus: 'Error' }), 'GRADER_UNAVAILABLE', true],
+    [networkDown, 'GRADER_UNAVAILABLE', true],
+  ]) {
+    reply = response;
+    await assert.rejects(azure.evaluate(request), { name: 'GraderError', code, retryable });
+  }
+
+  // Unsupported audio is rejected before any paid request.
+  const before = calls.length;
+  for (const [bad, code] of [
+    [wav({ sampleRate: 44100 }), 'AUDIO_FORMAT_UNSUPPORTED'],
+    [wav({ channels: 2 }), 'AUDIO_FORMAT_UNSUPPORTED'],
+    [wav({ bits: 8 }), 'AUDIO_FORMAT_UNSUPPORTED'],
+    [wav({ codec: 3, bits: 32 }), 'AUDIO_FORMAT_UNSUPPORTED'],
+    [Buffer.from('not a wav file'), 'AUDIO_FORMAT_UNSUPPORTED'],
+    [wav({ seconds: 31 }), 'AUDIO_TOO_LONG'],
+  ]) {
+    await assert.rejects(azure.evaluate({ ...request, audio: bad }), { code, retryable: false });
+  }
+  await assert.rejects(azure.evaluate({ ...request, languageCode: 'fr' }), { code: 'LANGUAGE_UNSUPPORTED' });
+  assert.equal(calls.length, before);
+
+  assert.equal(createPronunciationGrader(parseEnv({})).configured, false);
+  assert.throws(() => parseEnv({ PRONUNCIATION_GRADER: 'azure' }), /AZURE_SPEECH_KEY/);
+  assert.throws(
+    () => parseEnv({ ...azureConfig, AZURE_SPEECH_ENDPOINT: 'http://speech.example.com/v1' }),
+    /AZURE_SPEECH_ENDPOINT must use HTTPS/,
+  );
+});
+
+test('Supabase Storage adapter downloads recordings for the worker', async () => {
+  const calls = [];
+  let reply;
+  const adapter = createStorage(
+    {
+      SUPABASE_URL: 'https://demo.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+      PRONUNCIATION_BUCKET: 'pronunciation-audio',
+    },
+    {
+      fetch: async (url, options) => {
+        calls.push({ url, ...options });
+        return reply();
+      },
+    },
+  );
+  reply = () => new Response(Buffer.from('RIFFdata'), { status: 200 });
+  assert.equal((await adapter.download('u1/m1.wav')).toString(), 'RIFFdata');
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].url, 'https://demo.supabase.co/storage/v1/object/pronunciation-audio/u1/m1.wav');
+  reply = () => new Response('{}', { status: 400 });
+  assert.equal(await adapter.download('u1/missing.wav'), null);
+  reply = () => new Response('{}', { status: 500 });
+  await assert.rejects(adapter.download('u1/m1.wav'), { status: 503 });
 });

@@ -18,8 +18,10 @@ if (args.length !== 1 || !['--list', '--apply'].includes(args[0])) {
       console.log(applied.length ? `Applied: ${applied.join(', ')}` : 'Database is up to date.');
     }
   } catch (error) {
-    // SQL errors can include personal data or credentials; expose only SQLSTATE.
-    console.error(`Migration failed (${error.code ?? 'configuration_or_history_error'}). No pending migration was committed.`);
+    // SQL errors can include personal data or credentials; expose only SQLSTATE,
+    // or the migration file name for history checks.
+    const where = error.migration ? `: ${error.migration}` : '';
+    console.error(`Migration failed (${error.code ?? 'configuration_or_history_error'}${where}). No pending migration was committed.`);
     process.exitCode = 1;
   } finally {
     client?.release();

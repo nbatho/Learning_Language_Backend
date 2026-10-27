@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { withTransaction } from '../../database/transaction.js';
 import { getStorage } from '../../integrations/storage.js';
 import { createRequestLog, hashPayload, requestUuid } from '../../shared/idempotency.js';
@@ -7,19 +8,21 @@ import {
   conflict,
   forbidden,
   notFound,
-  notImplemented,
   unauthorized,
   validationError,
 } from '../../shared/errors/app-error.js';
 import { getAccessibleLesson } from '../exercises/exercises.service.js';
 import { isFeatureEnabled } from '../features/feature-catalog.js';
+import { array, str } from '../../shared/contract.js';
+import { logger } from '../../shared/logger.js';
+import { evaluation as evaluationShapes } from './pronunciation.contract.js';
 import * as repository from './pronunciation.repository.js';
 
 // Câu mẫu, audio đã xác nhận, tác vụ đánh giá phát âm, trạng thái, phản hồi và lịch sử.
 
 // Giới hạn số audio đang chờ upload của một người dùng, tránh tạo object rác hàng loạt.
 const MAX_PENDING_MEDIA = 10;
-const FILE_EXTENSIONS = { 'audio/mp4': 'm4a', 'audio/aac': 'aac' };
+const FILE_EXTENSIONS = { 'audio/wav': 'wav' };
 
 function toMedia({ id, status, contentType, sizeBytes, durationMs, expiresAt }, uploadUrl = null) {
   return { id, status, contentType, sizeBytes, durationMs, uploadUrl, expiresAt: new Date(expiresAt).toISOString() };
@@ -213,8 +216,70 @@ export async function listAttempts({ user, input } = {}) {
   return toPage(await repository.listAttempts({ userId: user.id, taskId, afterId, limit }), toAttempt);
 }
 
-// Lưu kết quả từ bộ chấm thật và cập nhật trạng thái.
-export async function saveEvaluation({ input } = {}) {
-  // TODO: Chỉ adapter/worker được gọi; xác minh phản hồi bộ chấm trước khi lưu.
-  notImplemented('pronunciation.saveEvaluation');
+// --- Hàng đợi chấm (chỉ worker src/jobs/pronunciation-worker.js gọi, không phải route).
+
+// Retry tối đa 3 lần sau lượt đầu (cột retry_count 0–3), giãn dần; không retry quá hạn audio 24 giờ.
+const RETRY_DELAYS_SECONDS = [60, 300, 900];
+
+// Kết quả bộ chấm phải khớp đúng schema của contract thì mới được lưu thành điểm.
+const evaluationSchema = z.object({
+  transcript: z.fromJSONSchema(str(10000)),
+  metrics: z.fromJSONSchema(evaluationShapes.metrics),
+  wordFeedback: z.fromJSONSchema(array(evaluationShapes.wordFeedback, 500)),
+  evaluatorVersion: z.fromJSONSchema(str(200)),
+});
+
+// Dọn lượt treo và lượt có audio hết hạn, rồi nhận tối đa `limit` lượt để chấm (limit 0: chỉ dọn).
+// Commit trước khi worker gọi bộ chấm; `finished` là các lượt vừa thất bại để worker xóa audio.
+export async function claimEvaluations({ limit, leaseSeconds, pool } = {}) {
+  return withTransaction(async (client) => {
+    const recovered = await repository.recoverStaleAttempts({}, client);
+    const expired = await repository.failExpiredAttempts({}, client);
+    const claimed = limit > 0 ? await repository.claimAttempts({ limit, leaseSeconds }, client) : [];
+    return {
+      claimed,
+      retried: recovered.filter((attempt) => attempt.status === 'pending').length,
+      finished: [...recovered.filter((attempt) => attempt.status === 'failed'), ...expired],
+    };
+  }, pool);
+}
+
+// Lưu kết quả từ bộ chấm thật: lượt chuyển 'completed' với điểm. Kết quả sai schema không bao giờ
+// thành điểm mà làm lượt 'failed' (INVALID_EVALUATION). Trả null khi worker đã mất lease.
+export async function saveEvaluation({ input, pool } = {}) {
+  const { attemptId, lease, evaluation } = input;
+  const parsed = evaluationSchema.safeParse(evaluation);
+  const attempt = parsed.success
+    ? await repository.completeAttempt({ attemptId, lease, ...parsed.data }, pool)
+    : await repository.failAttempt({ attemptId, lease, errorCode: 'INVALID_EVALUATION' }, pool);
+  if (!parsed.success) logger.error('pronunciation_evaluation_invalid', { attemptId });
+  if (!attempt) logger.error('pronunciation_lease_lost', { attemptId });
+  return attempt;
+}
+
+// Bộ chấm lỗi: lỗi tạm thời được thử lại (lượt về 'pending', không lộ errorCode cho client);
+// hết lượt thử, lỗi không thể thử lại hoặc audio sẽ hết hạn trước lần thử kế tiếp → 'failed'.
+export async function recordEvaluationFailure({ input, pool } = {}) {
+  const { attemptId, lease, errorCode, retryable, retryCount, mediaExpiresAt } = input;
+  const delaySeconds = RETRY_DELAYS_SECONDS[retryCount];
+  const canRetry =
+    retryable && delaySeconds !== undefined && Date.now() + delaySeconds * 1000 < new Date(mediaExpiresAt).getTime();
+  const attempt = canRetry
+    ? await repository.retryAttempt({ attemptId, lease, delaySeconds }, pool)
+    : await repository.failAttempt({ attemptId, lease, errorCode }, pool);
+  if (!attempt) logger.error('pronunciation_lease_lost', { attemptId });
+  return attempt;
+}
+
+// Lượt đã kết thúc thì không giữ giọng nói: xóa object trước, thành công mới đánh dấu media 'deleted'.
+// Xóa lỗi thì giữ nguyên row để lần dọn sau xử lý; transcript/điểm vẫn được giữ.
+export async function releaseMedia({ mediaId, storageKey, storage = getStorage(), pool } = {}) {
+  try {
+    await storage.remove(storageKey);
+  } catch {
+    logger.error('pronunciation_media_release_failed', { mediaId });
+    return false;
+  }
+  await repository.markMediaDeleted({ mediaId }, pool);
+  return true;
 }

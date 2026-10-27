@@ -1,8 +1,10 @@
 # Database migrations
 
-Đã có 11 migration. Năm file đầu tạo thiết kế 65 bảng; `006_simplify_to_51.sql` bỏ 14 bảng phụ và tạo view tiến độ. Migration 007 thêm hai bảng luyện tập; 008 thêm hồ sơ và 5 bảng auth. Xem [auth/user](../docs/auth-users.md) và [phiên luyện mobile](../docs/mobile-practice.md).
+Đã có 12 migration. Năm file đầu tạo thiết kế 65 bảng; `006_simplify_to_51.sql` bỏ 14 bảng phụ và tạo view tiến độ. Migration 007 thêm hai bảng luyện tập; 008 thêm hồ sơ và 5 bảng auth. Xem [auth/user](../docs/auth-users.md) và [phiên luyện mobile](../docs/mobile-practice.md).
 
 Migration 009 gỡ 5 bảng community cùng feature flags; 010 bổ sung nguồn import của nghĩa từ. Migration 011 thêm bảng hướng dẫn vẽ bộ thủ, đưa schema về **54 bảng nghiệp vụ + 1 view + bảng lịch sử migration**. Import riêng bằng `npm run db:seed:radicals -- --apply`; xem [handwriting](../docs/handwriting.md).
+
+Migration 012 cho phép `audio/wav` trong `learning_media_objects.content_type` (audio phát âm gửi Azure Speech phải là WAV PCM 16 kHz mono); không thêm bảng, giữ `audio/mp4`/`audio/aac` cho media bài kiểm tra.
 
 - Xem [thiết kế và ERD](../docs/database-design.md), [từ điển dữ liệu](../docs/database-dictionary.md).
 - Chạy `npm run db:migrations` để liệt kê file, không kết nối database.

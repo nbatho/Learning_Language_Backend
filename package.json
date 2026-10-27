@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "worker:pronunciation": "node src/jobs/pronunciation-worker.js",
     "check": "node scripts/check-syntax.js",
     "test": "node --test",
     "test:watch": "node --test --watch",

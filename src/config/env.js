@@ -35,6 +35,13 @@ const schema = z.object({
   SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
   PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
+  PRONUNCIATION_GRADER: z.enum(['none', 'azure']).default('none'),
+  AZURE_SPEECH_KEY: z.string().trim().default(''),
+  AZURE_SPEECH_REGION: z.string().trim().regex(/^[a-z0-9]*$/, 'Azure region name, e.g. southeastasia').default(''),
+  AZURE_SPEECH_ENDPOINT: z.union([z.literal(''), z.url()]).default(''),
+  PRONUNCIATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
+  PRONUNCIATION_WORKER_BATCH: z.coerce.number().int().min(1).max(20).default(5),
+  PRONUNCIATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
 });
 
 export function parseEnv(input) {
@@ -68,6 +75,14 @@ export function parseEnv(input) {
     if (url.pathname.replace(/\/+$/, '') || url.search || url.hash) {
       throw new Error('Invalid environment variables: SUPABASE_URL must be the project URL only, e.g. https://<ref>.supabase.co');
     }
+  }
+  // The Speech key and learners' audio travel in every grading request.
+  if (result.data.AZURE_SPEECH_ENDPOINT && new URL(result.data.AZURE_SPEECH_ENDPOINT).protocol !== 'https:') {
+    throw new Error('Invalid environment variables: AZURE_SPEECH_ENDPOINT must use HTTPS.');
+  }
+  if (result.data.PRONUNCIATION_GRADER === 'azure'
+    && (!result.data.AZURE_SPEECH_KEY || (!result.data.AZURE_SPEECH_REGION && !result.data.AZURE_SPEECH_ENDPOINT))) {
+    throw new Error('Invalid environment variables: PRONUNCIATION_GRADER=azure needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (or AZURE_SPEECH_ENDPOINT).');
   }
   return result.data;
 }

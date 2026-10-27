@@ -1169,7 +1169,7 @@ Ràng buộc:
 - `learning_media_objects_check2`: `CHECK (((status <> 'ready'::text) OR (duration_ms IS NOT NULL)))`
 - `learning_media_objects_check3`: `CHECK (((status = 'deleted'::text) = (deleted_at IS NOT NULL)))`
 - `learning_media_objects_consented_at_not_null`: `NOT NULL consented_at`
-- `learning_media_objects_content_type_check`: `CHECK ((content_type = ANY (ARRAY['audio/mp4'::text, 'audio/aac'::text])))`
+- `learning_media_objects_content_type_check`: `CHECK ((content_type = ANY (ARRAY['audio/mp4'::text, 'audio/aac'::text, 'audio/wav'::text])))`
 - `learning_media_objects_content_type_not_null`: `NOT NULL content_type`
 - `learning_media_objects_created_at_not_null`: `NOT NULL created_at`
 - `learning_media_objects_duration_ms_check`: `CHECK (((duration_ms >= 1) AND (duration_ms <= 300000)))`

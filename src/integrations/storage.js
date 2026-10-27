@@ -75,6 +75,14 @@ export function createStorage(config, { fetch = globalThis.fetch } = {}) {
       return { sizeBytes, contentType };
     },
 
+    // File bytes of `key` for the grading worker, or null when the object is gone.
+    async download(key) {
+      const response = await request('download', 'GET', `/object/${objectPath(key)}`);
+      if (response.status === 400 || response.status === 404) return null;
+      if (!response.ok) throw await failure('download', response);
+      return Buffer.from(await response.arrayBuffer());
+    },
+
     async remove(key) {
       const response = await request('remove', 'DELETE', `/object/${encodeURIComponent(bucket)}`, { prefixes: [key] });
       if (!response.ok) throw await failure('remove', response);

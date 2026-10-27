@@ -18,7 +18,7 @@ import {
   values,
 } from '../../shared/contract.js';
 
-// Điểm 0–100 theo hợp đồng dự kiến; adapter bộ chấm quy đổi về thang này.
+// Điểm 0–100; adapter bộ chấm (Azure) quy đổi về thang này.
 const score = number(0, 100);
 const metrics = object({ overall: score, accuracy: score, fluency: score, completeness: score });
 const wordFeedback = object({
@@ -26,8 +26,13 @@ const wordFeedback = object({
   accuracy: score,
   errorType: values('none', 'mispronunciation', 'omission', 'insertion'),
 });
-// Matches the CHECK constraints on learning_media_objects.
-const audioType = values('audio/mp4', 'audio/aac');
+// Azure Speech chấm WAV PCM 16 kHz mono, tối đa 30 giây. mp4/aac chỉ còn ở các upload cũ (migration 012).
+const uploadType = values('audio/wav');
+const storedType = values('audio/wav', 'audio/mp4', 'audio/aac');
+const maxDurationMs = 30000;
+
+// Shapes the grader must produce; saveEvaluation validates against the same schemas.
+export const evaluation = { metrics, wordFeedback };
 
 export const schemas = {
   PronunciationTask: object({
@@ -39,7 +44,8 @@ export const schemas = {
     referenceText: str(5000),
     sampleAudioUrl: str(2048),
   }),
-  // Chưa có bộ chấm: lượt mới ở 'pending', các trường kết quả là null cho tới khi bộ chấm ghi vào.
+  // Lượt mới ở 'pending'; worker chấm chuyển sang 'completed' (có điểm) hoặc 'failed' (có errorCode).
+  // Kết quả chỉ đến từ bộ chấm thật: khi chưa chấm, transcript/score/metrics/wordFeedback là null.
   PronunciationAttempt: object({
     id: uuid,
     taskId: uuid,
@@ -57,7 +63,7 @@ export const schemas = {
   PronunciationMedia: object({
     id: uuid,
     status: values('pending', 'ready', 'rejected', 'deleted'),
-    contentType: audioType,
+    contentType: storedType,
     sizeBytes: integer(1, 10485760),
     durationMs: integer(1, 300000),
     uploadUrl: nullable(str(4096)),
@@ -74,9 +80,9 @@ export const routes = [
   post('/media', 'createMedia', 'Xin upload audio phát âm', {
     status: 201,
     body: object({
-      contentType: audioType,
+      contentType: uploadType,
       sizeBytes: integer(1, 10485760),
-      durationMs: integer(1, 300000),
+      durationMs: integer(1, maxDurationMs),
       consent: { type: 'boolean', const: true },
       clientRequestId: requestId,
     }),
