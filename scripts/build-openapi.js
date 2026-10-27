@@ -29,6 +29,22 @@ const response = (description, schema) => ({
   content: { 'application/json': { schema } },
 });
 
+// Modules with implemented services; every other module is documented as a 501 scaffold.
+// description/forbidden/notFound override the auth/users wording.
+const implementedModules = {
+  auth: {},
+  users: {},
+  handwriting: {
+    description: 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.',
+    notFound: 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt',
+  },
+  vocabulary: {
+    description: 'Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt; nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ, phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh sách phân trang bằng cursor.',
+    forbidden: 'Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa học của bài',
+    notFound: 'Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt hoặc ngôn ngữ đã tắt)',
+  },
+};
+
 function parameters(schema, location) {
   return Object.entries(schema.properties).map(([name, field]) => ({
     name,
@@ -68,15 +84,16 @@ function buildDocument() {
       const path = `/api/v2/${moduleName}${endpoint.path === '/' ? '' : endpoint.path}`
         .replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}');
       const input = requestSchema(endpoint);
-      const implemented = ['auth', 'users', 'handwriting'].includes(moduleName);
+      const docs = implementedModules[moduleName];
+      const implemented = Boolean(docs);
       const errors = {
         422: response('Dữ liệu đầu vào không hợp lệ', { $ref: '#/components/schemas/ErrorResponse' }),
       };
       if (!implemented) errors[501] = response('Service chưa triển khai', { $ref: '#/components/schemas/ErrorResponse' });
       if (implemented) {
         errors[401] = response('Sai thông tin xác thực hoặc token hết hạn', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[403] = response('Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[404] = response(moduleName === 'handwriting' ? 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt' : 'Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[403] = response(docs.forbidden ?? 'Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[404] = response(docs.notFound ?? 'Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
         errors[429] = response('Vượt giới hạn request', { $ref: '#/components/schemas/ErrorResponse' });
         errors[503] = response('JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng', { $ref: '#/components/schemas/ErrorResponse' });
       }
@@ -90,8 +107,8 @@ function buildDocument() {
         tags: [moduleName],
         operationId: `${moduleName}_${endpoint.handler}`,
         summary: endpoint.summary,
-        description: moduleName === 'handwriting' ? 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.'
-          : implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.',
+        description: docs?.description
+          ?? (implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.'),
         'x-implementation-status': implemented ? 'implemented' : 'scaffold',
         security: endpoint.public ? [] : [{ bearerAuth: [] }],
         parameters: [...parameters(input.params, 'path'), ...parameters(input.query, 'query')],
@@ -119,7 +136,7 @@ function buildDocument() {
     info: {
       title: 'Learning Language API',
       version: '0.3.0',
-      description: 'Auth JWT/Google OAuth 2.0, user APIs và hướng dẫn 214 bộ thủ zh đã triển khai. Kiểm tra x-implementation-status của từng operation.',
+      description: 'Auth JWT/Google OAuth 2.0, user APIs, tra từ vựng và hướng dẫn 214 bộ thủ zh đã triển khai. Kiểm tra x-implementation-status của từng operation.',
     },
     servers: [{ url: '/' }],
     paths,
