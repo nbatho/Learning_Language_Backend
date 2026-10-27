@@ -12,6 +12,8 @@ export async function searchLexemes({ user, input }) {
   // Same policy as imported normalized_text: NFC, single spaces, lower case.
   const text = q.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   if (!text) throw invalidQuery('query.q', 'Search text must not be blank');
+  // PostgreSQL text cannot hold NUL; reject it here instead of failing in the query.
+  if (text.includes('\0')) throw invalidQuery('query.q', 'Search text must not contain NUL characters');
   // Pinyin gõ có dấu thanh, tách âm tiết, số thanh hay ü/v vẫn khớp khóa phiên âm lúc import.
   const pronunciation = languageCode === 'zh' ? pinyinKey(text) : text;
   let after = null;

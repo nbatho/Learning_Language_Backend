@@ -74,3 +74,13 @@ test('characters, glosses and English search are unchanged; the cursor walks pin
   const second = await search('zh', 'ni', { limit: 1, cursor: first.nextCursor });
   assert.deepEqual([second.items.map((item) => item.text), second.nextCursor], [['你好'], null]);
 });
+
+test('search text with a NUL character is a validation error, not a database error', async () => {
+  for (const [languageCode, q] of [['en', 'ice\0cream'], ['zh', '\0'], ['zh', ' ni\0 ']]) {
+    await assert.rejects(search(languageCode, q), (error) => {
+      assert.equal(error.status, 422, JSON.stringify(q));
+      assert.deepEqual(error.details, [{ field: 'query.q', message: 'Search text must not contain NUL characters' }]);
+      return true;
+    });
+  }
+});
