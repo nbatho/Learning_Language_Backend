@@ -9,6 +9,7 @@ import * as service from '../src/modules/vocabulary/vocabulary.service.js';
 const migrations = await readMigrations();
 let db;
 let learner;
+let topicId;
 
 // Words as imported before 013: 你好 came from the course import with a spaced key, the rest use CC-CEDICT keys.
 const words = [
@@ -29,12 +30,21 @@ before(async () => {
   learner = { id: await user('Learner'), roles: [] };
   const { rows: [content] } = await db.query(`INSERT INTO learning.learning_content_imports
     (manifest_key, manifest_hash, source_references, authored_by) VALUES ('vocabulary-test', $1, '[]', $2) RETURNING id`, ['f'.repeat(64), author]);
+  const ids = {};
   for (const [languageCode, stableKey, text, pronunciation, key, gloss] of words) {
     const { rows: [lexeme] } = await db.query(`INSERT INTO learning.learning_lexemes (language_code, stable_key, text,
         normalized_text, pronunciation, normalized_pronunciation, pronunciation_type, import_id)
       VALUES ($1, $2, $3, $3, $4, $5, $6, $7) RETURNING id`,
     [languageCode, stableKey, text, pronunciation, key, languageCode === 'zh' ? 'pinyin' : 'ipa', content.id]);
     await db.query(`INSERT INTO learning.learning_meanings (lexeme_id, locale, sense_index, gloss) VALUES ($1, 'vi', 1, $2)`, [lexeme.id, gloss]);
+    ids[stableKey] = lexeme.id;
+  }
+  const { rows: [topic] } = await db.query(`INSERT INTO learning.learning_topics (language_code, slug, title, status, import_id)
+    VALUES ('zh', 'greetings', 'Chào hỏi', 'published', $1) RETURNING id`, [content.id]);
+  topicId = topic.id;
+  for (const [position, stableKey] of [[1, 'zh:你好'], [2, 'zh:学习']]) {
+    await db.query(`INSERT INTO learning.learning_topic_lexemes (topic_id, lexeme_id, language_code, position)
+      VALUES ($1, $2, 'zh', $3)`, [topicId, ids[stableKey], position]);
   }
   await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [content.id, reviewer]);
   await applyMigrations(db, migrations, (sql) => db.exec(sql));
@@ -43,6 +53,9 @@ after(async () => { await db?.close(); });
 
 const search = (languageCode, q, query = {}) => runWithPool(db, () =>
   service.searchLexemes({ user: learner, input: { query: { languageCode, q, ...query } } }));
+const topicPage = (query = {}) => runWithPool(db, () =>
+  service.listTopicLexemes({ user: learner, input: { params: { topicId }, query } }));
+const cursorOf = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const texts = async (languageCode, q) => (await search(languageCode, q)).items.map((item) => item.text);
 
 test('migration 013 rewrites only zh pinyin keys that are not in the CC-CEDICT form', async () => {
@@ -80,6 +93,21 @@ test('search text with a NUL character is a validation error, not a database err
     await assert.rejects(search(languageCode, q), (error) => {
       assert.equal(error.status, 422, JSON.stringify(q));
       assert.deepEqual(error.details, [{ field: 'query.q', message: 'Search text must not contain NUL characters' }]);
+      return true;
+    });
+  }
+});
+
+test('topic cursor positions beyond int4 are a validation error; the largest one is an empty page', async () => {
+  const first = await topicPage({ limit: 1 });
+  assert.deepEqual(first.items.map((item) => item.text), ['你好']);
+  const second = await topicPage({ limit: 1, cursor: first.nextCursor });
+  assert.deepEqual([second.items.map((item) => item.text), second.nextCursor], [['学习'], null]);
+  assert.deepEqual(await topicPage({ cursor: cursorOf({ p: 2147483647 }) }), { items: [], nextCursor: null });
+  for (const p of [2147483648, 1e20]) {
+    await assert.rejects(topicPage({ cursor: cursorOf({ p }) }), (error) => {
+      assert.equal(error.status, 422, String(p));
+      assert.deepEqual(error.details, [{ field: 'query.cursor', message: 'Invalid cursor' }]);
       return true;
     });
   }

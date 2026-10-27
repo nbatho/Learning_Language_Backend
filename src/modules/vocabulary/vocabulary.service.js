@@ -62,7 +62,10 @@ export async function listTopicLexemes({ user, input }) {
   let afterPosition = 0;
   if (cursor) {
     afterPosition = decodeCursor(cursor)?.p;
-    if (!Number.isInteger(afterPosition) || afterPosition < 1) throw invalidQuery('query.cursor', 'Invalid cursor');
+    // learning_topic_lexemes.position is int4; larger values would fail in PostgreSQL.
+    if (!Number.isInteger(afterPosition) || afterPosition < 1 || afterPosition > 2147483647) {
+      throw invalidQuery('query.cursor', 'Invalid cursor');
+    }
   }
   const { explanationLocale } = await getProfile({ user });
   const result = await repository.listTopicLexemes({
