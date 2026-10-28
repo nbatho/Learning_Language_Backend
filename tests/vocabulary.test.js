@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { runWithPool } from '../src/database/pool.js';
 import * as service from '../src/modules/vocabulary/vocabulary.service.js';
+import * as repository from '../src/modules/vocabulary/vocabulary.repository.js';
 
 const migrations = await readMigrations();
 let db;
@@ -95,6 +96,18 @@ const cursorOf = (value) => Buffer.from(JSON.stringify(value)).toString('base64u
 const lessonWords = (lessonId, user = learner) => runWithPool(db, () =>
   service.listLessonLexemes({ user, input: { params: { lessonId } } }));
 const texts = async (languageCode, q) => (await search(languageCode, q)).items.map((item) => item.text);
+
+test('lexeme UUID lookup accepts uppercase and mixed case while preserving batch order', async () => {
+  const first = (await search('zh', 'nihao')).items[0];
+  const second = (await search('zh', 'xuexi')).items[0];
+  for (const lexemeId of [first.id, first.id.toUpperCase(), first.id.slice(0, 8).toUpperCase() + first.id.slice(8)]) {
+    const result = await runWithPool(db, () => service.getLexeme({ user: learner, input: { params: { lexemeId } } }));
+    assert.deepEqual(result, first);
+  }
+  const missing = 'ffffffff-ffff-4fff-bfff-ffffffffffff';
+  assert.deepEqual(await repository.getLexeme({ lexemeIds: [second.id.toUpperCase(), missing, first.id.toUpperCase()] }, db), [second, first]);
+  await assert.rejects(runWithPool(db, () => service.getLexeme({ user: learner, input: { params: { lexemeId: missing.toUpperCase() } } })), (error) => error.status === 404);
+});
 
 test('migration 013 rewrites only zh pinyin keys that are not in the CC-CEDICT form', async () => {
   const { rows } = await db.query(`SELECT stable_key, normalized_pronunciation AS key FROM learning.learning_lexemes ORDER BY stable_key`);

@@ -74,7 +74,7 @@ export async function getLexeme(params = {}, db = getPool()) {
       ),
     ]),
   );
-  const items = lexemeIds.map((id) => byId.get(id)).filter(Boolean);
+  const items = lexemeIds.map((id) => byId.get(id.toLowerCase())).filter(Boolean);
   return params.lexemeIds ? items : items[0];
 }
 
