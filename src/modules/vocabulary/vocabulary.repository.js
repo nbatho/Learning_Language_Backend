@@ -190,6 +190,7 @@ export async function listTopicLexemes(params = {}, db = getPool()) {
 
 export async function listLessonLexemes(params = {}, db = getPool()) {
   const { lessonId, userId, locale } = params;
+  // Same visibility as lessons.checkLessonAccess: published lesson in a published course of an enabled language.
   // Course flags override language flags only when both allow vocabulary (see feature-catalog.js).
   const {
     rows: [access],
@@ -202,7 +203,8 @@ export async function listLessonLexemes(params = {}, db = getPool()) {
     FROM learning.learning_lessons l
     JOIN learning.learning_courses c ON c.id = l.course_id
     JOIN learning.learning_languages lang ON lang.code = l.language_code
-    WHERE l.id = $1 AND l.status = 'published' AND l.purpose <> 'assessment_bank'`,
+    WHERE l.id = $1 AND l.status = 'published' AND l.purpose <> 'assessment_bank'
+      AND c.status = 'published' AND lang.enabled`,
     [lessonId, userId],
   );
   if (!access) return undefined;

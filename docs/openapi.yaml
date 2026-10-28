@@ -2446,9 +2446,11 @@ paths:
         - lessons
       operationId: lessons_listLessons
       summary: Danh sách bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2480,7 +2482,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2516,14 +2518,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng
+            của bài đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2540,9 +2556,11 @@ paths:
         - lessons
       operationId: lessons_getLesson
       summary: Nội dung bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2554,7 +2572,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2574,14 +2592,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng
+            của bài đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2598,9 +2630,11 @@ paths:
         - lessons
       operationId: lessons_getLessonProgress
       summary: Tiến độ bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2612,7 +2646,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2632,14 +2666,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng
+            của bài đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2656,9 +2704,11 @@ paths:
         - lessons
       operationId: lessons_publishLesson
       summary: Phát hành bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2670,7 +2720,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2696,6 +2746,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -2708,8 +2765,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:

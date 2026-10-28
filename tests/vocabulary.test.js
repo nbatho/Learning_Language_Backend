@@ -9,7 +9,9 @@ import * as service from '../src/modules/vocabulary/vocabulary.service.js';
 const migrations = await readMigrations();
 let db;
 let learner;
+let outsider;
 let topicId;
+let lessons;
 
 // Words as imported before 013: 你好 came from the course import with a spaced key, the rest use CC-CEDICT keys.
 const words = [
@@ -28,6 +30,7 @@ before(async () => {
   const user = async (name) => (await db.query(`INSERT INTO learning.learning_users (display_name) VALUES ($1) RETURNING id`, [name])).rows[0].id;
   const [author, reviewer] = [await user('Author'), await user('Reviewer')];
   learner = { id: await user('Learner'), roles: [] };
+  outsider = { id: await user('Outsider'), roles: [] };
   const { rows: [content] } = await db.query(`INSERT INTO learning.learning_content_imports
     (manifest_key, manifest_hash, source_references, authored_by) VALUES ('vocabulary-test', $1, '[]', $2) RETURNING id`, ['f'.repeat(64), author]);
   const ids = {};
@@ -47,8 +50,41 @@ before(async () => {
       VALUES ($1, $2, 'zh', $3)`, [topicId, ids[stableKey], position]);
   }
   await db.query(`UPDATE learning.learning_content_imports SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1`, [content.id, reviewer]);
+  // Learner is enrolled in both courses; the second course is archived after its lesson was published.
+  lessons = {
+    open: await addLesson('vocabulary-open', content.id, [ids['zh:你好'], ids['zh:学习']]),
+    archived: await addLesson('vocabulary-archived', content.id, [ids['zh:你好'], ids['zh:学习']]),
+  };
+  await db.query(`UPDATE learning.learning_courses SET status = 'archived' WHERE id = $1`, [lessons.archived.courseId]);
   await applyMigrations(db, migrations, (sql) => db.exec(sql));
 });
+
+// Published zh lesson (draft → words, exercise, key → published) in its own published course.
+async function addLesson(slug, importId, lexemeIds) {
+  const one = async (sql, params) => (await db.query(sql, params)).rows[0];
+  const curriculum = await one(`INSERT INTO learning.learning_curriculum_versions (language_code, framework_code, edition,
+      source_url, retrieved_on, source_hash) VALUES ('zh', 'supplementary', $1, 'https://example.invalid/vocabulary', '2026-10-27', $2)
+    RETURNING id`, [slug, 'c'.repeat(64)]);
+  const course = await one(`INSERT INTO learning.learning_courses (curriculum_id, language_code, slug, title, status)
+    VALUES ($1, 'zh', $2, $2, 'published') RETURNING id`, [curriculum.id, slug]);
+  const unit = await one(`INSERT INTO learning.learning_units (course_id, title, position) VALUES ($1, 'Unit', 1) RETURNING id`, [course.id]);
+  const lesson = await one(`INSERT INTO learning.learning_lessons (course_id, unit_id, language_code, stable_key, revision, title,
+      skill, purpose, position, estimated_minutes, import_id, content)
+    VALUES ($1, $2, 'zh', $3, 1, 'Chào hỏi', 'reading', 'lesson', 1, 5, $4, '{}') RETURNING id`, [course.id, unit.id, slug, importId]);
+  const exercise = await one(`INSERT INTO learning.learning_exercises (lesson_id, course_id, language_code, type, skill, difficulty,
+      prompt, options, guidance, estimated_minutes, position)
+    VALUES ($1, $2, 'zh', 'multiple_choice', 'reading', 'basic', 'Chọn đáp án', $3, '{}', 1, 1) RETURNING id`,
+  [lesson.id, course.id, JSON.stringify([{ id: 'yes', text: 'Yes' }, { id: 'no', text: 'No' }])]);
+  await db.query(`INSERT INTO learning.learning_exercise_keys (exercise_id, grading, explanation)
+    VALUES ($1, '{"answer":"yes"}', 'Key')`, [exercise.id]);
+  for (const [index, lexemeId] of lexemeIds.entries()) {
+    await db.query(`INSERT INTO learning.learning_lesson_lexemes (lesson_id, lexeme_id, language_code, position)
+      VALUES ($1, $2, 'zh', $3)`, [lesson.id, lexemeId, index + 1]);
+  }
+  await db.query(`UPDATE learning.learning_lessons SET status = 'published', published_at = now() WHERE id = $1`, [lesson.id]);
+  await db.query(`INSERT INTO learning.learning_enrollments (user_id, course_id) VALUES ($1, $2)`, [learner.id, course.id]);
+  return { lessonId: lesson.id, courseId: course.id };
+}
 after(async () => { await db?.close(); });
 
 const search = (languageCode, q, query = {}) => runWithPool(db, () =>
@@ -56,6 +92,8 @@ const search = (languageCode, q, query = {}) => runWithPool(db, () =>
 const topicPage = (query = {}) => runWithPool(db, () =>
   service.listTopicLexemes({ user: learner, input: { params: { topicId }, query } }));
 const cursorOf = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const lessonWords = (lessonId, user = learner) => runWithPool(db, () =>
+  service.listLessonLexemes({ user, input: { params: { lessonId } } }));
 const texts = async (languageCode, q) => (await search(languageCode, q)).items.map((item) => item.text);
 
 test('migration 013 rewrites only zh pinyin keys that are not in the CC-CEDICT form', async () => {
@@ -111,4 +149,23 @@ test('topic cursor positions beyond int4 are a validation error; the largest one
       return true;
     });
   }
+});
+
+test('lesson words follow lesson visibility: an archived course or a disabled language is 404', async () => {
+  assert.deepEqual((await lessonWords(lessons.open.lessonId)).map((item) => item.text), ['你好', '学习']);
+  const lessonNotFound = (error) => {
+    assert.deepEqual([error.status, error.message], [404, 'Lesson was not found.']);
+    return true;
+  };
+  await assert.rejects(lessonWords(lessons.archived.lessonId), lessonNotFound);
+  await db.query(`UPDATE learning.learning_languages SET enabled = false WHERE code = 'zh'`);
+  try {
+    await assert.rejects(lessonWords(lessons.open.lessonId), lessonNotFound);
+  } finally {
+    await db.query(`UPDATE learning.learning_languages SET enabled = true WHERE code = 'zh'`);
+  }
+  await assert.rejects(lessonWords(lessons.open.lessonId, outsider), (error) => {
+    assert.deepEqual([error.status, error.message], [403, 'Enroll in this course to view its lessons.']);
+    return true;
+  });
 });

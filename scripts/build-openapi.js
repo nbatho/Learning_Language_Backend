@@ -38,6 +38,11 @@ const implementedModules = {
     description: 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.',
     notFound: 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt',
   },
+  lessons: {
+    description: 'Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần vai trò content_admin và expectedVersion.',
+    forbidden: 'Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài đã tắt',
+    notFound: 'Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa phát hành hoặc ngôn ngữ đã tắt)',
+  },
   vocabulary: {
     description: 'Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt; nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ, phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh sách phân trang bằng cursor.',
     forbidden: 'Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa học của bài',
