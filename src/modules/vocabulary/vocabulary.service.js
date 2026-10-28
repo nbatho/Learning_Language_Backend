@@ -9,8 +9,9 @@ const featureDisabled = () => forbidden('Vocabulary is not enabled for this lang
 // Tra từ theo ngôn ngữ, chữ, phiên âm hoặc nghĩa.
 export async function searchLexemes({ user, input }) {
   const { languageCode, q, limit = 20, cursor } = input.query;
-  // Same policy as imported normalized_text: NFC, single spaces, lower case.
-  const text = q.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  // Match imported normalized_text, including English typographic apostrophes.
+  const queryText = languageCode === 'en' ? q.replace(/[‘’]/g, "'") : q;
+  const text = queryText.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   if (!text) throw invalidQuery('query.q', 'Search text must not be blank');
   // PostgreSQL text cannot hold NUL; reject it here instead of failing in the query.
   if (text.includes('\0')) throw invalidQuery('query.q', 'Search text must not contain NUL characters');

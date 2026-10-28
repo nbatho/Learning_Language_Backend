@@ -21,6 +21,8 @@ const words = [
   ['zh', 'zh:学习', '学习', 'xuéxí', 'xuexi', 'học'],
   ['zh', 'zh:女儿', '女儿', "nǚ'ér", 'nuer', 'con gái'],
   ['en', 'en:ice cream', 'ice cream', '/ˌaɪsˈkɹiːm/', null, 'kem'],
+  ['en', "en:don't", "don't", null, null, 'không'],
+  ['en', "en:don't know", "don't know", null, null, 'không biết'],
 ];
 
 before(async () => {
@@ -112,8 +114,22 @@ test('lexeme UUID lookup accepts uppercase and mixed case while preserving batch
 test('migration 013 rewrites only zh pinyin keys that are not in the CC-CEDICT form', async () => {
   const { rows } = await db.query(`SELECT stable_key, normalized_pronunciation AS key FROM learning.learning_lexemes ORDER BY stable_key`);
   assert.deepEqual(Object.fromEntries(rows.map((row) => [row.stable_key, row.key])), {
-    'en:ice cream': null, 'zh:你': 'ni', 'zh:你好': 'nihao', 'zh:女儿': 'nuer', 'zh:学习': 'xuexi',
+    "en:don't": null, "en:don't know": null, 'en:ice cream': null, 'zh:你': 'ni', 'zh:你好': 'nihao', 'zh:女儿': 'nuer', 'zh:学习': 'xuexi',
   });
+});
+
+test('English curly apostrophes match imported straight apostrophes, including prefixes and cursors', async () => {
+  const expected = await search('en', "don't");
+  assert.deepEqual(expected.items.map((item) => item.text), ["don't", "don't know"]);
+  for (const q of ['don’t', 'don‘t', '  DON’T  ']) {
+    assert.deepEqual(await search('en', q), expected, q);
+  }
+  assert.deepEqual(await texts('en', 'don’'), ["don't", "don't know"]);
+  const first = await search('en', 'don’t', { limit: 1 });
+  assert.deepEqual(first.items.map((item) => item.text), ["don't"]);
+  assert.ok(first.nextCursor);
+  const second = await search('en', 'don‘t', { limit: 1, cursor: first.nextCursor });
+  assert.deepEqual([second.items.map((item) => item.text), second.nextCursor], [["don't know"], null]);
 });
 
 test('pinyin matches with tone marks, spaces, tone numbers, apostrophes or ü/v', async () => {
