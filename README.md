@@ -17,7 +17,7 @@ Chỉ copy .env khi chưa có file. Server mặc định tại http://127.0.0.1:
 - GET /health: 200 khi process đang chạy; không cần database.
 - GET /health/ready: kiểm tra SELECT 1; trả 503 nếu chưa cấu hình/kết nối được DB.
 - GET /api-docs/: giao diện Swagger UI cho FE; GET /openapi.yaml: hợp đồng OpenAPI gốc.
-- /api/v2: đã mount 98 route nghiệp vụ. Auth/user, tra từ (vocabulary), ôn tập SRS (reviews), tiến độ/phiên học (progress) và hướng dẫn 214 bộ thủ (handwriting, chỉ zh) đã triển khai; các module học tập khác còn scaffold trả 501. Route không tồn tại trả 404.
+- /api/v2: đã mount 103 route nghiệp vụ. Auth/user, tra từ (vocabulary), ôn tập SRS (reviews), tiến độ/phiên học (progress), hướng dẫn 214 bộ thủ (handwriting, chỉ zh), lessons và planner đã triển khai; các module khác còn scaffold trả 501. Route không tồn tại trả 404.
 - Đã có middleware bảo mật, CORS, rate limit, request ID, validation, xử lý lỗi và shutdown. `CORS_ORIGINS=*` cho phép mọi browser origin; có thể giới hạn bằng danh sách origin phân cách bởi dấu phẩy. Khởi động lại backend sau khi sửa `.env`.
 - Auth dùng JWT của ứng dụng, Google OAuth 2.0 (ID token và authorization code + PKCE), đăng ký email/OTP, login, refresh rotation, logout và reset mật khẩu qua Resend. API user có hồ sơ, tùy chọn và quản lý vai trò/audit. Xem [cấu hình và ví dụ auth/user](docs/auth-users.md).
 
@@ -100,4 +100,4 @@ Không test nào kết nối Supabase thật. db:check cần DATABASE_URL hoặc
 Triển khai container có thể đặt HOST=0.0.0.0. Chỉ cấu hình trust proxy sau khi xác nhận hạ tầng reverse proxy.
 Rate limit hiện lưu trong bộ nhớ; khi chạy nhiều instance cần shared store. Không tự chạy migration ở startup.
 
-Tham khảo: https://expressjs.com/en/guide/error-handling/ và https://supabase.com/docs/guides/database/connecting-to-postgres
+Tham khảo: https://expressjs.com/en/guide/error-handling/ và https://supabase.com/docs/guides/database/connecting-to-postgres\n

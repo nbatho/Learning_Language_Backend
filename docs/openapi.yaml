@@ -6670,9 +6670,19 @@ paths:
         - planner
       operationId: planner_listTasks
       summary: Lịch nhiệm vụ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        from/to là ngày địa phương theo timezone kế hoạch, gồm cả hai đầu; task
+        thuộc ngày nó bắt đầu. Tối đa 31 ngày mỗi lần; khoảng có hơn 100 task
+        trả 422.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6688,15 +6698,23 @@ paths:
           schema:
             type: string
             format: date
+            pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+            description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+              target dates must be within 365 days of today in the plan time
+              zone."
         - name: to
           in: query
           required: true
           schema:
             type: string
             format: date
+            pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+            description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+              target dates must be within 365 days of today in the plan time
+              zone."
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6719,14 +6737,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6743,9 +6775,13 @@ paths:
         - planner
       operationId: planner_getPlan
       summary: Kế hoạch học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6757,7 +6793,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6777,14 +6813,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6795,15 +6845,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/planner/plans/{courseId}/goals:
-    put:
+    delete:
       tags:
         - planner
-      operationId: planner_saveGoals
-      summary: Lưu mục tiêu
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      operationId: planner_deletePlan
+      summary: Xóa kế hoạch nháp chưa có task; kế hoạch có lịch sử cần hủy
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6815,7 +6868,122 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                planId:
+                  type: string
+                  format: uuid
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - planId
+                - expectedVersion
+  /api/v2/planner/plans/{courseId}/goals:
+    put:
+      tags:
+        - planner
+      operationId: planner_saveGoals
+      summary: Lưu mục tiêu
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Chưa có kế hoạch mở: tạo bản nháp, bắt buộc targetDate. Đã có: bắt buộc
+        expectedVersion. Đổi mục tiêu không sửa task đã xếp; mục tiêu mới áp
+        dụng cho các lần generate/reschedule sau. Task nằm sau targetDate mới
+        hoặc vượt weeklyMinutes mới vẫn giữ nguyên; có thể skip/cancel hoặc dời
+        về trước targetDate.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6835,8 +7003,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6847,8 +7030,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6874,6 +7057,10 @@ paths:
                 targetDate:
                   type: string
                   format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -6886,9 +7073,19 @@ paths:
         - planner
       operationId: planner_updateAvailability
       summary: Cập nhật khung rảnh
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        timezone là tên IANA (ví dụ Asia/Ho_Chi_Minh; không nhận offset như
+        +07:00). Tối đa 50 khung; các khung cùng thứ không được chồng nhau, chạm
+        nhau thì được. windows = [] xóa mọi khung rảnh.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6900,7 +7097,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6920,8 +7117,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6932,8 +7144,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6966,14 +7178,19 @@ paths:
                         type: integer
                         minimum: 1
                         maximum: 7
+                        description: "ISO weekday: 1 = Monday … 7 = Sunday."
                       start:
                         type: string
                         minLength: 1
                         maxLength: 5
+                        pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+                        description: Local time HH:mm, 00:00–23:59.
                       end:
                         type: string
                         minLength: 1
                         maxLength: 5
+                        pattern: ^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+                        description: Local time HH:mm after start; 24:00 means midnight.
                     required:
                       - weekday
                       - start
@@ -6993,9 +7210,20 @@ paths:
         - planner
       operationId: planner_generateTasks
       summary: Lập lịch nhiệm vụ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Xếp trong [from, min(to, targetDate)]: tối đa 31 ngày, from không trước
+        hôm nay, không quá 365 ngày tới; tối đa 100 task trong khoảng. Không xếp
+        chồng task scheduled của kế hoạch active ở mọi khóa và không vượt
+        weeklyMinutes của từng tuần ISO.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7007,7 +7235,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7030,8 +7258,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -7042,8 +7285,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7065,9 +7308,17 @@ paths:
                 from:
                   type: string
                   format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
                 to:
                   type: string
                   format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -7082,9 +7333,21 @@ paths:
         - planner
       operationId: planner_rescheduleTask
       summary: Dời nhiệm vụ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        startsAt/endsAt bắt buộc có offset (Z hoặc +07:00). Thời lượng từ
+        estimatedMinutes đến estimatedMinutes + 5 phút (tối đa 180), bắt đầu ở
+        tương lai và không sau targetDate, nằm trọn trong một khung rảnh của
+        ngày bắt đầu, không chồng task scheduled của kế hoạch active khác. Dời
+        sang tuần khác thì tuần đích phải còn ngân sách weeklyMinutes.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7096,7 +7359,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7116,8 +7379,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -7128,8 +7406,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7151,9 +7429,13 @@ paths:
                 startsAt:
                   type: string
                   format: date-time
+                  description: "Future instant within 365 days of today in the plan time zone;
+                    supported local dates: 1970-01-01 through 2099-12-31."
                 endsAt:
                   type: string
                   format: date-time
+                  description: Must end on a supported local date within the same 365-day
+                    scheduling horizon.
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -7168,9 +7450,19 @@ paths:
         - planner
       operationId: planner_pausePlan
       summary: Tạm dừng kế hoạch
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Hủy nhắc chưa gửi và tăng scheduleVersion của task scheduled (tải lại
+        task trước khi dời). Khi tạm dừng, task của kế hoạch không giữ chỗ trong
+        lịch: khóa khác được xếp hoặc dời vào giờ đó.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7182,7 +7474,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7202,8 +7494,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -7214,8 +7521,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7232,9 +7539,20 @@ paths:
         - planner
       operationId: planner_resumePlan
       summary: Tiếp tục kế hoạch
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Task tương lai giữ giờ, nhận scheduleVersion và nhắc mới. Task tương lai
+        bị chồng với task scheduled đã xếp ở kế hoạch active khác trong lúc tạm
+        dừng sẽ bị hủy (cancelled); bài học của task đó được xếp lại ở lần
+        generate sau.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7246,7 +7564,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7266,8 +7584,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -7278,8 +7611,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7290,6 +7623,402 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/planner/plans/{courseId}/cancel:
+    post:
+      tags:
+        - planner
+      operationId: planner_cancelPlan
+      summary: Hủy kế hoạch và các task còn lịch; giữ lịch sử
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StudyPlan"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                planId:
+                  type: string
+                  format: uuid
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - planId
+                - expectedVersion
+  /api/v2/planner/plans/{courseId}/complete:
+    post:
+      tags:
+        - planner
+      operationId: planner_completePlan
+      summary: Hoàn thành kế hoạch khi không còn task scheduled/missed
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StudyPlan"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                planId:
+                  type: string
+                  format: uuid
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - planId
+                - expectedVersion
+  /api/v2/planner/tasks/{taskId}/skip:
+    post:
+      tags:
+        - planner
+      operationId: planner_skipTask
+      summary: Bỏ qua task scheduled/missed; không đổi kết quả bài học
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanTask"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - expectedVersion
+  /api/v2/planner/tasks/{taskId}/cancel:
+    post:
+      tags:
+        - planner
+      operationId: planner_cancelTask
+      summary: Hủy task scheduled/missed; giải phóng lịch và nhắc học
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanTask"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - expectedVersion
   /api/v2/notifications/preferences:
     get:
       tags:
@@ -9396,8 +10125,12 @@ components:
           format: uuid
         status:
           type: string
-          minLength: 1
-          maxLength: 40
+          enum:
+            - draft
+            - active
+            - paused
+            - completed
+            - cancelled
         timezone:
           type: string
           minLength: 1
@@ -9406,6 +10139,44 @@ components:
           type: integer
           minimum: 0
           maximum: 2147483647
+        targetDate:
+          type: string
+          format: date
+        progress:
+          type: object
+          additionalProperties: false
+          properties:
+            totalTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            completedTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            scheduledTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            missedTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            skippedTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            percent:
+              type: number
+              minimum: 0
+              maximum: 100
+          required:
+            - totalTasks
+            - completedTasks
+            - scheduledTasks
+            - missedTasks
+            - skippedTasks
+            - percent
         availability:
           type: array
           items:
@@ -9416,14 +10187,19 @@ components:
                 type: integer
                 minimum: 1
                 maximum: 7
+                description: "ISO weekday: 1 = Monday … 7 = Sunday."
               start:
                 type: string
                 minLength: 1
                 maxLength: 5
+                pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+                description: Local time HH:mm, 00:00–23:59.
               end:
                 type: string
                 minLength: 1
                 maxLength: 5
+                pattern: ^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+                description: Local time HH:mm after start; 24:00 means midnight.
             required:
               - weekday
               - start
@@ -9439,6 +10215,8 @@ components:
         - status
         - timezone
         - weeklyMinutes
+        - targetDate
+        - progress
         - availability
         - version
     PlanTask:
@@ -9451,6 +10229,22 @@ components:
         planId:
           type: string
           format: uuid
+        kind:
+          type: string
+          enum:
+            - lesson
+            - review
+            - assessment
+            - pronunciation
+        lessonId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        estimatedMinutes:
+          type: integer
+          minimum: 1
+          maximum: 180
         title:
           type: string
           minLength: 1
@@ -9463,8 +10257,12 @@ components:
           format: date-time
         status:
           type: string
-          minLength: 1
-          maxLength: 40
+          enum:
+            - scheduled
+            - completed
+            - missed
+            - skipped
+            - cancelled
         scheduleVersion:
           type: integer
           minimum: 0
@@ -9472,6 +10270,9 @@ components:
       required:
         - id
         - planId
+        - kind
+        - lessonId
+        - estimatedMinutes
         - title
         - startsAt
         - endsAt

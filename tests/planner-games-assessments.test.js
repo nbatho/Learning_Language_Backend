@@ -9,7 +9,7 @@ import { parseEnv } from '../src/config/env.js';
 import { dataSchemas } from '../src/routes/contracts.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 
-let db, app, learner, other, course, assessment, assignment, item;
+let db, app, learner, other, course, assessment, assignment, item, teaching;
 const call = (method, path, body, token = 'learner') => {
   const req = request(app)[method](`/api/v2${path}`).set('Authorization', `Bearer ${token}`);
   return body === undefined ? req : req.send(body);
@@ -59,7 +59,7 @@ before(async () => {
   await add('learning_languages', {
     code: 'en',
     name: 'English',
-    capabilities: JSON.stringify({ features: { planner: true, games: true, assessment: true } }),
+    capabilities: JSON.stringify({ features: { planner: true, games: true, assessment: true, reading: true } }),
   });
   const curriculum = await add('learning_curriculum_versions', {
     language_code: 'en',
@@ -117,7 +117,7 @@ before(async () => {
     });
     return { ...row, exercise };
   }
-  const teaching = await lesson('lesson', 1);
+  teaching = await lesson('lesson', 1);
   const bank = await lesson('assessment_bank', 2);
   const topic = await add('learning_topics', {
     language_code: 'en',
@@ -200,6 +200,15 @@ after(async () => {
   await db?.close();
 });
 
+test('planner rejects unsupported goal dates before creating a plan', async () => {
+  for (const targetDate of ['0000-01-01', '0099-12-31', '1969-12-31', '2100-01-05', '9999-12-31', dateAfter(367)]) {
+    const result = await call('put', `/planner/plans/${course.id}/goals`, { weeklyMinutes: 60, targetDate }).expect(422);
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+    assert.equal(result.body.error.details[0].field, 'body.targetDate');
+  }
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM learning.learning_study_plans WHERE user_id=$1', [learner])).rows[0].n, 0);
+});
+
 test('planner keeps version checks, schedule transactions and validation details through HTTP', async () => {
   const base = `/planner/plans/${course.id}`;
   const invalid = await call('put', `${base}/goals`, { weeklyMinutes: 60 }).expect(422);
@@ -208,6 +217,8 @@ test('planner keeps version checks, schedule transactions and validation details
   let plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: dateAfter(7) }).expect(200)).body
     .data;
   schema('StudyPlan', plan);
+  assert.equal(plan.targetDate, dateAfter(7));
+  assert.deepEqual(plan.progress, { totalTasks: 0, completedTasks: 0, scheduledTasks: 0, missedTasks: 0, skippedTasks: 0, percent: 0 });
   assert.deepEqual((await call('get', base).expect(200)).body.data, plan);
   assert.equal((await call('put', `${base}/goals`, { weeklyMinutes: 70 }).expect(409)).body.error.code, 'CONFLICT');
   const availability = {
@@ -218,10 +229,14 @@ test('planner keeps version checks, schedule transactions and validation details
   const badZone = await call('put', `${base}/availability`, { ...availability, timezone: 'invalid' }).expect(422);
   assert.equal(badZone.body.error.details[0].field, 'body.timezone');
   plan = (await call('put', `${base}/availability`, availability).expect(200)).body.data;
+  assert.equal(plan.targetDate, dateAfter(7));
   const generation = { from: dateAfter(2), to: dateAfter(2), expectedVersion: plan.version };
   const tasks = (await call('post', `${base}/tasks/generate`, generation).expect(200)).body.data;
   assert.equal(tasks.length, 1);
   schema('PlanTask', tasks[0]);
+  assert.equal(tasks[0].kind, 'lesson');
+  assert.equal(tasks[0].lessonId, teaching.id);
+  assert.equal(tasks[0].estimatedMinutes, 5);
   const task = tasks[0];
   const move = {
     startsAt: new Date(Date.parse(task.startsAt) + 3600000).toISOString(),
@@ -230,10 +245,331 @@ test('planner keeps version checks, schedule transactions and validation details
   };
   const moved = (await call('post', `/planner/tasks/${task.id}/reschedule`, move).expect(200)).body.data;
   assert.equal(moved.scheduleVersion, task.scheduleVersion + 1);
+  schema('PlanTask', moved);
+  assert.equal(moved.kind, task.kind);
+  assert.equal(moved.lessonId, task.lessonId);
+  assert.equal(moved.estimatedMinutes, task.estimatedMinutes);
+  const listed = (await call('get', `/planner/tasks?courseId=${course.id}&from=${dateAfter(2)}&to=${dateAfter(2)}`).expect(200)).body.data;
+  assert.deepEqual(listed.find((entry) => entry.id === moved.id), moved);
   await call('post', `/planner/tasks/${task.id}/reschedule`, move).expect(409);
-  assert.equal((await call('post', `${base}/pause`).expect(200)).body.data.status, 'paused');
-  assert.equal((await call('post', `${base}/resume`).expect(200)).body.data.status, 'active');
+  const paused = (await call('post', `${base}/pause`).expect(200)).body.data;
+  assert.equal(paused.status, 'paused');
+  assert.equal(paused.targetDate, plan.targetDate);
+  const resumed = (await call('post', `${base}/resume`).expect(200)).body.data;
+  assert.equal(resumed.status, 'active');
+  assert.equal(resumed.targetDate, plan.targetDate);
   await call('get', base, undefined, 'other').expect(403);
+});
+
+test('planner validates extreme dates, the rolling horizon and legacy invalid targets without writing tasks', async () => {
+  const base = `/planner/plans/${course.id}`;
+  const validation = (result, field) => {
+    assert.equal(result.body.error.code, 'VALIDATION_ERROR');
+    assert.equal(result.body.error.details[0].field, field);
+  };
+  const before = (await db.query('SELECT count(*)::int AS n FROM learning.learning_plan_tasks WHERE user_id=$1', [learner])).rows[0].n;
+  let plan = (await call('get', base).expect(200)).body.data;
+  for (const [from, to, field] of [
+    ['9999-12-31', '9999-12-31', 'from'], ['9999-12-27', '9999-12-30', 'from'],
+    ['0099-12-31', '0100-01-01', 'from'], ['1969-12-31', '1970-01-01', 'from'],
+    [dateAfter(1), '9999-12-31', 'to'], ['2100-01-04', '2100-01-05', 'from'],
+  ]) {
+    validation(await call('get', `/planner/tasks?courseId=${course.id}&from=${from}&to=${to}`).expect(422), `query.${field}`);
+    validation(await call('post', `${base}/tasks/generate`, { from, to, expectedVersion: plan.version }).expect(422), `body.${field}`);
+  }
+  for (const date of ['1970-01-01', '2099-12-31']) {
+    await call('get', `/planner/tasks?courseId=${course.id}&from=${date}&to=${date}`).expect(200);
+  }
+  const { rows: [boundary] } = await db.query(`SELECT
+    to_char((now() AT TIME ZONE $1)::date + 365, 'YYYY-MM-DD') AS allowed,
+    to_char((now() AT TIME ZONE $1)::date + 366, 'YYYY-MM-DD') AS rejected`, [plan.timezone]);
+  const originalTarget = (await db.query('SELECT target_date::text AS target FROM learning.learning_study_plans WHERE id=$1', [plan.id])).rows[0].target;
+  validation(await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: boundary.rejected, expectedVersion: plan.version }).expect(422), 'body.targetDate');
+  assert.equal((await call('get', base).expect(200)).body.data.version, plan.version);
+  plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: boundary.allowed, expectedVersion: plan.version }).expect(200)).body.data;
+  assert.equal(plan.targetDate, boundary.allowed);
+  assert.equal((await call('get', base).expect(200)).body.data.targetDate, boundary.allowed);
+  await call('post', `${base}/tasks/generate`, { from: boundary.allowed, to: boundary.allowed, expectedVersion: plan.version }).expect(200);
+  validation(await call('post', `${base}/tasks/generate`, { from: boundary.rejected, to: boundary.rejected, expectedVersion: plan.version }).expect(422), 'body.from');
+  validation(await call('post', `${base}/tasks/generate`, { from: boundary.allowed, to: boundary.rejected, expectedVersion: plan.version }).expect(422), 'body.to');
+  const task = (await db.query(`SELECT id, schedule_version FROM learning.learning_plan_tasks WHERE user_id=$1 AND status='scheduled' LIMIT 1`, [learner])).rows[0];
+  for (const day of [boundary.rejected, '2100-01-05', '9999-12-31']) {
+    validation(await call('post', `/planner/tasks/${task.id}/reschedule`, {
+      startsAt: `${day}T09:00:00+07:00`, endsAt: `${day}T09:05:00+07:00`, expectedVersion: task.schedule_version,
+    }).expect(422), 'body.startsAt');
+  }
+  validation(await call('post', `/planner/tasks/${task.id}/reschedule`, {
+    startsAt: `${boundary.allowed}T23:56:00+07:00`, endsAt: `${boundary.rejected}T00:01:00+07:00`, expectedVersion: task.schedule_version,
+  }).expect(422), 'body.endsAt');
+  await call('post', `/planner/tasks/${task.id}/reschedule`, {
+    startsAt: `${boundary.allowed}T09:00:00+07:00`, endsAt: `${boundary.allowed}T09:05:00+07:00`, expectedVersion: task.schedule_version,
+  }).expect(200);
+  // Existing invalid rows must not bypass validation through generation/resume or a no-op update.
+  await db.query(`UPDATE learning.learning_study_plans SET target_date='9999-12-31' WHERE id=$1`, [plan.id]);
+  validation(await call('post', `${base}/tasks/generate`, { from: dateAfter(1), to: dateAfter(1), expectedVersion: plan.version }).expect(422), 'targetDate');
+  validation(await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: '9999-12-31', expectedVersion: plan.version }).expect(422), 'body.targetDate');
+  plan = (await call('post', `${base}/pause`).expect(200)).body.data;
+  validation(await call('post', `${base}/resume`).expect(422), 'targetDate');
+  plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: originalTarget, expectedVersion: plan.version }).expect(200)).body.data;
+  await call('post', `${base}/resume`).expect(200);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM learning.learning_plan_tasks WHERE user_id=$1', [learner])).rows[0].n, before);
+});
+
+test('planner expires tasks, frees the weekly budget, replans missed lessons and credits completion once', async () => {
+  const base = `/planner/plans/${course.id}`;
+  const range = `/planner/tasks?courseId=${course.id}&from=${dateAfter(-1)}&to=${dateAfter(3)}`;
+  const original = (await db.query(`SELECT * FROM learning.learning_plan_tasks WHERE user_id=$1 AND kind='lesson'`, [learner])).rows[0];
+  await db.query(`UPDATE learning.learning_plan_tasks SET scheduled_at=now()-interval '10 minutes',
+    due_at=now()-interval '5 minutes' WHERE id=$1`, [original.id]);
+  await call('get', range, undefined, 'other').expect(403);
+  assert.equal((await db.query('SELECT status FROM learning.learning_plan_tasks WHERE id=$1', [original.id])).rows[0].status, 'scheduled');
+  const missed = (await call('get', range).expect(200)).body.data.find((t) => t.id === original.id);
+  assert.equal(missed.status, 'missed');
+  assert.equal(missed.scheduleVersion, original.schedule_version + 1);
+  const reminders = (await db.query(`SELECT status FROM learning.learning_notification_events WHERE task_id=$1`, [original.id])).rows;
+  assert.ok(reminders.length);
+  assert.ok(reminders.every((e) => e.status === 'cancelled'));
+  assert.deepEqual((await call('get', range).expect(200)).body.data.find((t) => t.id === original.id), missed);
+  let plan = (await call('get', base).expect(200)).body.data;
+  assert.equal(plan.progress.missedTasks, 1);
+  assert.equal(plan.progress.percent, 0);
+  plan = (await call('put', `${base}/goals`, { weeklyMinutes: 5, expectedVersion: plan.version }).expect(200)).body.data;
+  const replacement = (await call('post', `${base}/tasks/generate`, {
+    from: dateAfter(2), to: dateAfter(2), expectedVersion: plan.version,
+  }).expect(200)).body.data;
+  assert.equal(replacement.length, 1, 'missed lesson no longer occupies the entire five-minute weekly budget');
+  assert.notEqual(replacement[0].id, missed.id);
+  await call('post', `/exercises/lessons/${teaching.id}/attempts`, {
+    contentVersion: 1, clientRequestId: randomUUID(), answers: [{ exerciseId: teaching.exercise.id, value: 'yes' }],
+  }).expect(200);
+  const tasks = (await call('get', range).expect(200)).body.data;
+  assert.equal(tasks.find((t) => t.id === original.id).status, 'missed', 'old missed occurrence remains history');
+  assert.equal(tasks.find((t) => t.id === replacement[0].id).status, 'completed');
+  const completed = (await db.query('SELECT * FROM learning.learning_plan_tasks WHERE id=$1', [replacement[0].id])).rows[0];
+  assert.ok(completed.completed_at);
+  const progress = (await call('get', base).expect(200)).body.data.progress;
+  assert.deepEqual(progress, { totalTasks: 2, completedTasks: 1, scheduledTasks: 0, missedTasks: 1, skippedTasks: 0, percent: 50 });
+  assert.deepEqual((await call('get', base).expect(200)).body.data.progress, progress);
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM learning.learning_notification_events WHERE task_id=$1 AND status='pending'`, [completed.id])).rows[0].n, 0);
+});
+
+test('planner review completion needs course reviews and all due cards, not just an empty queue', async () => {
+  await db.query(`UPDATE learning.learning_languages SET capabilities=jsonb_set(capabilities, '{features,srs}', 'true') WHERE code='en'`);
+  const plan = (await call('get', `/planner/plans/${course.id}`).expect(200)).body.data;
+  const review = await add('learning_plan_tasks', {
+    user_id: learner, course_id: course.id, plan_id: plan.id, kind: 'review',
+    scheduled_at: new Date(Date.now() - 60000), due_at: new Date(Date.now() + 29 * 60000), estimated_minutes: 30,
+  });
+  const range = `/planner/tasks?courseId=${course.id}&from=${dateAfter(-1)}&to=${dateAfter(1)}`;
+  const status = async () => (await call('get', range).expect(200)).body.data.find((t) => t.id === review.id).status;
+  const reviewDto = (await call('get', range).expect(200)).body.data.find((t) => t.id === review.id);
+  schema('PlanTask', reviewDto);
+  assert.equal(reviewDto.kind, 'review');
+  assert.equal(reviewDto.lessonId, null);
+  assert.equal(reviewDto.estimatedMinutes, 30);
+  assert.equal(await status(), 'scheduled', 'empty queue without review evidence is not completion');
+  const words = (await db.query('SELECT lexeme_id FROM learning.learning_lesson_lexemes WHERE lesson_id=$1', [teaching.id])).rows;
+  const cards = [];
+  for (const word of words) cards.push(await add('learning_review_cards', { user_id: learner, lexeme_id: word.lexeme_id, language_code: 'en' }));
+  const submit = (card) => call('post', '/reviews', { cardId: card.id, rating: 5, expectedVersion: card.version,
+    courseId: course.id, clientRequestId: randomUUID() }).expect(200);
+  await submit(cards[0]);
+  assert.equal(await status(), 'scheduled', 'one remaining due card prevents completion');
+  await submit(cards[1]);
+  assert.equal(await status(), 'completed');
+  const version = (await db.query('SELECT version FROM learning.learning_plan_tasks WHERE id=$1', [review.id])).rows[0].version;
+  assert.equal(await status(), 'completed');
+  assert.equal((await db.query('SELECT version FROM learning.learning_plan_tasks WHERE id=$1', [review.id])).rows[0].version, version);
+  // A later review must not retroactively complete an older window with unfinished cards.
+  const expired = await add('learning_plan_tasks', {
+    user_id: learner, course_id: course.id, plan_id: plan.id, kind: 'review',
+    scheduled_at: new Date(Date.now() - 10 * 60000), due_at: new Date(Date.now() - 5 * 60000), estimated_minutes: 5,
+  });
+  await db.query(`UPDATE learning.learning_review_cards SET created_at=now()-interval '1 day' WHERE id=ANY($1::uuid[])`, [cards.map((c) => c.id)]);
+  await db.query(`UPDATE learning.learning_review_events SET reviewed_at=now()-interval '6 minutes' WHERE card_id=$1`, [cards[0].id]);
+  await db.query(`UPDATE learning.learning_review_events SET reviewed_at=now()-interval '4 minutes' WHERE card_id=$1`, [cards[1].id]);
+  assert.equal((await call('get', range).expect(200)).body.data.find((t) => t.id === expired.id).status, 'missed');
+});
+
+test('planner expires tasks elapsed while paused and never revives their reminders on resume', async () => {
+  const base = `/planner/plans/${course.id}`;
+  const plan = (await call('get', base).expect(200)).body.data;
+  const task = await add('learning_plan_tasks', {
+    user_id: learner, course_id: course.id, plan_id: plan.id, kind: 'review',
+    scheduled_at: new Date(Date.now() + 86400000), due_at: new Date(Date.now() + 87000000), estimated_minutes: 5,
+  });
+  await call('post', `${base}/pause`).expect(200);
+  await db.query(`UPDATE learning.learning_plan_tasks SET scheduled_at=now()-interval '10 minutes',
+    due_at=now()-interval '5 minutes' WHERE id=$1`, [task.id]);
+  const resumed = (await call('post', `${base}/resume`).expect(200)).body.data;
+  assert.equal(resumed.status, 'active');
+  assert.equal((await db.query('SELECT status FROM learning.learning_plan_tasks WHERE id=$1', [task.id])).rows[0].status, 'missed');
+  assert.equal((await db.query(`SELECT count(*)::int AS n FROM learning.learning_notification_events WHERE task_id=$1 AND status='pending'`, [task.id])).rows[0].n, 0);
+  schema('StudyPlan', resumed);
+});
+
+test('planner supports task skip/cancel, guarded completion, replacement plans and empty draft deletion', async () => {
+  const base = `/planner/plans/${course.id}`;
+  let plan = (await call('get', base).expect(200)).body.data;
+  const command = { planId: plan.id, expectedVersion: plan.version };
+  await call('post', `${base}/complete`, command).expect(409);
+  await call('delete', base, command).expect(409);
+  await call('post', `${base}/cancel`, { ...command, expectedVersion: plan.version + 1 }).expect(409);
+  const addTask = () => add('learning_plan_tasks', { user_id: learner, course_id: course.id,
+    plan_id: plan.id, kind: 'review', scheduled_at: new Date(Date.now() + 86400000),
+    due_at: new Date(Date.now() + 87000000), estimated_minutes: 5 });
+  for (const action of ['skip', 'cancel']) {
+    const task = await addTask();
+    const event = await add('learning_notification_events', { user_id: learner, task_id: task.id,
+      type: 'study_reminder', schedule_version: task.schedule_version,
+      event_key: `${learner}/${task.id}/study_reminder/${task.schedule_version}`,
+      scheduled_at: new Date(Date.now() + 3600000), expires_at: task.due_at,
+      next_attempt_at: new Date(Date.now() + 3600000) });
+    const path = `/planner/tasks/${task.id}/${action}`;
+    const body = { expectedVersion: task.schedule_version };
+    await call('post', path, body, 'other').expect(404);
+    await call('post', path, { expectedVersion: 999 }).expect(409);
+    const changed = (await call('post', path, body).expect(200)).body.data;
+    schema('PlanTask', changed);
+    assert.equal(changed.status, action === 'skip' ? 'skipped' : 'cancelled');
+    assert.equal(changed.scheduleVersion, task.schedule_version + 1);
+    assert.deepEqual((await call('post', path, body).expect(200)).body.data, changed);
+    assert.equal((await db.query('SELECT status FROM learning.learning_notification_events WHERE id=$1', [event.id])).rows[0].status, 'cancelled');
+  }
+  // Resolve old missed occurrences explicitly; completing a plan never forges lesson results.
+  const unresolved = (await db.query(`SELECT id, schedule_version FROM learning.learning_plan_tasks
+    WHERE plan_id=$1 AND status IN ('scheduled','missed')`, [plan.id])).rows;
+  for (const task of unresolved) await call('post', `/planner/tasks/${task.id}/skip`, { expectedVersion: task.schedule_version }).expect(200);
+  const completed = (await call('post', `${base}/complete`, command).expect(200)).body.data;
+  assert.equal(completed.status, 'completed');
+  assert.equal(completed.progress.scheduledTasks, 0);
+  assert.equal(completed.progress.missedTasks, 0);
+  assert.deepEqual((await call('post', `${base}/complete`, command).expect(200)).body.data, completed);
+  await call('post', `${base}/resume`).expect(409);
+  await call('post', `${base}/cancel`, { planId: completed.id, expectedVersion: completed.version }).expect(409);
+  plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: dateAfter(7) }).expect(200)).body.data;
+  assert.notEqual(plan.id, completed.id);
+  assert.equal(plan.status, 'draft');
+  await call('post', `${base}/cancel`, command).expect(409);
+  await call('delete', base, { planId: plan.id, expectedVersion: plan.version + 1 }).expect(409);
+  assert.deepEqual((await call('delete', base, { planId: plan.id, expectedVersion: plan.version }).expect(200)).body.data, { success: true });
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM learning.learning_study_plans WHERE id=$1', [plan.id])).rows[0].n, 0);
+  assert.equal((await call('get', base).expect(200)).body.data.id, completed.id, 'deleting a draft preserves prior history');
+});
+
+test('cancelling a plan releases all scheduled tasks, cancels reminders and is safe across concurrent retries', async () => {
+  const base = `/planner/plans/${course.id}`;
+  let plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: dateAfter(7) }).expect(200)).body.data;
+  await db.query(`UPDATE learning.learning_study_plans SET status='active', confirmed_at=now() WHERE id=$1`, [plan.id]);
+  const task = await add('learning_plan_tasks', { plan_id: plan.id, user_id: learner, course_id: course.id,
+    kind: 'review', scheduled_at: new Date(Date.now() - 60000), due_at: new Date(Date.now() + 600000), estimated_minutes: 5 });
+  const event = await add('learning_notification_events', { user_id: learner, task_id: task.id,
+    type: 'study_reminder', schedule_version: 1, event_key: `${learner}/${task.id}/study_reminder/1`,
+    scheduled_at: new Date(Date.now() - 900000), expires_at: task.due_at, next_attempt_at: new Date() });
+  const command = { planId: plan.id, expectedVersion: plan.version };
+  await call('post', `${base}/cancel`, command, 'other').expect(403);
+  const [first, retry] = await Promise.all([call('post', `${base}/cancel`, command).expect(200), call('post', `${base}/cancel`, command).expect(200)]);
+  assert.deepEqual(first.body.data, retry.body.data);
+  assert.equal(first.body.data.status, 'cancelled');
+  assert.equal(first.body.data.version, plan.version + 1);
+  const cancelledTask = (await db.query('SELECT status, schedule_version FROM learning.learning_plan_tasks WHERE id=$1', [task.id])).rows[0];
+  assert.deepEqual(cancelledTask, { status: 'cancelled', schedule_version: 2 });
+  assert.equal((await db.query('SELECT status FROM learning.learning_notification_events WHERE id=$1', [event.id])).rows[0].status, 'cancelled');
+  await call('post', `/planner/tasks/${task.id}/skip`, { expectedVersion: 2 }).expect(409);
+  const replacement = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: dateAfter(7) }).expect(200)).body.data;
+  assert.equal(replacement.version, command.expectedVersion, 'replacement versions may match the old command');
+  await call('post', `${base}/cancel`, command).expect(409);
+  assert.equal((await call('get', base).expect(200)).body.data.status, 'draft');
+  const draftCommand = { planId: replacement.id, expectedVersion: replacement.version };
+  assert.equal((await call('post', `${base}/cancel`, draftCommand).expect(200)).body.data.status, 'cancelled');
+});
+
+// A second learner ('other') with two fresh courses, each holding two published 10-minute lessons.
+async function plannerCourse(slug) {
+  const { rows: [source] } = await db.query(`SELECT c.curriculum_id, l.import_id FROM learning.learning_courses c
+    JOIN learning.learning_lessons l ON l.course_id = c.id WHERE c.id = $1 LIMIT 1`, [course.id]);
+  const created = await add('learning_courses', { curriculum_id: source.curriculum_id, language_code: 'en', slug,
+    title: slug, status: 'published', feature_flags: '{}' });
+  const unit = await add('learning_units', { course_id: created.id, title: 'Unit', position: 1 });
+  for (const position of [1, 2]) {
+    const lesson = await add('learning_lessons', { course_id: created.id, unit_id: unit.id, language_code: 'en',
+      stable_key: randomUUID(), revision: 1, title: `${slug} ${position}`, skill: 'reading', purpose: 'lesson', position,
+      estimated_minutes: 10, import_id: source.import_id, content: '{}' });
+    const exercise = await add('learning_exercises', { lesson_id: lesson.id, course_id: created.id, language_code: 'en',
+      type: 'multiple_choice', skill: 'reading', difficulty: 'basic', prompt: 'Choose', options: JSON.stringify([
+        { id: 'yes', text: 'Yes' }, { id: 'no', text: 'No' }]), guidance: '{}', estimated_minutes: 1, position: 1 });
+    await add('learning_exercise_keys', { exercise_id: exercise.id, grading: JSON.stringify({ answer: 'yes' }), explanation: 'Key' });
+    await db.query("UPDATE learning.learning_lessons SET status='published', published_at=now() WHERE id=$1", [lesson.id]);
+  }
+  await add('learning_enrollments', { user_id: other, course_id: created.id });
+  const base = `/planner/plans/${created.id}`;
+  let plan = (await call('put', `${base}/goals`, { weeklyMinutes: 300, targetDate: dateAfter(10) }, 'other').expect(200)).body.data;
+  plan = (await call('put', `${base}/availability`, { timezone: 'Asia/Ho_Chi_Minh', expectedVersion: plan.version,
+    windows: Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, start: '08:00', end: '20:00' })) }, 'other').expect(200)).body.data;
+  return { id: created.id, base };
+}
+
+test('planner frees paused slots, cancels displaced tasks on resume, bounds moves by duration and target date', async () => {
+  const [a, b] = [await plannerCourse('planner-a'), await plannerCourse('planner-b')];
+  const as = (method, path, body) => call(method, path, body, 'other');
+  const plan = async ({ base }) => (await as('get', base).expect(200)).body.data;
+  const generate = async (target, day) =>
+    (await as('post', `${target.base}/tasks/generate`, { from: day, to: day, expectedVersion: (await plan(target)).version }).expect(200)).body.data;
+  const status = async (id) => (await db.query('SELECT status FROM learning.learning_plan_tasks WHERE id=$1', [id])).rows[0].status;
+  const [day2, day3] = [dateAfter(2), dateAfter(3)];
+
+  // PLN-10: request validation and response schemas follow the contract enums/patterns.
+  const badWindow = await as('put', `${a.base}/availability`, { timezone: 'Asia/Ho_Chi_Minh', expectedVersion: (await plan(a)).version,
+    windows: [{ weekday: 1, start: '9:00', end: '10:00' }] }).expect(422);
+  assert.equal(badWindow.body.error.details[0].field, 'body.windows.0.start');
+
+  // PLN-08: while A is paused its tasks hold no slot, so B is planned into the same time.
+  const aFirst = await generate(a, day2);
+  assert.equal(aFirst.length, 2);
+  await as('post', `${a.base}/pause`).expect(200);
+  const bTasks = await generate(b, day2);
+  assert.deepEqual(bTasks.map(({ startsAt }) => startsAt), aFirst.map(({ startsAt }) => startsAt));
+  const resumed = (await as('post', `${a.base}/resume`).expect(200)).body.data;
+  schema('StudyPlan', resumed);
+  assert.equal(resumed.progress.totalTasks, 0, 'both displaced tasks of A are cancelled');
+  for (const task of aFirst) assert.equal(await status(task.id), 'cancelled');
+  const aAgain = await generate(a, day3);
+  assert.deepEqual(aAgain.map(({ lessonId }) => lessonId), aFirst.map(({ lessonId }) => lessonId), 'cancelled lessons are planned again');
+
+  // Rescheduling into a paused plan's slot is allowed; that task is cancelled when B resumes.
+  await as('post', `${b.base}/pause`).expect(200);
+  const [moving, other10] = aAgain;
+  const moved = (await as('post', `/planner/tasks/${moving.id}/reschedule`, {
+    startsAt: bTasks[0].startsAt, endsAt: bTasks[0].endsAt, expectedVersion: moving.scheduleVersion }).expect(200)).body.data;
+  schema('PlanTask', moved);
+  await as('post', `${b.base}/resume`).expect(200);
+  assert.deepEqual([await status(bTasks[0].id), await status(bTasks[1].id)], ['cancelled', 'scheduled']);
+
+  // PLN-07: a 10-minute task may take at most one 5-minute grid step more than its length.
+  const move = (task, start, end) => as('post', `/planner/tasks/${task.id}/reschedule`, {
+    startsAt: `${start}+07:00`, endsAt: `${end}+07:00`, expectedVersion: task.scheduleVersion });
+  const tooLong = await move(other10, `${day3}T12:00:00`, `${day3}T12:30:00`).expect(422);
+  assert.equal(tooLong.body.error.details[0].field, 'body.endsAt');
+  await move(other10, `${day3}T12:00:00`, `${day3}T12:16:00`).expect(422);
+  const longest = (await move(other10, `${day3}T12:00:00`, `${day3}T12:15:00`).expect(200)).body.data;
+
+  // PLN-09: a task cannot move past the target date; changing the goal keeps placed tasks as they are.
+  const late = await move(longest, `${dateAfter(12)}T09:00:00`, `${dateAfter(12)}T09:10:00`).expect(422);
+  assert.deepEqual(late.body.error.details[0], { field: 'body.startsAt', message: 'Must not be after the plan target date' });
+  const goal = (await as('put', `${a.base}/goals`, { weeklyMinutes: 10, expectedVersion: (await plan(a)).version }).expect(200)).body.data;
+  assert.equal(goal.progress.scheduledTasks, 2);
+  assert.equal(await status(longest.id), 'scheduled');
+});
+
+test('migration 014 indexes the planner calendar, weekly budget and current plan lookups', async () => {
+  const { rows } = await db.query(`SELECT indexname, indexdef FROM pg_indexes
+    WHERE schemaname = 'learning' AND indexname = ANY($1::text[]) ORDER BY indexname`,
+  [['learning_plans_by_course', 'learning_tasks_by_course', 'learning_tasks_by_plan_start']]);
+  assert.deepEqual(rows.map(({ indexname, indexdef }) => [indexname, indexdef.replace(/^.* USING btree /, '')]), [
+    ['learning_plans_by_course', '(user_id, course_id)'],
+    ['learning_tasks_by_course', '(user_id, course_id, scheduled_at)'],
+    ['learning_tasks_by_plan_start', '(plan_id, scheduled_at)'],
+  ]);
 });
 
 test('games preserve request replay, first answers, private keys and committed expiry', async () => {

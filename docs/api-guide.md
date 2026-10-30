@@ -4,7 +4,7 @@
 
 Chạy `npm start`, rồi mở [Swagger UI](http://127.0.0.1:3000/api-docs/) để tra cứu endpoint và thử request.
 
-Backend đã mount **98 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user và [hướng dẫn 214 bộ thủ tiếng Trung](handwriting.md) đã triển khai; các endpoint còn scaffold trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho cấu hình xác thực.
+Backend đã mount **103 endpoint nghiệp vụ** theo hợp đồng [OpenAPI](openapi.yaml). Auth/user, vocabulary, reviews, progress, handwriting, lessons và planner đã triển khai; các module còn lại trả **501 NOT_IMPLEMENTED** sau validation và xác thực. `/health` và `/health/ready` đã hoạt động. Xem [hướng dẫn auth/user](auth-users.md) cho cấu hình xác thực.
 
 Server đã nối bộ xác minh JWT chữ ký/issuer/audience/hạn, phiên đang hoạt động và vai trò từ database. Endpoint riêng tư thiếu hoặc sai token trả 401; thiếu JWT secret trả 503 `SERVICE_UNAVAILABLE`. Google OAuth và Resend có biến cấu hình riêng trong `.env.example`.
 
@@ -67,7 +67,7 @@ không dùng `message` để rẽ nhánh logic.
 
 ## Tra cứu hợp đồng từng endpoint
 
-`docs/openapi.yaml` là nguồn chi tiết cho FE. Mỗi operation có HTTP method, path, `operationId`, vai trò, query/path parameters, JSON body, schema `data` và các lỗi. Auth/user có `x-implementation-status: implemented`; module khác có `scaffold`. Request schema được xuất từ cùng định nghĩa mà route dùng để validate.
+`docs/openapi.yaml` là nguồn chi tiết cho FE. Mỗi operation có HTTP method, path, `operationId`, vai trò, query/path parameters, JSON body, schema `data` và các lỗi. Module đã triển khai có `x-implementation-status: implemented`; module còn lại có `scaffold`. Request schema được xuất từ cùng định nghĩa mà route dùng để validate.
 
 | Module | Nhóm luồng |
 |---|---|
@@ -204,3 +204,11 @@ Khi retry do mạng, FE gửi lại **cùng** `clientRequestId` và payload. Khi
     | `INVALID_EVALUATION` | Bộ chấm trả kết quả không hợp lệ (không lưu điểm) | Thử lại sau |
     | `LANGUAGE_UNSUPPORTED` | Ngôn ngữ chưa hỗ trợ chấm | Ẩn tính năng |
 - Cộng đồng hiện bị tắt bằng feature flags cho ngôn ngữ en/zh; route đã mount nhưng service phải từ chối đúng theo feature khi triển khai.
+
+
+### V?ng ??i k? ho?ch h?c
+
+Planner đã triển khai, không trả scaffold 501. Prefix: `/api/v2/planner`.
+- `POST /plans/:courseId/cancel` v? `/complete`: body `{ "planId": "UUID", "expectedVersion": 1 }`. Cancel gi? l?ch s? v? h?y task c?n l?ch c?ng nh?c h?c; complete y?u c?u kh?ng c?n scheduled/missed v? ?? c? task.
+- `DELETE /plans/:courseId`: c?ng body, ch? x?a draft ch?a c? task; k? ho?ch c? l?ch s? tr? 409 v? c?n d?ng cancel.
+- `POST /tasks/:taskId/skip` v? `/cancel`: body `{ "expectedVersion": 1 }` theo scheduleVersion. Ch? x? l? scheduled/missed thu?c k? ho?ch active/paused, kh?ng ?p d?ng assessment. Kh?ng thay ??i k?t qu? b?i h?c.

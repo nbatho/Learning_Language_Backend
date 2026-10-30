@@ -48,6 +48,12 @@ const implementedModules = {
     forbidden: 'Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa học của bài',
     notFound: 'Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt hoặc ngôn ngữ đã tắt)',
   },
+  planner: {
+    description: 'Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm tra version của kế hoạch hoặc scheduleVersion của task; generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và tiến độ được đồng bộ khi truy cập planner.',
+    forbidden: 'Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn ngữ/khóa học',
+    notFound: 'Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm khóa học còn nháp)',
+    conflict: 'Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách',
+  },
 };
 
 function parameters(schema, location) {
@@ -107,13 +113,15 @@ function buildDocument() {
         errors[503] = response('Auth adapter chưa được cấu hình', { $ref: '#/components/schemas/ErrorResponse' });
       }
       if (endpoint.roles) errors[403] = response('Thiếu vai trò yêu cầu', { $ref: '#/components/schemas/ErrorResponse' });
-      if (endpoint.method !== 'get') errors[409] = response('Xung đột version hoặc clientRequestId', { $ref: '#/components/schemas/ErrorResponse' });
+      if (endpoint.method !== 'get') errors[409] = response(docs?.conflict ?? 'Xung đột version hoặc clientRequestId', { $ref: '#/components/schemas/ErrorResponse' });
       const operation = {
         tags: [moduleName],
         operationId: `${moduleName}_${endpoint.handler}`,
         summary: endpoint.summary,
-        description: docs?.description
+        // A route's own description (limits, rules) follows the module description.
+        description: [docs?.description
           ?? (implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.'),
+        endpoint.description].filter(Boolean).join('\n\n'),
         'x-implementation-status': implemented ? 'implemented' : 'scaffold',
         security: endpoint.public ? [] : [{ bearerAuth: [] }],
         parameters: [...parameters(input.params, 'path'), ...parameters(input.query, 'query')],

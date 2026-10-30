@@ -1367,7 +1367,9 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_plan_tasks_id_user_id_key ON learning.learning_plan_tasks USING btree (id, user_id)`
 - `CREATE UNIQUE INDEX learning_plan_tasks_pkey ON learning.learning_plan_tasks USING btree (id)`
 - `CREATE INDEX learning_task_calendar ON learning.learning_plan_tasks USING btree (user_id, status, scheduled_at)`
+- `CREATE INDEX learning_tasks_by_course ON learning.learning_plan_tasks USING btree (user_id, course_id, scheduled_at)`
 - `CREATE INDEX learning_tasks_by_plan ON learning.learning_plan_tasks USING btree (plan_id, due_at)`
+- `CREATE INDEX learning_tasks_by_plan_start ON learning.learning_plan_tasks USING btree (plan_id, scheduled_at)`
 
 ## learning_practice_answers
 
@@ -1888,6 +1890,7 @@ Ràng buộc:
 Chỉ mục:
 
 - `CREATE UNIQUE INDEX learning_one_active_plan ON learning.learning_study_plans USING btree (user_id, course_id) WHERE (status = 'active'::text)`
+- `CREATE INDEX learning_plans_by_course ON learning.learning_study_plans USING btree (user_id, course_id)`
 - `CREATE UNIQUE INDEX learning_study_plans_id_user_id_course_id_key ON learning.learning_study_plans USING btree (id, user_id, course_id)`
 - `CREATE UNIQUE INDEX learning_study_plans_pkey ON learning.learning_study_plans USING btree (id)`
 
