@@ -54,6 +54,12 @@ const implementedModules = {
     notFound: 'Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm khóa học còn nháp)',
     conflict: 'Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách',
   },
+  progress: {
+    description: 'Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ lessons/exercises/practice/reviews.',
+    forbidden: 'Chưa ghi danh khóa học',
+    notFound: 'Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm khóa/bài còn nháp)',
+    conflict: 'clientRequestId đã dùng cho phiên khác, hoặc phiên học đã kết thúc',
+  },
 };
 
 function parameters(schema, location) {

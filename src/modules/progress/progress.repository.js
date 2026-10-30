@@ -98,9 +98,16 @@ export async function getStats(params = {}, db = getPool()) {
       coalesce(round((SELECT sum(CASE WHEN finished_at <= started_at THEN active_seconds ELSE active_seconds
         * extract(epoch FROM least(finished_at, b.hi) - greatest(started_at, b.lo))
         / extract(epoch FROM finished_at - started_at) END) FROM sessions)), 0)::int AS "activeSeconds",
-      (SELECT count(*) FROM learning.learning_lesson_progress p
-        WHERE p.user_id = $1 AND ($2::uuid IS NULL OR p.course_id = $2)
-          AND p.completed_at >= b.lo AND p.completed_at < b.hi)::int AS "completedLessons",
+      -- Same definition as course progress: one count per stable_key of a regular lesson,
+      -- at its first completion across revisions.
+      (SELECT count(*) FROM (
+          SELECT min(p.completed_at) AS first_completed
+          FROM learning.learning_lesson_progress p
+          JOIN learning.learning_lessons l ON l.id = p.lesson_id
+          WHERE p.user_id = $1 AND ($2::uuid IS NULL OR p.course_id = $2)
+            AND p.completed_at IS NOT NULL AND l.purpose = 'lesson'
+          GROUP BY l.course_id, l.stable_key) f
+        WHERE f.first_completed >= b.lo AND f.first_completed < b.hi)::int AS "completedLessons",
       (SELECT count(DISTINCT c.lexeme_id) FROM learning.learning_review_events e
         JOIN learning.learning_review_cards c ON c.id = e.card_id
         WHERE e.user_id = $1 AND ($2::uuid IS NULL OR e.course_id = $2)
@@ -153,13 +160,15 @@ export async function lockSession(params = {}, db = getPool()) {
   return session;
 }
 
+// now() is the transaction start; greatest() keeps timestamps from moving back
+// when a concurrent request committed a later heartbeat first.
 export async function recordHeartbeat(params = {}, db = getPool()) {
   const { sessionId, creditedSeconds } = params;
   const {
     rows: [session],
   } = await db.query(
     `UPDATE learning.learning_study_sessions s
-    SET last_heartbeat_at = now(), active_seconds = active_seconds + $2
+    SET last_heartbeat_at = greatest(last_heartbeat_at, now()), active_seconds = active_seconds + $2
     WHERE s.id = $1 RETURNING ${SESSION_COLUMNS}`,
     [sessionId, creditedSeconds],
   );
@@ -172,7 +181,7 @@ export async function endSession(params = {}, db = getPool()) {
     rows: [session],
   } = await db.query(
     `UPDATE learning.learning_study_sessions s
-    SET ended_at = CASE WHEN $2 THEN last_heartbeat_at ELSE now() END
+    SET ended_at = CASE WHEN $2 THEN last_heartbeat_at ELSE greatest(last_heartbeat_at, now()) END
     WHERE s.id = $1 RETURNING ${SESSION_COLUMNS}`,
     [sessionId, atLastHeartbeat],
   );
