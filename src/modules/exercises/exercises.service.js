@@ -4,11 +4,6 @@ import { createRequestLog, hashPayload, requestUuid } from '../../shared/idempot
 import { isFeatureEnabled } from '../features/feature-catalog.js';
 import * as repository from './exercises.repository.js';
 
-// Nhận đáp án, chấm khách quan, lời giải; lưu attempt và tiến độ trong cùng transaction.
-
-// --- Dùng chung cho module practice (không phải route). `db` là transaction client của caller.
-
-// Bài học đã phát hành mà người dùng được phép học; ném lỗi 404/403 như các route exercises.
 export async function getAccessibleLesson({ db, lessonId, userId, lock = false, action }) {
   const lesson = await repository.getLessonAccess({ lessonId, userId, lock }, db);
   requireLessonAccess(lesson, action);
@@ -24,8 +19,6 @@ export function listExercises({ db, lessonId }) {
 export function findExercise({ db, exerciseId }) {
   return repository.getExercise({ exerciseId }, db);
 }
-
-// --- Route handlers
 
 // Liệt kê bài tập của bài học, không trả khóa đáp án.
 export async function listLessonExercises({ user, input } = {}) {

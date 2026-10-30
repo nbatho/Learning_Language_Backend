@@ -1,0 +1,2 @@
+# Keep the catalog bytes stable for the SHA-256 recorded in sources.json.
+data/handwriting/radical-guides.json text eol=lf

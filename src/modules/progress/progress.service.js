@@ -1,7 +1,7 @@
 import * as repository from './progress.repository.js';
 import { withTransaction } from '../../database/transaction.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
-import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
+import { createRequestLog, hashPayload, requestUuid } from '../../shared/idempotency.js';
 
 // Tiến độ theo khóa, phiên học và thống kê tuần/tháng; tách loại kết quả.
 // `pool` is only passed by tests; routes use the shared pool.
@@ -9,6 +9,9 @@ import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
 // No time is credited after this long without a heartbeat (clients send one every 30 s).
 export const HEARTBEAT_TIMEOUT_SECONDS = 120;
 const START_SCOPE = 'study_session.start';
+// Stats dates stay inside what JS Date and PostgreSQL both handle (same range as planner).
+const MIN_SUPPORTED_DATE = '1970-01-01';
+const MAX_SUPPORTED_DATE = '2099-12-31';
 
 const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : null);
 
@@ -43,9 +46,11 @@ export async function getLessonProgress({ user, input, pool } = {}) {
   };
 }
 
+// IANA names only: Intl reads "+07:00" as UTC+7 but PostgreSQL AT TIME ZONE reads it as POSIX (UTC-7).
 function validTimezone(timezone) {
   try {
-    return Boolean(new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone);
+    const resolved = new Intl.DateTimeFormat('en', { timeZone: timezone }).resolvedOptions().timeZone;
+    return Boolean(resolved) && !/^[+-]/.test(resolved);
   } catch {
     return false;
   }
@@ -67,7 +72,14 @@ function addMonth(date) {
 async function getStats({ user, input, pool }, nextDate) {
   const { courseId = null, from, timezone } = input.query;
   if (!validTimezone(timezone)) {
-    throw validationError('Invalid request data.', [{ field: 'query.timezone', message: 'Unknown IANA time zone' }]);
+    throw validationError('Invalid request data.', [
+      { field: 'query.timezone', message: 'Must be an IANA time zone name such as Asia/Ho_Chi_Minh' },
+    ]);
+  }
+  if (from < MIN_SUPPORTED_DATE || from > MAX_SUPPORTED_DATE) {
+    throw validationError('Invalid request data.', [
+      { field: 'query.from', message: `Must be between ${MIN_SUPPORTED_DATE} and ${MAX_SUPPORTED_DATE}` },
+    ]);
   }
   if (courseId) await requireCourse({ userId: user.id, courseId }, pool);
   const to = nextDate(from);
@@ -96,7 +108,9 @@ export async function getMonthlyStats(context = {}) {
 // Mở phiên học của người dùng. Phiên đang mở trước đó được đóng tại heartbeat cuối.
 export async function startStudySession({ user, input, pool } = {}) {
   const { courseId, resourceKind = 'lesson', clientRequestId } = input.body;
-  const request = { userId: user.id, scope: START_SCOPE, requestId: clientRequestId };
+  // learning_requests.client_request_id is a uuid; the contract accepts any readable ID.
+  const requestId = requestUuid(`progress:${START_SCOPE}:${clientRequestId}`);
+  const request = { userId: user.id, scope: START_SCOPE, requestId };
   return withTransaction(async (client) => {
     const requests = createRequestLog(client);
     await repository.lockUser({ userId: user.id }, client);
@@ -105,7 +119,11 @@ export async function startStudySession({ user, input, pool } = {}) {
       payloadHash: hashPayload({ courseId, resourceKind }),
       onConflict: () => conflict('This clientRequestId was already used for a different session.'),
     });
-    if (previous !== null) return previous;
+    if (previous !== null) {
+      // A retry gets the session as it is now, not the snapshot saved when it was opened.
+      const current = await repository.lockSession({ userId: user.id, sessionId: previous.id }, client);
+      return current ? publicSession(current) : previous;
+    }
     await requireCourse({ userId: user.id, courseId }, client);
     await repository.closeActiveSession({ userId: user.id }, client);
     const session = await repository.createSession({ userId: user.id, courseId, resourceKind }, client);
@@ -133,7 +151,8 @@ export async function heartbeatStudySession({ user, input, pool } = {}) {
     if (session.idleSeconds > HEARTBEAT_TIMEOUT_SECONDS) {
       return repository.endSession({ sessionId, atLastHeartbeat: true }, client);
     }
-    const creditedSeconds = Math.min(activeSeconds, Math.floor(session.idleSeconds));
+    // now() is the transaction start: a concurrent heartbeat that took the lock first can leave idleSeconds < 0.
+    const creditedSeconds = Math.min(activeSeconds, Math.max(0, Math.floor(session.idleSeconds)));
     return repository.recordHeartbeat({ sessionId, creditedSeconds }, client);
   }, pool);
 }

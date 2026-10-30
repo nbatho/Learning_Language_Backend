@@ -18,20 +18,21 @@ async function vocabularyLanguage(languageCode, db) {
 }
 
 export async function searchLexemes(params = {}, db = getPool()) {
-  const { languageCode, text, after = null, limit, locale } = params;
+  const { languageCode, text, pronunciation = text, after = null, limit, locale } = params;
   if (!(await vocabularyLanguage(languageCode, db))) return undefined;
   // Rank: exact text, exact pronunciation, text prefix, pronunciation prefix, Vietnamese/English gloss.
   // The cursor keeps (rank, id); sort_text is re-read so the token stays short.
-  const prefix = `${text.replace(/[\\%_]/g, '\\$&')}%`;
+  // `pronunciation` is the search key for normalized_pronunciation (zh pinyin key); null skips that match.
+  const prefix = (value) => `${value.replace(/[\\%_]/g, '\\$&')}%`;
   const { rows } = await db.query(
     `SELECT id, rank FROM (
       SELECT l.id, l.normalized_text AS sort_text, CASE
-        WHEN l.normalized_text = $2 THEN 0 WHEN l.normalized_pronunciation = $2 THEN 1
-        WHEN l.normalized_text LIKE $3 THEN 2 WHEN l.normalized_pronunciation LIKE $3 THEN 3
+        WHEN l.normalized_text = $2 THEN 0 WHEN l.normalized_pronunciation = $7 THEN 1
+        WHEN l.normalized_text LIKE $3 THEN 2 WHEN l.normalized_pronunciation LIKE $8 THEN 3
         ELSE 4 END AS rank
       FROM learning.learning_lexemes l
       JOIN learning.learning_content_imports i ON i.id = l.import_id AND i.status = 'approved'
-      WHERE l.language_code = $1 AND (l.normalized_text LIKE $3 OR l.normalized_pronunciation LIKE $3
+      WHERE l.language_code = $1 AND (l.normalized_text LIKE $3 OR l.normalized_pronunciation LIKE $8
         OR EXISTS (SELECT 1 FROM learning.learning_meanings m WHERE m.lexeme_id = l.id
           AND to_tsvector('simple', m.gloss) @@ plainto_tsquery('simple', $2)
           AND (m.import_id IS NULL OR EXISTS (SELECT 1 FROM learning.learning_content_imports mi
@@ -39,7 +40,16 @@ export async function searchLexemes(params = {}, db = getPool()) {
     WHERE $4::int IS NULL OR (rank, sort_text, id) >
       ($4::int, (SELECT normalized_text FROM learning.learning_lexemes WHERE id = $5::uuid), $5::uuid)
     ORDER BY rank, sort_text, id LIMIT $6`,
-    [languageCode, text, prefix, after?.rank ?? null, after?.id ?? null, limit + 1],
+    [
+      languageCode,
+      text,
+      prefix(text),
+      after?.rank ?? null,
+      after?.id ?? null,
+      limit + 1,
+      pronunciation,
+      pronunciation ? prefix(pronunciation) : null,
+    ],
   );
   const page = rows.slice(0, limit);
   return {
@@ -64,7 +74,7 @@ export async function getLexeme(params = {}, db = getPool()) {
       ),
     ]),
   );
-  const items = lexemeIds.map((id) => byId.get(id)).filter(Boolean);
+  const items = lexemeIds.map((id) => byId.get(id.toLowerCase())).filter(Boolean);
   return params.lexemeIds ? items : items[0];
 }
 
@@ -180,6 +190,7 @@ export async function listTopicLexemes(params = {}, db = getPool()) {
 
 export async function listLessonLexemes(params = {}, db = getPool()) {
   const { lessonId, userId, locale } = params;
+  // Same visibility as lessons.checkLessonAccess: published lesson in a published course of an enabled language.
   // Course flags override language flags only when both allow vocabulary (see feature-catalog.js).
   const {
     rows: [access],
@@ -192,7 +203,8 @@ export async function listLessonLexemes(params = {}, db = getPool()) {
     FROM learning.learning_lessons l
     JOIN learning.learning_courses c ON c.id = l.course_id
     JOIN learning.learning_languages lang ON lang.code = l.language_code
-    WHERE l.id = $1 AND l.status = 'published' AND l.purpose <> 'assessment_bank'`,
+    WHERE l.id = $1 AND l.status = 'published' AND l.purpose <> 'assessment_bank'
+      AND c.status = 'published' AND lang.enabled`,
     [lessonId, userId],
   );
   if (!access) return undefined;

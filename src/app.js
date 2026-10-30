@@ -12,8 +12,11 @@ import { createApiRouter } from './routes/index.js';
 import { mountSwagger } from './routes/swagger.js';
 import { createAuthContext, runWithAuthContext, verifyAccessToken as verifyAuthAccessToken } from './modules/auth/auth.helpers.js';
 import { runWithPool } from './database/pool.js';
+import { createStorage, runWithStorage } from './integrations/storage.js';
 
-export function createApp({ config = env, healthRepository, verifyAccessToken, pool, google, mailer } = {}) {
+export function createApp({
+  config = env, healthRepository, verifyAccessToken, pool, google, mailer, storage = createStorage(config),
+} = {}) {
   const authContext = createAuthContext({ config, google, mailer });
   const app = express();
   app.disable('x-powered-by');
@@ -50,7 +53,8 @@ export function createApp({ config = env, healthRepository, verifyAccessToken, p
   }));
   app.use('/health', createHealthRouter(healthRepository));
   mountSwagger(app);
-  app.use('/api/v2', (req, res, next) => runWithAuthContext(authContext, () => runWithPool(pool, next)));
+  app.use('/api/v2', (req, res, next) =>
+    runWithAuthContext(authContext, () => runWithPool(pool, () => runWithStorage(storage, next))));
   app.use('/api/v2', createApiRouter(verifyAccessToken ?? verifyAuthAccessToken));
   app.use(notFound);
   app.use(errorHandler);

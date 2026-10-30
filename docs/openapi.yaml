@@ -2,8 +2,9 @@ openapi: 3.1.0
 info:
   title: Learning Language API
   version: 0.3.0
-  description: Auth JWT/Google OAuth 2.0, user APIs và hướng dẫn 214 bộ thủ zh đã
-    triển khai. Kiểm tra x-implementation-status của từng operation.
+  description: Auth JWT/Google OAuth 2.0, user APIs, tra từ vựng và hướng dẫn 214
+    bộ thủ zh đã triển khai. Kiểm tra x-implementation-status của từng
+    operation.
 servers:
   - url: /
 paths:
@@ -2445,9 +2446,11 @@ paths:
         - lessons
       operationId: lessons_listLessons
       summary: Danh sách bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2479,7 +2482,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2515,14 +2518,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng
+            của bài đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2539,9 +2556,11 @@ paths:
         - lessons
       operationId: lessons_getLesson
       summary: Nội dung bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2553,7 +2572,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2573,14 +2592,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng
+            của bài đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2597,9 +2630,11 @@ paths:
         - lessons
       operationId: lessons_getLessonProgress
       summary: Tiến độ bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2611,7 +2646,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2631,14 +2666,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng
+            của bài đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2655,9 +2704,11 @@ paths:
         - lessons
       operationId: lessons_publishLesson
       summary: Phát hành bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của
+        ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi
+        danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần
+        vai trò content_admin và expectedVersion.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2669,7 +2720,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2695,6 +2746,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa
+            phát hành hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -2707,8 +2765,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3184,9 +3242,11 @@ paths:
         - vocabulary
       operationId: vocabulary_searchLexemes
       summary: Tra từ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt;
+        nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ,
+        phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh
+        sách phân trang bằng cursor.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3221,7 +3281,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3257,14 +3317,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa
+            học của bài
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt
+            hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3281,9 +3355,11 @@ paths:
         - vocabulary
       operationId: vocabulary_listTopics
       summary: Danh sách chủ đề
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt;
+        nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ,
+        phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh
+        sách phân trang bằng cursor.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3297,7 +3373,7 @@ paths:
               - zh
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3320,14 +3396,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa
+            học của bài
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt
+            hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3344,9 +3434,11 @@ paths:
         - vocabulary
       operationId: vocabulary_listTopicLexemes
       summary: Từ trong chủ đề
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt;
+        nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ,
+        phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh
+        sách phân trang bằng cursor.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3372,7 +3464,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3408,14 +3500,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa
+            học của bài
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt
+            hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3432,9 +3538,11 @@ paths:
         - vocabulary
       operationId: vocabulary_listLessonLexemes
       summary: Từ trong bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt;
+        nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ,
+        phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh
+        sách phân trang bằng cursor.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3446,7 +3554,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3469,14 +3577,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa
+            học của bài
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt
+            hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3493,9 +3615,11 @@ paths:
         - vocabulary
       operationId: vocabulary_getLexeme
       summary: Chi tiết từ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt;
+        nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ,
+        phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh
+        sách phân trang bằng cursor.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3507,7 +3631,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3527,14 +3651,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa
+            học của bài
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt
+            hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5000,6 +5138,161 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/pronunciation/media:
+    post:
+      tags:
+        - pronunciation
+      operationId: pronunciation_createMedia
+      summary: Xin upload audio phát âm
+      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
+        validation.
+      x-implementation-status: scaffold
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "201":
+          description: Kết quả khi nghiệp vụ được triển khai
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PronunciationMedia"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: Service chưa triển khai
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                contentType:
+                  type: string
+                  enum:
+                    - audio/wav
+                sizeBytes:
+                  type: integer
+                  minimum: 1
+                  maximum: 10485760
+                durationMs:
+                  type: integer
+                  minimum: 1
+                  maximum: 30000
+                consent:
+                  type: boolean
+                  const: true
+                clientRequestId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+              required:
+                - contentType
+                - sizeBytes
+                - durationMs
+                - consent
+                - clientRequestId
+  /api/v2/pronunciation/media/{mediaId}/complete:
+    post:
+      tags:
+        - pronunciation
+      operationId: pronunciation_completeMedia
+      summary: Xác nhận đã upload audio
+      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
+        validation.
+      x-implementation-status: scaffold
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Kết quả khi nghiệp vụ được triển khai
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PronunciationMedia"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: Service chưa triển khai
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/pronunciation/attempts:
     get:
       tags:
@@ -5100,7 +5393,7 @@ paths:
         - bearerAuth: []
       parameters: []
       responses:
-        "200":
+        "202":
           description: Kết quả khi nghiệp vụ được triển khai
           content:
             application/json:
@@ -6064,15 +6357,24 @@ paths:
         - games
       operationId: games_startSession
       summary: Bắt đầu trò chơi
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành, user đã
+        ghi danh và tính năng games bật ở ngôn ngữ/khóa học. Server giữ đáp án,
+        hạn giờ và tính điểm; client chỉ gửi selectedId. Lượt kết thúc được ghi
+        vào learning_activities (kind game).
+
+
+        Chọn ngẫu nhiên một chủ đề đã phát hành có ít nhất 2 từ được dạy trong
+        các bài đã phát hành của khóa, tối đa 10 câu, 15 giây mỗi câu. quiz: tối
+        đa 4 phương án mỗi câu; matching: mọi câu dùng chung ngân hàng nghĩa.
+        Gửi lại cùng clientRequestId trả lại phiên cũ (200).
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6092,8 +6394,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng games bị tắt ở ngôn ngữ/khóa
+            học (phiên đã kết thúc vẫn xem được)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành hoặc phiên trò chơi của người
+            dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: clientRequestId đã dùng cho trò chơi/đáp án khác, câu đã được trả
+            lời, phiên đã kết thúc hoặc hết giờ, hoặc khóa học chưa có chủ đề đủ
+            2 từ
           content:
             application/json:
               schema:
@@ -6104,8 +6422,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6146,9 +6464,17 @@ paths:
         - games
       operationId: games_getSession
       summary: Trạng thái trò chơi
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành, user đã
+        ghi danh và tính năng games bật ở ngôn ngữ/khóa học. Server giữ đáp án,
+        hạn giờ và tính điểm; client chỉ gửi selectedId. Lượt kết thúc được ghi
+        vào learning_activities (kind game).
+
+
+        Phiên quá hạn được chốt expired khi đọc. Mỗi câu có answer (đáp án đầu
+        tiên đã nhận); correctId chỉ trả khi phiên đã kết thúc. Phiên đã kết
+        thúc vẫn xem được khi trò chơi bị tắt.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6160,7 +6486,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6180,14 +6506,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng games bị tắt ở ngôn ngữ/khóa
+            học (phiên đã kết thúc vẫn xem được)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành hoặc phiên trò chơi của người
+            dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6204,9 +6544,17 @@ paths:
         - games
       operationId: games_submitAnswer
       summary: Trả lời câu trò chơi
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành, user đã
+        ghi danh và tính năng games bật ở ngôn ngữ/khóa học. Server giữ đáp án,
+        hạn giờ và tính điểm; client chỉ gửi selectedId. Lượt kết thúc được ghi
+        vào learning_activities (kind game).
+
+
+        Chỉ nhận đáp án đầu tiên của mỗi câu trong hạn giờ; trả lời đủ câu thì
+        phiên tự completed. Gửi lại cùng clientRequestId và payload trả lại kết
+        quả cũ.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6218,7 +6566,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6259,8 +6607,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng games bị tắt ở ngôn ngữ/khóa
+            học (phiên đã kết thúc vẫn xem được)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành hoặc phiên trò chơi của người
+            dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: clientRequestId đã dùng cho trò chơi/đáp án khác, câu đã được trả
+            lời, phiên đã kết thúc hoặc hết giờ, hoặc khóa học chưa có chủ đề đủ
+            2 từ
           content:
             application/json:
               schema:
@@ -6271,8 +6635,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6313,9 +6677,16 @@ paths:
         - games
       operationId: games_finishSession
       summary: Kết thúc trò chơi
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành, user đã
+        ghi danh và tính năng games bật ở ngôn ngữ/khóa học. Server giữ đáp án,
+        hạn giờ và tính điểm; client chỉ gửi selectedId. Lượt kết thúc được ghi
+        vào learning_activities (kind game).
+
+
+        Chốt phiên sớm (câu chưa trả lời tính sai); quá hạn thì expired.
+        Idempotent: phiên đã kết thúc trả nguyên trạng.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6327,7 +6698,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6347,8 +6718,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng games bị tắt ở ngôn ngữ/khóa
+            học (phiên đã kết thúc vẫn xem được)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành hoặc phiên trò chơi của người
+            dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: clientRequestId đã dùng cho trò chơi/đáp án khác, câu đã được trả
+            lời, phiên đã kết thúc hoặc hết giờ, hoặc khóa học chưa có chủ đề đủ
+            2 từ
           content:
             application/json:
               schema:
@@ -6359,8 +6746,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6377,9 +6764,19 @@ paths:
         - planner
       operationId: planner_listTasks
       summary: Lịch nhiệm vụ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        from/to là ngày địa phương theo timezone kế hoạch, gồm cả hai đầu; task
+        thuộc ngày nó bắt đầu. Tối đa 31 ngày mỗi lần; khoảng có hơn 100 task
+        trả 422.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6395,15 +6792,23 @@ paths:
           schema:
             type: string
             format: date
+            pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+            description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+              target dates must be within 365 days of today in the plan time
+              zone."
         - name: to
           in: query
           required: true
           schema:
             type: string
             format: date
+            pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+            description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+              target dates must be within 365 days of today in the plan time
+              zone."
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6426,14 +6831,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6450,9 +6869,13 @@ paths:
         - planner
       operationId: planner_getPlan
       summary: Kế hoạch học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6464,7 +6887,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6484,14 +6907,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6502,15 +6939,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/planner/plans/{courseId}/goals:
-    put:
+    delete:
       tags:
         - planner
-      operationId: planner_saveGoals
-      summary: Lưu mục tiêu
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      operationId: planner_deletePlan
+      summary: Xóa kế hoạch nháp chưa có task; kế hoạch có lịch sử cần hủy
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6522,7 +6962,122 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                planId:
+                  type: string
+                  format: uuid
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - planId
+                - expectedVersion
+  /api/v2/planner/plans/{courseId}/goals:
+    put:
+      tags:
+        - planner
+      operationId: planner_saveGoals
+      summary: Lưu mục tiêu
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Chưa có kế hoạch mở: tạo bản nháp, bắt buộc targetDate. Đã có: bắt buộc
+        expectedVersion. Đổi mục tiêu không sửa task đã xếp; mục tiêu mới áp
+        dụng cho các lần generate/reschedule sau. Task nằm sau targetDate mới
+        hoặc vượt weeklyMinutes mới vẫn giữ nguyên; có thể skip/cancel hoặc dời
+        về trước targetDate.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6542,8 +7097,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6554,8 +7124,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6581,6 +7151,10 @@ paths:
                 targetDate:
                   type: string
                   format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -6593,9 +7167,19 @@ paths:
         - planner
       operationId: planner_updateAvailability
       summary: Cập nhật khung rảnh
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        timezone là tên IANA (ví dụ Asia/Ho_Chi_Minh; không nhận offset như
+        +07:00). Tối đa 50 khung; các khung cùng thứ không được chồng nhau, chạm
+        nhau thì được. windows = [] xóa mọi khung rảnh.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6607,7 +7191,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6627,8 +7211,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6639,8 +7238,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6673,14 +7272,19 @@ paths:
                         type: integer
                         minimum: 1
                         maximum: 7
+                        description: "ISO weekday: 1 = Monday … 7 = Sunday."
                       start:
                         type: string
                         minLength: 1
                         maxLength: 5
+                        pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+                        description: Local time HH:mm, 00:00–23:59.
                       end:
                         type: string
                         minLength: 1
                         maxLength: 5
+                        pattern: ^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+                        description: Local time HH:mm after start; 24:00 means midnight.
                     required:
                       - weekday
                       - start
@@ -6700,9 +7304,20 @@ paths:
         - planner
       operationId: planner_generateTasks
       summary: Lập lịch nhiệm vụ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Xếp trong [from, min(to, targetDate)]: tối đa 31 ngày, from không trước
+        hôm nay, không quá 365 ngày tới; tối đa 100 task trong khoảng. Không xếp
+        chồng task scheduled của kế hoạch active ở mọi khóa và không vượt
+        weeklyMinutes của từng tuần ISO.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6714,7 +7329,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6737,8 +7352,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6749,8 +7379,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6772,9 +7402,17 @@ paths:
                 from:
                   type: string
                   format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
                 to:
                   type: string
                   format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -6789,9 +7427,21 @@ paths:
         - planner
       operationId: planner_rescheduleTask
       summary: Dời nhiệm vụ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        startsAt/endsAt bắt buộc có offset (Z hoặc +07:00). Thời lượng từ
+        estimatedMinutes đến estimatedMinutes + 5 phút (tối đa 180), bắt đầu ở
+        tương lai và không sau targetDate, nằm trọn trong một khung rảnh của
+        ngày bắt đầu, không chồng task scheduled của kế hoạch active khác. Dời
+        sang tuần khác thì tuần đích phải còn ngân sách weeklyMinutes.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6803,7 +7453,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6823,8 +7473,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6835,8 +7500,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6858,9 +7523,13 @@ paths:
                 startsAt:
                   type: string
                   format: date-time
+                  description: "Future instant within 365 days of today in the plan time zone;
+                    supported local dates: 1970-01-01 through 2099-12-31."
                 endsAt:
                   type: string
                   format: date-time
+                  description: Must end on a supported local date within the same 365-day
+                    scheduling horizon.
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -6875,9 +7544,19 @@ paths:
         - planner
       operationId: planner_pausePlan
       summary: Tạm dừng kế hoạch
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Hủy nhắc chưa gửi và tăng scheduleVersion của task scheduled (tải lại
+        task trước khi dời). Khi tạm dừng, task của kế hoạch không giữ chỗ trong
+        lịch: khóa khác được xếp hoặc dời vào giờ đó.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6889,7 +7568,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6909,8 +7588,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6921,8 +7615,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6939,9 +7633,20 @@ paths:
         - planner
       operationId: planner_resumePlan
       summary: Tiếp tục kế hoạch
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Task tương lai giữ giờ, nhận scheduleVersion và nhắc mới. Task tương lai
+        bị chồng với task scheduled đã xếp ở kế hoạch active khác trong lúc tạm
+        dừng sẽ bị hủy (cancelled); bài học của task đó được xếp lại ở lần
+        generate sau.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6953,7 +7658,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6973,8 +7678,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
           content:
             application/json:
               schema:
@@ -6985,8 +7705,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6997,21 +7717,420 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/planner/plans/{courseId}/cancel:
+    post:
+      tags:
+        - planner
+      operationId: planner_cancelPlan
+      summary: Hủy kế hoạch và các task còn lịch; giữ lịch sử
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StudyPlan"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                planId:
+                  type: string
+                  format: uuid
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - planId
+                - expectedVersion
+  /api/v2/planner/plans/{courseId}/complete:
+    post:
+      tags:
+        - planner
+      operationId: planner_completePlan
+      summary: Hoàn thành kế hoạch khi không còn task scheduled/missed
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StudyPlan"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                planId:
+                  type: string
+                  format: uuid
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - planId
+                - expectedVersion
+  /api/v2/planner/tasks/{taskId}/skip:
+    post:
+      tags:
+        - planner
+      operationId: planner_skipTask
+      summary: Bỏ qua task scheduled/missed; không đổi kết quả bài học
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanTask"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - expectedVersion
+  /api/v2/planner/tasks/{taskId}/cancel:
+    post:
+      tags:
+        - planner
+      operationId: planner_cancelTask
+      summary: Hủy task scheduled/missed; giải phóng lịch và nhắc học
+      description: Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanTask"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - expectedVersion
   /api/v2/notifications/preferences:
     get:
       tags:
         - notifications
       operationId: notifications_getPreferences
       summary: Tùy chọn thông báo
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi
+        xếp/dời lịch; worker riêng (npm run worker:notifications) gửi FCM
+        data-only, retry tối đa 3 lần. Payload data gồm eventKey, eventId, type,
+        taskId, userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng
+        theo eventKey.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7031,14 +8150,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user hoặc thiết bị của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7054,15 +8185,24 @@ paths:
         - notifications
       operationId: notifications_updatePreferences
       summary: Cập nhật thông báo
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi xếp/dời
+        lịch; worker riêng (npm run worker:notifications) gửi FCM data-only,
+        retry tối đa 3 lần. Payload data gồm eventKey, eventId, type, taskId,
+        userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng theo
+        eventKey.
+
+
+        Ghi đè toàn bộ tùy chọn, version tăng 1. quietStart/quietEnd dạng HH:mm
+        (24 giờ) theo timezone IANA; bằng nhau là tắt giờ yên lặng. Nhắc rơi vào
+        giờ yên lặng bị bỏ qua (skipped), không dời.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7082,8 +8222,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user hoặc thiết bị của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Cùng token/installationId đang được tài khoản khác đăng ký đồng
+            thời; thử lại
           content:
             application/json:
               schema:
@@ -7094,8 +8247,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7139,15 +8292,26 @@ paths:
         - notifications
       operationId: notifications_registerDeviceToken
       summary: Đăng ký thiết bị
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi xếp/dời
+        lịch; worker riêng (npm run worker:notifications) gửi FCM data-only,
+        retry tối đa 3 lần. Payload data gồm eventKey, eventId, type, taskId,
+        userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng theo
+        eventKey.
+
+
+        Gửi lại khi FCM token đổi hoặc sau mỗi lần đăng nhập. Thiết bị gắn với
+        phiên đăng nhập hiện tại: logout hoặc phiên hết hạn thì ngừng gửi.
+        Token/installationId đang thuộc tài khoản khác bị thu hồi khỏi tài khoản
+        đó; mỗi tài khoản giữ tối đa 5 thiết bị, thiết bị lâu không thấy nhất bị
+        thu hồi trước. Lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7179,8 +8343,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user hoặc thiết bị của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Cùng token/installationId đang được tài khoản khác đăng ký đồng
+            thời; thử lại
           content:
             application/json:
               schema:
@@ -7191,8 +8368,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7218,7 +8395,6 @@ paths:
                   type: string
                   enum:
                     - android
-                    - ios
                 pushToken:
                   type: string
                   minLength: 1
@@ -7233,9 +8409,17 @@ paths:
         - notifications
       operationId: notifications_revokeDeviceToken
       summary: Thu hồi thiết bị
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi xếp/dời
+        lịch; worker riêng (npm run worker:notifications) gửi FCM data-only,
+        retry tối đa 3 lần. Payload data gồm eventKey, eventId, type, taskId,
+        userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng theo
+        eventKey.
+
+
+        deviceId là id trả về khi đăng ký. Thu hồi lại thiết bị đã thu hồi vẫn
+        trả success.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7247,7 +8431,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7273,8 +8457,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user hoặc thiết bị của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Cùng token/installationId đang được tài khoản khác đăng ký đồng
+            thời; thử lại
           content:
             application/json:
               schema:
@@ -7285,8 +8482,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7303,9 +8500,19 @@ paths:
         - notifications
       operationId: notifications_listEvents
       summary: Lịch sử nhắc học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi xếp/dời
+        lịch; worker riêng (npm run worker:notifications) gửi FCM data-only,
+        retry tối đa 3 lần. Payload data gồm eventKey, eventId, type, taskId,
+        userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng theo
+        eventKey.
+
+
+        Mới nhất trước theo scheduledAt. status: pending (chờ gửi), processing
+        (đang gửi), completed (FCM đã nhận, không có nghĩa đã hiển thị), failed,
+        cancelled (lịch đổi), skipped (tắt thông báo, giờ yên lặng, vượt 3
+        nhắc/ngày, không có thiết bị hoặc quá hạn).
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7325,7 +8532,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7361,14 +8568,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy user hoặc thiết bị của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7385,9 +8604,10 @@ paths:
         - progress
       operationId: progress_getCourseProgress
       summary: Tiến độ khóa học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và
+        user đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi
+        từ lessons/exercises/practice/reviews.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7399,7 +8619,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7419,14 +8639,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7443,9 +8676,10 @@ paths:
         - progress
       operationId: progress_getLessonProgress
       summary: Tiến độ bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và
+        user đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi
+        từ lessons/exercises/practice/reviews.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7457,7 +8691,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7477,14 +8711,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7501,9 +8748,16 @@ paths:
         - progress
       operationId: progress_getWeeklyStats
       summary: Thống kê tuần
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user
+        đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ
+        lessons/exercises/practice/reviews.
+
+
+        Range [from, to) in the given time zone; `to` is excluded.
+        completedLessons counts each regular lesson once, at its first
+        completion. A week is 7 days starting at from (any weekday).
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7519,6 +8773,8 @@ paths:
           schema:
             type: string
             format: date
+            description: "First local day of the range; supported dates: 1970-01-01 through
+              2099-12-31."
         - name: timezone
           in: query
           required: true
@@ -7526,9 +8782,11 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+            description: IANA time zone name, e.g. Asia/Ho_Chi_Minh. UTC offsets such as
+              +07:00 are rejected.
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7548,14 +8806,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7572,9 +8843,17 @@ paths:
         - progress
       operationId: progress_getMonthlyStats
       summary: Thống kê tháng
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user
+        đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ
+        lessons/exercises/practice/reviews.
+
+
+        Range [from, to) in the given time zone; `to` is excluded.
+        completedLessons counts each regular lesson once, at its first
+        completion. A month ends on the same day of the next month (31 Jan →
+        28/29 Feb).
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7590,6 +8869,8 @@ paths:
           schema:
             type: string
             format: date
+            description: "First local day of the range; supported dates: 1970-01-01 through
+              2099-12-31."
         - name: timezone
           in: query
           required: true
@@ -7597,9 +8878,11 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+            description: IANA time zone name, e.g. Asia/Ho_Chi_Minh. UTC offsets such as
+              +07:00 are rejected.
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7619,14 +8902,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7643,15 +8939,22 @@ paths:
         - progress
       operationId: progress_startStudySession
       summary: Bắt đầu phiên học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user
+        đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ
+        lessons/exercises/practice/reviews.
+
+
+        Opening a session ends the open one at its last heartbeat. Retrying with
+        the same clientRequestId and payload returns the same session in its
+        current state; a different payload returns 409.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7671,8 +8974,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: clientRequestId đã dùng cho phiên khác, hoặc phiên học đã kết thúc
           content:
             application/json:
               schema:
@@ -7683,8 +8999,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7728,9 +9044,16 @@ paths:
         - progress
       operationId: progress_heartbeatStudySession
       summary: Gửi heartbeat phiên học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user
+        đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ
+        lessons/exercises/practice/reviews.
+
+
+        Credits at most the seconds since the previous heartbeat. After 120 s
+        without a heartbeat the session is ended and 200 is returned with status
+        "ended"; a heartbeat to an ended session returns 409.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7742,7 +9065,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7762,8 +9085,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: clientRequestId đã dùng cho phiên khác, hoặc phiên học đã kết thúc
           content:
             application/json:
               schema:
@@ -7774,8 +9110,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -7806,9 +9142,14 @@ paths:
         - progress
       operationId: progress_endStudySession
       summary: Kết thúc phiên học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user
+        đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ
+        lessons/exercises/practice/reviews.
+
+
+        Idempotent: ending an ended session returns it unchanged.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -7820,7 +9161,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -7840,8 +9181,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
+            khóa/bài còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: clientRequestId đã dùng cho phiên khác, hoặc phiên học đã kết thúc
           content:
             application/json:
               schema:
@@ -7852,8 +9206,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -8674,24 +10028,36 @@ components:
         id:
           type: string
           format: uuid
+        exerciseId:
+          type: string
+          format: uuid
         lessonId:
           type: string
           format: uuid
-        text:
+        courseId:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+          enum:
+            - en
+            - zh
+        referenceText:
           type: string
           minLength: 1
           maxLength: 5000
-        audioUrl:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 2048
-            - type: "null"
+        sampleAudioUrl:
+          type: string
+          minLength: 1
+          maxLength: 2048
       required:
         - id
+        - exerciseId
         - lessonId
-        - text
-        - audioUrl
+        - courseId
+        - languageCode
+        - referenceText
+        - sampleAudioUrl
     PronunciationAttempt:
       type: object
       additionalProperties: false
@@ -8702,6 +10068,9 @@ components:
         taskId:
           type: string
           format: uuid
+        mediaId:
+          type: string
+          format: uuid
         status:
           type: string
           enum:
@@ -8709,7 +10078,7 @@ components:
             - processing
             - completed
             - failed
-        feedback:
+        transcript:
           anyOf:
             - type: string
               minLength: 1
@@ -8721,12 +10090,132 @@ components:
               minimum: 0
               maximum: 100
             - type: "null"
+        metrics:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              properties:
+                overall:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                accuracy:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                fluency:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                completeness:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+              required:
+                - overall
+                - accuracy
+                - fluency
+                - completeness
+            - type: "null"
+        wordFeedback:
+          anyOf:
+            - type: array
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  word:
+                    type: string
+                    minLength: 1
+                    maxLength: 200
+                  accuracy:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  errorType:
+                    type: string
+                    enum:
+                      - none
+                      - mispronunciation
+                      - omission
+                      - insertion
+                required:
+                  - word
+                  - accuracy
+                  - errorType
+              maxItems: 500
+            - type: "null"
+        errorCode:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
       required:
         - id
         - taskId
+        - mediaId
         - status
-        - feedback
+        - transcript
         - score
+        - metrics
+        - wordFeedback
+        - errorCode
+        - createdAt
+        - completedAt
+    PronunciationMedia:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - pending
+            - ready
+            - rejected
+            - deleted
+        contentType:
+          type: string
+          enum:
+            - audio/wav
+            - audio/mp4
+            - audio/aac
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        durationMs:
+          type: integer
+          minimum: 1
+          maximum: 300000
+        uploadUrl:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 4096
+            - type: "null"
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - contentType
+        - sizeBytes
+        - durationMs
+        - uploadUrl
+        - expiresAt
     Assessment:
       type: object
       additionalProperties: false
@@ -8903,8 +10392,10 @@ components:
             - quiz
         status:
           type: string
-          minLength: 1
-          maxLength: 40
+          enum:
+            - in_progress
+            - completed
+            - expired
         expiresAt:
           type: string
           format: date-time
@@ -8912,6 +10403,8 @@ components:
           type: integer
           minimum: 0
           maximum: 100
+          description: round(100 × correct answers / all questions); while in progress,
+            the score so far.
         questions:
           type: array
           items:
@@ -8944,10 +10437,32 @@ components:
                     - id
                     - text
                 maxItems: 100
+              answer:
+                anyOf:
+                  - type: object
+                    additionalProperties: false
+                    properties:
+                      selectedId:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      correct:
+                        type: boolean
+                    required:
+                      - selectedId
+                      - correct
+                  - type: "null"
+                description: First accepted answer; null while the question is unanswered.
+              correctId:
+                type: string
+                minLength: 1
+                maxLength: 100
+                description: Only returned once the game is completed or expired.
             required:
               - id
               - prompt
               - options
+              - answer
           maxItems: 100
       required:
         - id
@@ -8968,8 +10483,12 @@ components:
           format: uuid
         status:
           type: string
-          minLength: 1
-          maxLength: 40
+          enum:
+            - draft
+            - active
+            - paused
+            - completed
+            - cancelled
         timezone:
           type: string
           minLength: 1
@@ -8978,6 +10497,44 @@ components:
           type: integer
           minimum: 0
           maximum: 2147483647
+        targetDate:
+          type: string
+          format: date
+        progress:
+          type: object
+          additionalProperties: false
+          properties:
+            totalTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            completedTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            scheduledTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            missedTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            skippedTasks:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            percent:
+              type: number
+              minimum: 0
+              maximum: 100
+          required:
+            - totalTasks
+            - completedTasks
+            - scheduledTasks
+            - missedTasks
+            - skippedTasks
+            - percent
         availability:
           type: array
           items:
@@ -8988,14 +10545,19 @@ components:
                 type: integer
                 minimum: 1
                 maximum: 7
+                description: "ISO weekday: 1 = Monday … 7 = Sunday."
               start:
                 type: string
                 minLength: 1
                 maxLength: 5
+                pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+                description: Local time HH:mm, 00:00–23:59.
               end:
                 type: string
                 minLength: 1
                 maxLength: 5
+                pattern: ^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+                description: Local time HH:mm after start; 24:00 means midnight.
             required:
               - weekday
               - start
@@ -9011,6 +10573,8 @@ components:
         - status
         - timezone
         - weeklyMinutes
+        - targetDate
+        - progress
         - availability
         - version
     PlanTask:
@@ -9023,6 +10587,22 @@ components:
         planId:
           type: string
           format: uuid
+        kind:
+          type: string
+          enum:
+            - lesson
+            - review
+            - assessment
+            - pronunciation
+        lessonId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        estimatedMinutes:
+          type: integer
+          minimum: 1
+          maximum: 180
         title:
           type: string
           minLength: 1
@@ -9035,8 +10615,12 @@ components:
           format: date-time
         status:
           type: string
-          minLength: 1
-          maxLength: 40
+          enum:
+            - scheduled
+            - completed
+            - missed
+            - skipped
+            - cancelled
         scheduleVersion:
           type: integer
           minimum: 0
@@ -9044,6 +10628,9 @@ components:
       required:
         - id
         - planId
+        - kind
+        - lessonId
+        - estimatedMinutes
         - title
         - startsAt
         - endsAt
@@ -9067,11 +10654,16 @@ components:
           type: string
           minLength: 1
           maxLength: 5
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
       required:
         - enabled
         - timezone
         - quietStart
         - quietEnd
+        - version
     NotificationEvent:
       type: object
       additionalProperties: false

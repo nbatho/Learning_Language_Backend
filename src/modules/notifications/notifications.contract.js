@@ -4,6 +4,7 @@ import {
   dateTime,
   del,
   get,
+  integer,
   object,
   page,
   pagination,
@@ -16,23 +17,36 @@ import {
   values,
 } from '../../shared/contract.js';
 
+// quietStart/quietEnd "HH:mm" theo timezone; bằng nhau = tắt giờ yên lặng.
 const preferences = { enabled: bool, timezone: str(100), quietStart: str(5), quietEnd: str(5) };
 
 export const schemas = {
-  NotificationPreferences: object(preferences),
+  NotificationPreferences: object({ ...preferences, version: integer(1) }),
   NotificationEvent: object({ id: uuid, type: str(80), scheduledAt: dateTime, status: str(40) }),
 };
 
 export const routes = [
   get('/preferences', 'getPreferences', 'Tùy chọn thông báo', { data: ref('NotificationPreferences') }),
   put('/preferences', 'updatePreferences', 'Cập nhật thông báo', {
+    description:
+      'Ghi đè toàn bộ tùy chọn, version tăng 1. quietStart/quietEnd dạng HH:mm (24 giờ) theo timezone IANA; bằng nhau là tắt giờ yên lặng. Nhắc rơi vào giờ yên lặng bị bỏ qua (skipped), không dời.',
     body: object(preferences),
     data: ref('NotificationPreferences'),
   }),
   post('/devices', 'registerDeviceToken', 'Đăng ký thiết bị', {
-    body: object({ installationId: uuid, platform: values('android', 'ios'), pushToken: str(4096) }),
+    description:
+      'Gửi lại khi FCM token đổi hoặc sau mỗi lần đăng nhập. Thiết bị gắn với phiên đăng nhập hiện tại: logout hoặc phiên hết hạn thì ngừng gửi. Token/installationId đang thuộc tài khoản khác bị thu hồi khỏi tài khoản đó; mỗi tài khoản giữ tối đa 5 thiết bị, thiết bị lâu không thấy nhất bị thu hồi trước. Lặp lại an toàn.',
+    body: object({ installationId: uuid, platform: values('android'), pushToken: str(4096) }),
     data: receipt,
   }),
-  del('/devices/:deviceId', 'revokeDeviceToken', 'Thu hồi thiết bị', { data: confirmation }),
-  get('/events', 'listEvents', 'Lịch sử nhắc học', { query: pagination, data: page(ref('NotificationEvent')) }),
+  del('/devices/:deviceId', 'revokeDeviceToken', 'Thu hồi thiết bị', {
+    description: 'deviceId là id trả về khi đăng ký. Thu hồi lại thiết bị đã thu hồi vẫn trả success.',
+    data: confirmation,
+  }),
+  get('/events', 'listEvents', 'Lịch sử nhắc học', {
+    description:
+      'Mới nhất trước theo scheduledAt. status: pending (chờ gửi), processing (đang gửi), completed (FCM đã nhận, không có nghĩa đã hiển thị), failed, cancelled (lịch đổi), skipped (tắt thông báo, giờ yên lặng, vượt 3 nhắc/ngày, không có thiết bị hoặc quá hạn).',
+    query: pagination,
+    data: page(ref('NotificationEvent')),
+  }),
 ];

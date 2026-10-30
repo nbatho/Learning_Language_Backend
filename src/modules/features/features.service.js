@@ -1,17 +1,41 @@
-import { notImplemented } from '../../shared/errors/app-error.js';
+import { notFound, validationError } from '../../shared/errors/app-error.js';
+import { FEATURE_CODES, isFeatureEnabled } from './feature-catalog.js';
+import * as repository from './features.repository.js';
 
-// Mã feature nằm trong feature-catalog.js; trạng thái nằm trong language.capabilities/course.feature_flags.
-// Tính chức năng khả dụng từ language và course flags.
-export async function getAvailableFeatures({ user, input } = {}) {
-  notImplemented('features.getAvailableFeatures');
+export async function getAvailableFeatures({ input } = {}) {
+  const course = await repository.getVisibleCourse({ courseId: input.params.courseId });
+  if (!course) throw notFound('Published course was not found.');
+  return Object.fromEntries(
+    FEATURE_CODES.map((code) => [code, isFeatureEnabled(code, course.capabilities, course.featureFlags)]),
+  );
 }
 
-// Cập nhật cấu hình chức năng của ngôn ngữ với quyền quản trị.
-export async function updateLanguageFeatures({ user, input } = {}) {
-  notImplemented('features.updateLanguageFeatures');
+export async function updateLanguageFeatures({ input } = {}) {
+  const features = await repository.mergeLanguageFeatures({
+    languageCode: input.params.languageCode,
+    features: requireChanges(input.body),
+  });
+  if (!features) throw notFound('Language was not found.');
+  return knownFlags(features);
 }
 
-// Cập nhật feature flags của khóa học với quyền quản trị.
-export async function updateCourseFeatures({ user, input } = {}) {
-  notImplemented('features.updateCourseFeatures');
+export async function updateCourseFeatures({ input } = {}) {
+  const features = await repository.mergeCourseFeatures({
+    courseId: input.params.courseId,
+    features: requireChanges(input.body),
+  });
+  if (!features) throw notFound('Course was not found.');
+  return knownFlags(features);
+}
+
+function requireChanges(body) {
+  const changes = knownFlags(body);
+  if (!Object.keys(changes).length) throw validationError('Provide at least one feature flag.');
+  return changes;
+}
+
+function knownFlags(flags) {
+  return Object.fromEntries(
+    FEATURE_CODES.filter((code) => typeof flags?.[code] === 'boolean').map((code) => [code, flags[code]]),
+  );
 }

@@ -1,22 +1,73 @@
-import { notImplemented } from '../../shared/errors/app-error.js';
+import { forbidden, notFound } from '../../shared/errors/app-error.js';
+import { toPage, uuidCursor } from '../../shared/pagination.js';
+import { getProfile } from '../users/users.service.js';
+import * as repository from './grammar.repository.js';
 
-// Điểm ngữ pháp theo ngôn ngữ/độ khó, ví dụ, bài tập và luyện lại câu sai.
-// Liệt kê điểm ngữ pháp theo ngôn ngữ và độ khó.
-export async function listGrammarPoints({ user, input } = {}) {
-  notImplemented('grammar.listGrammarPoints');
+export async function listGrammarPoints({ input } = {}) {
+  const { languageCode, level, limit = 20, cursor } = input.query;
+  await requireGrammar(languageCode);
+  const rows = await repository.listGrammarPoints({
+    languageCode,
+    level,
+    cursor: uuidCursor(cursor),
+    limit: limit + 1,
+  });
+  return toPage(rows, limit);
 }
 
-// Lấy chi tiết điểm ngữ pháp và ví dụ.
-export async function getGrammarPoint({ user, input } = {}) {
-  notImplemented('grammar.getGrammarPoint');
+export async function getGrammarPoint({ input } = {}) {
+  return findGrammarPoint(input.params.grammarPointId);
 }
 
-// Liệt kê bài tập theo điểm ngữ pháp.
 export async function listGrammarExercises({ user, input } = {}) {
-  notImplemented('grammar.listGrammarExercises');
+  const point = await findGrammarPoint(input.params.grammarPointId);
+  const { explanationLocale } = await getProfile({ user });
+  const exercises = await repository.listGrammarExercises({ userId: user.id, grammarPointId: point.id });
+  return exercises.map((exercise) => exerciseResponse(exercise, explanationLocale));
 }
 
-// Lấy câu ngữ pháp người dùng cần luyện lại.
 export async function listIncorrectGrammarExercises({ user, input } = {}) {
-  notImplemented('grammar.listIncorrectGrammarExercises');
+  const { languageCode, limit = 20, cursor } = input.query;
+  await requireGrammar(languageCode);
+  const { explanationLocale } = await getProfile({ user });
+  const rows = await repository.listIncorrectGrammarExercises({
+    userId: user.id,
+    languageCode,
+    cursor: uuidCursor(cursor),
+    limit: limit + 1,
+  });
+  return toPage(
+    rows.map((exercise) => exerciseResponse(exercise, explanationLocale)),
+    limit,
+  );
+}
+
+async function requireGrammar(languageCode) {
+  if (!(await repository.isGrammarEnabled({ languageCode }))) {
+    throw forbidden('Grammar is not enabled for this language.');
+  }
+}
+
+async function findGrammarPoint(grammarPointId) {
+  const point = await repository.getGrammarPoint({ grammarPointId });
+  if (!point) throw notFound('Grammar point was not found.');
+  return point;
+}
+
+function exerciseResponse(exercise, locale) {
+  const response = {
+    id: exercise.id,
+    lessonId: exercise.lessonId,
+    type: ['ordering', 'multiple_choice'].includes(exercise.type) ? exercise.type : 'other',
+    skill: exercise.skill,
+    prompt: exercise.prompt,
+    options: exercise.options.map(({ id, text, pinyin }) => ({
+      id,
+      text,
+      ...(typeof pinyin === 'string' ? { pinyin } : {}),
+    })),
+  };
+  const guidance = exercise.guidance[locale] ?? exercise.guidance.vi ?? exercise.guidance.en ?? exercise.guidance.zh;
+  if (typeof guidance === 'string' && guidance.length) response.guidance = guidance;
+  return response;
 }
