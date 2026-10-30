@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createRepository } from './assessments.repository.js';
 import { withTransaction } from '../../database/transaction.js';
-import { AppError } from '../../shared/errors/app-error.js';
+import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
+import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 
 // Đề, phân công, phiên thi, hạn giờ, tự lưu/nộp bài, rubric, người chấm và yêu cầu xem lại.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
@@ -18,14 +19,13 @@ const RUBRIC_SKILLS = new Set(['writing', 'speaking']);
 const SUBMITTED = new Set(['pending_review', 'graded']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const invalidField = (field, message) => new AppError(422, 'Invalid request data.', [{ field, message }]);
-const attemptNotFound = () => new AppError(404, 'Assessment attempt was not found.');
-const versionConflict = () => new AppError(409, 'This was changed elsewhere. Reload it and try again.');
-const idempotencyConflict = () => new AppError(409, 'This clientRequestId was already used for a different request.');
-const assignmentClosed = () => new AppError(409, 'This assignment is no longer open.');
-const notSubmitted = () => new AppError(409, 'Only submitted attempts can be reviewed.');
+const invalidField = (field, message) => validationError('Invalid request data.', [{ field, message }]);
+const attemptNotFound = () => notFound('Assessment attempt was not found.');
+const versionConflict = () => conflict('This was changed elsewhere. Reload it and try again.');
+const idempotencyConflict = () => conflict('This clientRequestId was already used for a different request.');
+const assignmentClosed = () => conflict('This assignment is no longer open.');
+const notSubmitted = () => conflict('Only submitted attempts can be reviewed.');
 const isUniqueViolation = (error, name) => error?.code === '23505' && String(error.constraint ?? '').includes(name);
-const hashOf = (payload) => createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 
 // The contract takes clientRequestId as a 1–128 character string; the tables store uuid.
 // A UUID is kept as sent (lower case). Any other string maps to a stable name-based UUID
@@ -55,17 +55,19 @@ function decodeCursor(cursor) {
 
 const encodeCursor = (id) => Buffer.from(JSON.stringify({ i: id })).toString('base64url');
 
-async function requireCourseAccess(repository, { userId, courseId }) {
+async function requireCourseAccess({ userId, courseId }, db) {
+  const repository = createRepository(db);
   const access = await repository.getCourseAccess({ userId, courseId });
-  if (!access) throw new AppError(404, 'Course was not found.');
-  if (!access.enrolled) throw new AppError(403, 'Enroll in this course to take its assessments.');
-  if (!access.assessmentEnabled) throw new AppError(403, 'Assessments are not enabled for this course.');
+  if (!access) throw notFound('Course was not found.');
+  if (!access.enrolled) throw forbidden('Enroll in this course to take its assessments.');
+  if (!access.assessmentEnabled) throw forbidden('Assessments are not enabled for this course.');
 }
 
 // Roles are re-read from the database: the account must still be active and hold the role.
-async function requireRole(repository, { userId, role }) {
+async function requireRole({ userId, role }, db) {
+  const repository = createRepository(db);
   const roles = await repository.getActiveRoles({ userId });
-  if (!roles?.includes(role)) throw new AppError(403, 'You do not have permission for this action.');
+  if (!roles?.includes(role)) throw forbidden('You do not have permission for this action.');
 }
 
 function toAttempt(attempt, responses) {
@@ -116,11 +118,11 @@ function validateAnswer(item, value) {
       // TODO(contract): Speaking cần mediaId của learning_media_objects (owner = user, purpose = 'assessment',
       // status = 'ready', chưa hết hạn). Contract saveResponse chưa nhận mediaId nên chưa lưu được bài nói;
       // section speaking sẽ không có response để chấm cho tới khi mở rộng API và luồng upload media.
-      throw new AppError(422, 'Speaking answers need an uploaded recording, which this endpoint does not accept yet.');
+      throw validationError('Speaking answers need an uploaded recording, which this endpoint does not accept yet.');
     default:
       // TODO(content): true_false_not_given, matching, short_answer chưa có hợp đồng định dạng đáp án và
       // grading key (docs chỉ mô tả multiple_choice/ordering). Cần quyết định trước khi cho lưu/chấm các loại này.
-      throw new AppError(422, 'This item type cannot be answered through this endpoint yet.');
+      throw validationError('This item type cannot be answered through this endpoint yet.');
   }
 }
 
@@ -174,7 +176,8 @@ function gradeObjective(items) {
 
 // Tổng hợp theo đúng trigger: module_final lấy trung bình section, periodic lấy trung bình có
 // trọng số theo tổng points. passed cần đạt cả pass_total và pass_each_skill.
-async function recordResult(repository, { attemptId, submit = false }) {
+async function recordResult({ attemptId, submit = false }, db) {
+  const repository = createRepository(db);
   const summary = await repository.summarizeResult({ attemptId });
   const graded = summary.sectionCount > 0 && summary.gradedCount === summary.sectionCount;
   const passed = graded
@@ -198,7 +201,7 @@ function orderCriteria(rubricCriteria, criteria) {
   if (ids.length !== 4 || !ids.every((id) => typeof id === 'string' && UUID.test(id))) {
     // TODO(content): rubric hiện chỉ cần mảng 4 phần tử; muốn chấm qua API thì mỗi tiêu chí phải có UUID
     // (chuỗi UUID hoặc { id }) để khớp criterionId. Rubric thiếu ID cần import phiên bản mới.
-    throw new AppError(409, 'This rubric has no criterion IDs to score against.');
+    throw conflict('This rubric has no criterion IDs to score against.');
   }
   const scores = new Map(criteria.map(({ criterionId, score }) => [criterionId.toLowerCase(), score]));
   if (ids.some((id) => !scores.has(id.toLowerCase()))) {
@@ -209,12 +212,13 @@ function orderCriteria(rubricCriteria, criteria) {
 
 // Liệt kê đề được phép xem.
 export async function listAssessments({ user, input } = {}) {
+  const repository = createRepository();
   const { courseId, limit = 20, cursor } = input.query;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100)
     throw invalidField('query.limit', 'Must be an integer from 1 to 100');
   const afterId = cursor ? decodeCursor(cursor) : null;
-  const repository = createRepository();
-  await requireCourseAccess(repository, { userId: user.id, courseId });
+
+  await requireCourseAccess({ userId: user.id, courseId });
   const page = await repository.listAssessments({ courseId, afterId, limit });
   if (!page) throw invalidField('query.cursor', 'Invalid cursor');
   return { items: page.items, nextCursor: page.next ? encodeCursor(page.next) : null };
@@ -222,12 +226,13 @@ export async function listAssessments({ user, input } = {}) {
 
 // Lấy cấu trúc đề theo quyền và trạng thái.
 export async function getAssessment({ user, input } = {}) {
-  const { assessmentId } = input.params;
   const repository = createRepository();
+  const { assessmentId } = input.params;
+
   // Draft, archived and unapproved revisions are indistinguishable from missing ones.
   const assessment = await repository.getAssessment({ assessmentId });
-  if (!assessment) throw new AppError(404, 'Assessment was not found.');
-  await requireCourseAccess(repository, { userId: user.id, courseId: assessment.courseId });
+  if (!assessment) throw notFound('Assessment was not found.');
+  await requireCourseAccess({ userId: user.id, courseId: assessment.courseId });
   // TODO(contract): Assessment chỉ có metadata. Người học chưa có API lấy nội dung làm bài (sections, items,
   // prompt/options/stimuli của exercise, chính sách nghe lại listening_policy) nên chưa làm bài được qua API.
   // Khi mở rộng contract: chỉ trả nội dung lúc attempt in_progress, không bao giờ trả learning_exercise_keys.
@@ -237,7 +242,8 @@ export async function getAssessment({ user, input } = {}) {
 // Liệt kê bài kiểm tra được giao.
 // Trạng thái là của assignment (assigned/cancelled/completed), không suy ra từ attempt hay hạn nộp.
 export async function listAssignments({ user, input } = {}) {
-  return createRepository().listAssignments({ userId: user.id });
+  const repository = createRepository();
+  return repository.listAssignments({ userId: user.id });
 }
 
 // Mở phiên thi với hạn giờ do server tính.
@@ -250,14 +256,14 @@ export async function startAttempt({ user, input } = {}) {
       const repository = createRepository(client);
       // The assignment lock serializes starts: attempt_no and the single unfinished attempt stay consistent.
       const assignment = await repository.lockAssignment({ userId: user.id, assignmentId });
-      if (!assignment) throw new AppError(404, 'Assessment assignment was not found.');
+      if (!assignment) throw notFound('Assessment assignment was not found.');
       // A retry replays the attempt it created, whatever its current state.
       const previous = await repository.findAttemptByRequest({ userId: user.id, clientRequestId });
       if (previous) {
         if (previous.assignmentId !== assignmentId) throw idempotencyConflict();
         return toAttempt(previous, await repository.listResponses({ attemptId: previous.id }));
       }
-      await requireCourseAccess(repository, { userId: user.id, courseId: assignment.courseId });
+      await requireCourseAccess({ userId: user.id, courseId: assignment.courseId }, client);
       if (assignment.status !== 'assigned') throw assignmentClosed();
 
       const attempts = await repository.listAttempts({ assignmentId });
@@ -267,17 +273,17 @@ export async function startAttempt({ user, input } = {}) {
         return toAttempt(unfinished, await repository.listResponses({ attemptId: unfinished.id }));
       }
       if (unfinished) {
-        throw new AppError(409, 'The previous attempt timed out. Submit it to record the saved answers.');
+        throw conflict('The previous attempt timed out. Submit it to record the saved answers.');
       }
       if (attempts.length) {
         // TODO(policy): docs chỉ nói "retake cấp attempt mới sau khi lần trước kết thúc" nhưng chưa định nghĩa
         // điều kiện (số lượt tối đa, chỉ khi trượt, lượt cancelled/expired có được tính không, cửa sổ thời gian).
         // Chưa có chính sách nên không cho thi lại; attempt_no đã được cấp an toàn để mở rộng sau.
-        throw new AppError(409, 'This assignment has already been attempted.');
+        throw conflict('This assignment has already been attempted.');
       }
-      if (!assignment.assessmentAvailable) throw new AppError(409, 'This assessment is no longer published.');
-      if (assignment.notYetOpen) throw new AppError(409, 'This assignment is not open yet.');
-      if (assignment.pastDue) throw new AppError(409, 'This assignment is past its due time.');
+      if (!assignment.assessmentAvailable) throw conflict('This assessment is no longer published.');
+      if (assignment.notYetOpen) throw conflict('This assignment is not open yet.');
+      if (assignment.pastDue) throw conflict('This assignment is past its due time.');
       const attempt = await repository.startAttempt({ userId: user.id, assignmentId, clientRequestId });
       return toAttempt(attempt, []);
     });
@@ -295,25 +301,27 @@ export async function saveResponse({ user, input } = {}) {
   const { attemptId, itemId } = input.params;
   const { value, expectedVersion } = input.body;
   const clientRequestId = requestUuid(input.body.clientRequestId);
-  const payloadHash = hashOf({ attemptId, itemId, value, expectedVersion });
+  const payloadHash = hashPayload({ attemptId, itemId, value, expectedVersion });
   return withTransaction(async (client) => {
     const repository = createRepository(client);
     // Locking the attempt serializes autosave with submit and with other devices.
     const attempt = await repository.lockAttempt({ attemptId, userId: user.id });
     if (!attempt) throw attemptNotFound();
-    const previous = await repository.claimRequest({
+    const requests = createRequestLog(client);
+    const previous = await requests.claim({
       userId: user.id,
       scope: RESPONSE_SCOPE,
-      clientRequestId,
+      requestId: clientRequestId,
       payloadHash,
+      onConflict: idempotencyConflict,
     });
-    if (previous?.conflict) throw idempotencyConflict();
-    if (previous) return previous.response;
+
+    if (previous !== null) return previous;
     if (attempt.assignmentStatus === 'cancelled') throw assignmentClosed();
-    if (attempt.status !== 'in_progress') throw new AppError(409, 'Answers can no longer change after submission.');
-    if (attempt.timedOut) throw new AppError(409, 'Time is up; answers can no longer change.');
+    if (attempt.status !== 'in_progress') throw conflict('Answers can no longer change after submission.');
+    if (attempt.timedOut) throw conflict('Time is up; answers can no longer change.');
     const item = await repository.getItem({ assessmentId: attempt.assessmentId, itemId });
-    if (!item) throw new AppError(404, 'Item is not part of this assessment.');
+    if (!item) throw notFound('Item is not part of this assessment.');
     validateAnswer(item, value);
     const saved = await repository.saveResponse({
       attemptId,
@@ -324,7 +332,7 @@ export async function saveResponse({ user, input } = {}) {
       expectedVersion,
     });
     if (!saved) throw versionConflict();
-    await repository.saveRequestResponse({ userId: user.id, scope: RESPONSE_SCOPE, clientRequestId, response: saved });
+    await requests.save({ userId: user.id, scope: RESPONSE_SCOPE, requestId: clientRequestId, response: saved });
     return saved;
   });
 }
@@ -340,17 +348,19 @@ export async function submitAttempt({ user, input } = {}) {
       const repository = createRepository(client);
       const attempt = await repository.lockAttempt({ attemptId, userId: user.id });
       if (!attempt) throw attemptNotFound();
-      const previous = await repository.claimRequest({
+      const requests = createRequestLog(client);
+      const previous = await requests.claim({
         userId: user.id,
         scope: SUBMIT_SCOPE,
-        clientRequestId,
-        payloadHash: hashOf({ attemptId }),
+        requestId: clientRequestId,
+        payloadHash: hashPayload({ attemptId }),
+        onConflict: idempotencyConflict,
       });
-      if (previous?.conflict) throw idempotencyConflict();
-      if (previous || SUBMITTED.has(attempt.status)) {
+
+      if (previous !== null || SUBMITTED.has(attempt.status)) {
         return toAttempt(attempt, await repository.listResponses({ attemptId }));
       }
-      if (attempt.status !== 'in_progress') throw new AppError(409, 'This attempt can no longer be submitted.');
+      if (attempt.status !== 'in_progress') throw conflict('This attempt can no longer be submitted.');
       if (attempt.assignmentStatus === 'cancelled') throw assignmentClosed();
 
       const { scores, gradedSectionIds } = gradeObjective(
@@ -363,7 +373,7 @@ export async function submitAttempt({ user, input } = {}) {
       // cách ghi nhận "không nộp bài" để chấm (rubric_scores cần response_id) nên section đó giữ pending.
       // TODO(policy): chưa định nghĩa khi nào assignment chuyển 'completed' (khi nộp, khi graded hay khi hết
       // lượt thi lại) và có đồng bộ plan_task không; assignment giữ nguyên trạng thái.
-      const submitted = await recordResult(repository, { attemptId, submit: true });
+      const submitted = await recordResult({ attemptId, submit: true }, client);
       await repository.recordActivity({ attemptId, clientRequestId });
       return toAttempt(submitted, await repository.listResponses({ attemptId }));
     });
@@ -378,8 +388,9 @@ export async function submitAttempt({ user, input } = {}) {
 // TODO(policy): chưa có chính sách công bố (ẩn điểm từng phần tới khi có kết quả cuối, ngày công bố...):
 // điểm section đã chấm hiển thị ngay, tổng điểm/passed chỉ có khi graded.
 export async function getResult({ user, input } = {}) {
-  const { attemptId } = input.params;
   const repository = createRepository();
+  const { attemptId } = input.params;
+
   const result = await repository.getResult({ attemptId });
   // Chủ bài hoặc người chấm đang được phân công trên chính attempt này; người khác coi như không tồn tại.
   if (
@@ -403,7 +414,7 @@ export async function assignReviewer({ user, input } = {}) {
     return await withTransaction(async (client) => {
       const repository = createRepository(client);
       // TODO(policy): schema chưa có phạm vi quản trị theo khóa; mọi content_admin đang hoạt động được phân công.
-      await requireRole(repository, { userId: user.id, role: 'content_admin' });
+      await requireRole({ userId: user.id, role: 'content_admin' }, client);
       const attempt = await repository.lockAttempt({ attemptId });
       if (!attempt) throw attemptNotFound();
       if (!SUBMITTED.has(attempt.status)) throw notSubmitted();
@@ -412,14 +423,14 @@ export async function assignReviewer({ user, input } = {}) {
         courseId: attempt.courseId,
         sectionId,
       });
-      if (!section) throw new AppError(404, 'Section is not part of this assessment.');
+      if (!section) throw notFound('Section is not part of this assessment.');
       if (!RUBRIC_SKILLS.has(section.skill) || !section.rubricId) {
-        throw new AppError(422, 'Only writing and speaking sections with a rubric are reviewed.');
+        throw validationError('Only writing and speaking sections with a rubric are reviewed.');
       }
-      if (reviewerId === attempt.userId) throw new AppError(409, 'A learner cannot review their own attempt.');
+      if (reviewerId === attempt.userId) throw conflict('A learner cannot review their own attempt.');
       const reviewerRoles = await repository.getActiveRoles({ userId: reviewerId });
       if (!reviewerRoles?.includes('reviewer')) {
-        throw new AppError(422, 'The reviewer must be an active account with the reviewer role.');
+        throw validationError('The reviewer must be an active account with the reviewer role.');
       }
       const current = await repository.lockReviewAssignment({ attemptId, sectionId });
       if (current?.reviewerId === reviewerId) return { success: true };
@@ -447,7 +458,7 @@ export async function assignReviewer({ user, input } = {}) {
     });
   } catch (error) {
     if (isUniqueViolation(error, 'learning_one_section_reviewer')) {
-      throw new AppError(409, 'Another reviewer was assigned at the same time. Reload and try again.');
+      throw conflict('Another reviewer was assigned at the same time. Reload and try again.');
     }
     throw error;
   }
@@ -467,12 +478,12 @@ export async function submitRubricScore({ user, input } = {}) {
   }
   return withTransaction(async (client) => {
     const repository = createRepository(client);
-    await requireRole(repository, { userId: user.id, role: 'reviewer' });
+    await requireRole({ userId: user.id, role: 'reviewer' }, client);
     const attempt = await repository.lockAttempt({ attemptId });
     if (!attempt) throw attemptNotFound();
     const review = await repository.lockReviewAssignment({ attemptId, sectionId });
     if (!review || review.reviewerId !== user.id || attempt.userId === user.id) {
-      throw new AppError(403, 'You are not assigned to review this section.');
+      throw forbidden('You are not assigned to review this section.');
     }
     if (!SUBMITTED.has(attempt.status)) throw notSubmitted();
     const section = await repository.getSection({
@@ -486,11 +497,11 @@ export async function submitRubricScore({ user, input } = {}) {
     if (targets.length !== 1) {
       // TODO(contract): rubric_scores gắn response_id nhưng contract chỉ có sectionId. Section nhiều item cần
       // thêm itemId/responseId vào request và quy tắc gộp điểm section; không lấy câu đầu hay chép điểm cho mọi câu.
-      throw new AppError(409, 'This section has several items; scoring it per item is not supported yet.');
+      throw conflict('This section has several items; scoring it per item is not supported yet.');
     }
     const [target] = targets;
-    if (!target.responseId) throw new AppError(409, 'The learner saved no answer for this section.');
-    if (target.purged) throw new AppError(409, 'This answer was removed under the retention policy.');
+    if (!target.responseId) throw conflict('The learner saved no answer for this section.');
+    if (target.purged) throw conflict('This answer was removed under the retention policy.');
     const current = await repository.getRubricVersion({ responseId: target.responseId });
     if (current !== expectedVersion) throw versionConflict();
     if (current > 0 && !changeReason) throw invalidField('body.changeReason', 'Explain why the score changes');
@@ -510,7 +521,7 @@ export async function submitRubricScore({ user, input } = {}) {
     });
     await repository.completeReviewAssignment({ reviewAssignmentId: review.id });
     await repository.setSectionScore({ attemptId, sectionId, responseId: target.responseId });
-    await recordResult(repository, { attemptId });
+    await recordResult({ attemptId }, client);
     await repository.audit({
       actorId: user.id,
       action: current ? 'assessment.rubric_rescored' : 'assessment.rubric_scored',
@@ -529,16 +540,16 @@ export async function requestReview({ user, input } = {}) {
   const { attemptId } = input.params;
   const reason = input.body.reason.trim();
   if (!reason) throw invalidField('body.reason', 'Must not be blank');
-  const exists = () => new AppError(409, 'A review request for this attempt is already open.');
+  const exists = () => conflict('A review request for this attempt is already open.');
   try {
     return await withTransaction(async (client) => {
       const repository = createRepository(client);
       const attempt = await repository.lockAttempt({ attemptId, userId: user.id });
       if (!attempt) throw attemptNotFound();
-      if (attempt.status !== 'graded') throw new AppError(409, 'Only a final result can be reviewed.');
+      if (attempt.status !== 'graded') throw conflict('Only a final result can be reviewed.');
       // Hạn tính từ final_graded_at; chấm lại hợp lệ đặt lại mốc này.
       if (attempt.now.getTime() > attempt.finalGradedAt.getTime() + REVIEW_REQUEST_DAYS * DAY_MS) {
-        throw new AppError(409, 'The review request period for this result has ended.');
+        throw conflict('The review request period for this result has ended.');
       }
       const open = await repository.findOpenReviewRequest({ attemptId });
       if (open) {

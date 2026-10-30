@@ -32,6 +32,23 @@ const schema = z.object({
   RESEND_FROM: z.string().trim().default(''),
   PASSWORD_RESET_URL: z.union([z.literal(''), z.url()]).default(''),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
+  SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
+  PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
+  PRONUNCIATION_GRADER: z.enum(['none', 'azure']).default('none'),
+  AZURE_SPEECH_KEY: z.string().trim().default(''),
+  AZURE_SPEECH_REGION: z.string().trim().regex(/^[a-z0-9]*$/, 'Azure region name, e.g. southeastasia').default(''),
+  AZURE_SPEECH_ENDPOINT: z.union([z.literal(''), z.url()]).default(''),
+  PRONUNCIATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
+  PRONUNCIATION_WORKER_BATCH: z.coerce.number().int().min(1).max(20).default(5),
+  PRONUNCIATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
+  PUSH_PROVIDER: z.enum(['none', 'fcm']).default('none'),
+  FCM_PROJECT_ID: z.string().trim().regex(/^[a-z0-9-]*$/, 'Firebase project ID').default(''),
+  FCM_CLIENT_EMAIL: z.string().trim().default(''),
+  FCM_PRIVATE_KEY: z.string().trim().default(''),
+  NOTIFICATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(15000),
+  NOTIFICATION_WORKER_BATCH: z.coerce.number().int().min(1).max(500).default(50),
+  NOTIFICATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(60),
 });
 
 export function parseEnv(input) {
@@ -56,6 +73,27 @@ export function parseEnv(input) {
     if (!androidReset && url.protocol !== 'https:' && !(url.protocol === 'http:' && local && result.data.NODE_ENV !== 'production')) {
       throw new Error(`Invalid environment variables: ${key} must use HTTPS, or HTTP localhost in development.`);
     }
+  }
+  // The service role key travels in every Storage request; never send it over plain HTTP.
+  if (result.data.SUPABASE_URL) {
+    const url = new URL(result.data.SUPABASE_URL);
+    if (url.protocol !== 'https:') throw new Error('Invalid environment variables: SUPABASE_URL must use HTTPS.');
+    // The adapter appends /storage/v1 itself; a pasted /rest/v1 or dashboard path breaks every Storage call.
+    if (url.pathname.replace(/\/+$/, '') || url.search || url.hash) {
+      throw new Error('Invalid environment variables: SUPABASE_URL must be the project URL only, e.g. https://<ref>.supabase.co');
+    }
+  }
+  // The Speech key and learners' audio travel in every grading request.
+  if (result.data.AZURE_SPEECH_ENDPOINT && new URL(result.data.AZURE_SPEECH_ENDPOINT).protocol !== 'https:') {
+    throw new Error('Invalid environment variables: AZURE_SPEECH_ENDPOINT must use HTTPS.');
+  }
+  if (result.data.PRONUNCIATION_GRADER === 'azure'
+    && (!result.data.AZURE_SPEECH_KEY || (!result.data.AZURE_SPEECH_REGION && !result.data.AZURE_SPEECH_ENDPOINT))) {
+    throw new Error('Invalid environment variables: PRONUNCIATION_GRADER=azure needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (or AZURE_SPEECH_ENDPOINT).');
+  }
+  if (result.data.PUSH_PROVIDER === 'fcm'
+    && (!result.data.FCM_PROJECT_ID || !result.data.FCM_CLIENT_EMAIL || !result.data.FCM_PRIVATE_KEY)) {
+    throw new Error('Invalid environment variables: PUSH_PROVIDER=fcm needs FCM_PROJECT_ID, FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY.');
   }
   return result.data;
 }

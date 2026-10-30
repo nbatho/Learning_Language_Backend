@@ -1,6 +1,6 @@
 import { getPool } from '../../database/pool.js';
 
-// Accept the transaction client from a service when several writes must be atomic.
+// Bind queries to the transaction client from the service, or the shared pool by default.
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
 const ASSESSMENT_COLUMNS = `a.id, a.course_id AS "courseId", a.title, a.kind AS type,
   a.duration_minutes AS "durationMinutes",
@@ -190,39 +190,6 @@ export function createRepository(db = getPool()) {
         [attemptId, userId],
       );
       return attempt;
-    },
-
-    // Returns the stored response when this request was already handled, or { conflict: true }
-    // when the id was used with another payload. Undefined means the request is new.
-    async claimRequest(params = {}) {
-      const { userId, scope, clientRequestId, payloadHash } = params;
-      const {
-        rows: [inserted],
-      } = await db.query(
-        `INSERT INTO learning.learning_requests
-          (user_id, scope, client_request_id, payload_hash) VALUES ($1, $2, $3, $4)
-        ON CONFLICT DO NOTHING RETURNING 1`,
-        [userId, scope, clientRequestId, payloadHash],
-      );
-      if (inserted) return undefined;
-      const {
-        rows: [request],
-      } = await db.query(
-        `SELECT payload_hash AS "payloadHash", response
-        FROM learning.learning_requests WHERE user_id = $1 AND scope = $2 AND client_request_id = $3 FOR UPDATE`,
-        [userId, scope, clientRequestId],
-      );
-      return request.payloadHash === payloadHash ? { response: request.response } : { conflict: true };
-    },
-
-    // Only metadata is stored; never the answer text.
-    async saveRequestResponse(params = {}) {
-      const { userId, scope, clientRequestId, response } = params;
-      await db.query(
-        `UPDATE learning.learning_requests SET response = $4
-        WHERE user_id = $1 AND scope = $2 AND client_request_id = $3`,
-        [userId, scope, clientRequestId, JSON.stringify(response)],
-      );
     },
 
     // Public item data needed to validate an answer; never the grading key.

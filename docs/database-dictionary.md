@@ -688,11 +688,12 @@ Chỉ mục:
 | id | uuid | NO | gen_random_uuid() |
 | user_id | uuid | NO | — |
 | installation_id | uuid | NO | — |
-| token | text | NO | — |
+| token | text | YES | — |
 | platform | text | NO | 'android'::text |
 | enabled | boolean | NO | true |
 | last_seen_at | timestamp with time zone | NO | now() |
 | revoked_at | timestamp with time zone | YES | — |
+| session_id | uuid | YES | — |
 
 Ràng buộc:
 
@@ -704,17 +705,20 @@ Ràng buộc:
 - `learning_device_tokens_pkey`: `PRIMARY KEY (id)`
 - `learning_device_tokens_platform_check`: `CHECK ((platform = 'android'::text))`
 - `learning_device_tokens_platform_not_null`: `NOT NULL platform`
-- `learning_device_tokens_token_key`: `UNIQUE (token)`
-- `learning_device_tokens_token_not_null`: `NOT NULL token`
+- `learning_device_tokens_session_id_fkey`: `FOREIGN KEY (session_id) REFERENCES learning.learning_auth_sessions(id)`
+- `learning_device_tokens_state_check`: `CHECK (((enabled AND (token IS NOT NULL) AND (revoked_at IS NULL)) OR ((NOT enabled) AND (token IS NULL) AND (revoked_at IS NOT NULL))))`
+- `learning_device_tokens_token_length`: `CHECK (((length(token) >= 1) AND (length(token) <= 4096)))`
 - `learning_device_tokens_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES learning.learning_users(id)`
 - `learning_device_tokens_user_id_installation_id_key`: `UNIQUE (user_id, installation_id)`
 - `learning_device_tokens_user_id_not_null`: `NOT NULL user_id`
 
 Chỉ mục:
 
+- `CREATE UNIQUE INDEX learning_device_token_unique ON learning.learning_device_tokens USING btree (token) WHERE (token IS NOT NULL)`
+- `CREATE INDEX learning_device_tokens_active ON learning.learning_device_tokens USING btree (user_id, last_seen_at) WHERE enabled`
 - `CREATE UNIQUE INDEX learning_device_tokens_id_user_id_key ON learning.learning_device_tokens USING btree (id, user_id)`
 - `CREATE UNIQUE INDEX learning_device_tokens_pkey ON learning.learning_device_tokens USING btree (id)`
-- `CREATE UNIQUE INDEX learning_device_tokens_token_key ON learning.learning_device_tokens USING btree (token)`
+- `CREATE INDEX learning_device_tokens_session ON learning.learning_device_tokens USING btree (session_id) WHERE enabled`
 - `CREATE UNIQUE INDEX learning_device_tokens_user_id_installation_id_key ON learning.learning_device_tokens USING btree (user_id, installation_id)`
 - `CREATE UNIQUE INDEX learning_one_device_account ON learning.learning_device_tokens USING btree (installation_id) WHERE enabled`
 
@@ -1169,7 +1173,7 @@ Ràng buộc:
 - `learning_media_objects_check2`: `CHECK (((status <> 'ready'::text) OR (duration_ms IS NOT NULL)))`
 - `learning_media_objects_check3`: `CHECK (((status = 'deleted'::text) = (deleted_at IS NOT NULL)))`
 - `learning_media_objects_consented_at_not_null`: `NOT NULL consented_at`
-- `learning_media_objects_content_type_check`: `CHECK ((content_type = ANY (ARRAY['audio/mp4'::text, 'audio/aac'::text])))`
+- `learning_media_objects_content_type_check`: `CHECK ((content_type = ANY (ARRAY['audio/mp4'::text, 'audio/aac'::text, 'audio/wav'::text])))`
 - `learning_media_objects_content_type_not_null`: `NOT NULL content_type`
 - `learning_media_objects_created_at_not_null`: `NOT NULL created_at`
 - `learning_media_objects_duration_ms_check`: `CHECK (((duration_ms >= 1) AND (duration_ms <= 300000)))`
@@ -1231,6 +1235,7 @@ Ràng buộc:
 
 Chỉ mục:
 
+- `CREATE INDEX learning_delivery_event ON learning.learning_notification_deliveries USING btree (event_id, status)`
 - `CREATE INDEX learning_delivery_queue ON learning.learning_notification_deliveries USING btree (status, next_attempt_at)`
 - `CREATE UNIQUE INDEX learning_notification_deliveries_event_id_device_id_key ON learning.learning_notification_deliveries USING btree (event_id, device_id)`
 - `CREATE UNIQUE INDEX learning_notification_deliveries_pkey ON learning.learning_notification_deliveries USING btree (id)`
@@ -1252,12 +1257,14 @@ Chỉ mục:
 | retry_count | integer | NO | 0 |
 | next_attempt_at | timestamp with time zone | NO | — |
 | created_at | timestamp with time zone | NO | now() |
+| error_code | text | YES | — |
 
 Ràng buộc:
 
 - `learning_notification_events_check`: `CHECK ((expires_at > scheduled_at))`
 - `learning_notification_events_check1`: `CHECK ((event_key = (((((((user_id)::text || '/'::text) || (task_id)::text) || '/'::text) || type) || '/'::text) || (schedule_version)::text)))`
 - `learning_notification_events_created_at_not_null`: `NOT NULL created_at`
+- `learning_notification_events_error_code_check`: `CHECK (((error_code IS NULL) OR ((length(error_code) >= 1) AND (length(error_code) <= 80))))`
 - `learning_notification_events_event_key_key`: `UNIQUE (event_key)`
 - `learning_notification_events_event_key_not_null`: `NOT NULL event_key`
 - `learning_notification_events_expires_at_not_null`: `NOT NULL expires_at`
@@ -1286,6 +1293,7 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_notification_events_id_user_id_key ON learning.learning_notification_events USING btree (id, user_id)`
 - `CREATE UNIQUE INDEX learning_notification_events_pkey ON learning.learning_notification_events USING btree (id)`
 - `CREATE UNIQUE INDEX learning_notification_events_user_id_task_id_type_schedule__key ON learning.learning_notification_events USING btree (user_id, task_id, type, schedule_version)`
+- `CREATE INDEX learning_notification_history ON learning.learning_notification_events USING btree (user_id, scheduled_at DESC, id DESC)`
 - `CREATE INDEX learning_notification_queue ON learning.learning_notification_events USING btree (status, next_attempt_at, scheduled_at)`
 
 ## learning_oauth_requests
@@ -1367,7 +1375,9 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_plan_tasks_id_user_id_key ON learning.learning_plan_tasks USING btree (id, user_id)`
 - `CREATE UNIQUE INDEX learning_plan_tasks_pkey ON learning.learning_plan_tasks USING btree (id)`
 - `CREATE INDEX learning_task_calendar ON learning.learning_plan_tasks USING btree (user_id, status, scheduled_at)`
+- `CREATE INDEX learning_tasks_by_course ON learning.learning_plan_tasks USING btree (user_id, course_id, scheduled_at)`
 - `CREATE INDEX learning_tasks_by_plan ON learning.learning_plan_tasks USING btree (plan_id, due_at)`
+- `CREATE INDEX learning_tasks_by_plan_start ON learning.learning_plan_tasks USING btree (plan_id, scheduled_at)`
 
 ## learning_practice_answers
 
@@ -1888,6 +1898,7 @@ Ràng buộc:
 Chỉ mục:
 
 - `CREATE UNIQUE INDEX learning_one_active_plan ON learning.learning_study_plans USING btree (user_id, course_id) WHERE (status = 'active'::text)`
+- `CREATE INDEX learning_plans_by_course ON learning.learning_study_plans USING btree (user_id, course_id)`
 - `CREATE UNIQUE INDEX learning_study_plans_id_user_id_course_id_key ON learning.learning_study_plans USING btree (id, user_id, course_id)`
 - `CREATE UNIQUE INDEX learning_study_plans_pkey ON learning.learning_study_plans USING btree (id)`
 

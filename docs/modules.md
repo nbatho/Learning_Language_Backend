@@ -71,11 +71,11 @@ modules/<name>/
 - Nội dung theo ngôn ngữ/khóa; không nhân đôi toàn bộ backend cho HSK và IELTS.
 - Handwriting dùng catalog bộ thủ offline, không thêm bảng hoặc lượt luyện; chỉ mở API hướng dẫn cho zh. Essay writing là kỹ năng viết và vẫn có ở IELTS.
 - Stimuli nằm trong `lessons.content.stimuli`, examples trong `lexemes.attributes.examples`; DTO phải lọc transcript/đáp án trước khi trả client.
-- Game answers nằm trong `game_sessions.answers`; khóa hàng session để nhận đáp án đầu và không trả key/snapshot nội bộ trước khi kết thúc.
+- Game answers nằm trong `game_sessions.answers`; khóa hàng session để nhận đáp án đầu. Mỗi câu trả `answer` đã nhận; `correctId` chỉ trả khi phiên `completed`/`expired`. Phiên kết thúc ghi một `learning_activities` kind `game` (metadata: mode, status, score, correctCount, questionCount); phiên bỏ dở được chốt khi người chơi bắt đầu lượt mới hoặc bởi `npm run job:games-expiry`.
 - Availability và notification preferences là JSON của plan/user; validation các khung giờ, version và trạng thái ở service.
 - API quản trị/người chấm đặt trong module liên quan và phải gắn authorize cùng kiểm tra phạm vi dữ liệu.
-- Đã mount 96 route nghiệp vụ; handwriting chỉ giữ hai API GET hướng dẫn, bỏ API attempts. Contract request/response và quyền được khai báo trong `modules/<name>/<name>.contract.js` (gộp tại `src/routes/contracts.js`), xuất ra `docs/openapi.yaml`. Xem [hướng dẫn bộ thủ](handwriting.md).
-- Hàm service không có trong contract (`checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries`, `recordDeliveryResult`, `getAccessibleLesson`, `findProfile`...) là luồng nội bộ/worker, không thành endpoint HTTP.
+- Đã mount 98 route nghiệp vụ; handwriting chỉ giữ hai API GET hướng dẫn, bỏ API attempts. Contract request/response và quyền được khai báo trong `modules/<name>/<name>.contract.js` (gộp tại `src/routes/contracts.js`), xuất ra `docs/openapi.yaml`. Xem [hướng dẫn bộ thủ](handwriting.md).
+- Hàm service không có trong contract (`checkLessonAccess`, `saveEvaluation`, `dispatchEvents`, `claimDeliveries`, `recordDeliveryResult`, `finalizeEvents`, `revokeSessionDevices`, `getAccessibleLesson`, `findProfile`...) là luồng nội bộ/worker, không thành endpoint HTTP.
 - Auth middleware dùng JWT ứng dụng, kiểm tra session/user/roles trong DB. Xem [auth/user](auth-users.md) để cấu hình Google OAuth và Resend.
 
 Module community đã được loại khỏi backend và Swagger. Migration 009 xóa 5 bảng và feature flags liên quan; các migration cũ được giữ nguyên để bảo toàn lịch sử. Migration 011 thêm bảng hướng dẫn vẽ bộ thủ cho handwriting.

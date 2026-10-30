@@ -51,3 +51,23 @@ export async function resumePlan(req, res) {
   const result = await service.resumePlan({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
+
+export async function cancelPlan(req, res) {
+  return sendData(res, await service.cancelPlan({ user: req.user, input: req.validated }));
+}
+
+export async function completePlan(req, res) {
+  return sendData(res, await service.completePlan({ user: req.user, input: req.validated }));
+}
+
+export async function deletePlan(req, res) {
+  return sendData(res, await service.deletePlan({ user: req.user, input: req.validated }));
+}
+
+export async function skipTask(req, res) {
+  return sendData(res, await service.skipTask({ user: req.user, input: req.validated }));
+}
+
+export async function cancelTask(req, res) {
+  return sendData(res, await service.cancelTask({ user: req.user, input: req.validated }));
+}

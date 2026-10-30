@@ -1,39 +1,53 @@
 import { getPool } from '../../database/pool.js';
 
-// Accept the transaction client from a service when several writes must be atomic.
+// Bind queries to the transaction client from the service, or the shared pool by default.
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
 // Locks use FOR NO KEY UPDATE in the order user → enrollment → plan → task: planner writes of one
 // learner run one at a time, while foreign-key checks of other modules on those rows are not blocked.
 const PLAN_COLUMNS = `p.id, p.course_id AS "courseId", p.status, p.timezone,
   p.goal->'weeklyMinutes' AS "weeklyMinutes", to_char(p.target_date, 'YYYY-MM-DD') AS "targetDate",
-  p.availability, p.version, p.confirmed_at AS "confirmedAt"`;
+  p.availability, p.version, p.confirmed_at AS "confirmedAt",
+  (SELECT jsonb_build_object(
+    'totalTasks', count(*) FILTER (WHERE status <> 'cancelled'),
+    'completedTasks', count(*) FILTER (WHERE status = 'completed'),
+    'scheduledTasks', count(*) FILTER (WHERE status = 'scheduled'),
+    'missedTasks', count(*) FILTER (WHERE status = 'missed'),
+    'skippedTasks', count(*) FILTER (WHERE status = 'skipped'),
+    'percent', coalesce(round(100.0 * count(*) FILTER (WHERE status = 'completed') /
+      nullif(count(*) FILTER (WHERE status <> 'cancelled'), 0), 2), 0))
+    FROM learning.learning_plan_tasks WHERE plan_id = p.id AND user_id = p.user_id) AS progress`;
 // Current plan first: active, paused, draft, then history; newest and id break ties.
 const PLAN_ORDER = `CASE p.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END,
   p.created_at DESC, p.id DESC`;
 const OPEN_STATUSES = ['draft', 'active', 'paused'];
 // Titles come only from approved, non-draft content; otherwise a neutral label is shown.
-const TASK_COLUMNS = `t.id, t.plan_id AS "planId",
+const TASK_COLUMNS = `t.id, t.plan_id AS "planId", t.kind, t.lesson_id AS "lessonId",
+  t.estimated_minutes AS "estimatedMinutes",
   left(CASE t.kind WHEN 'lesson' THEN coalesce(l.title, 'Bài học')
-    WHEN 'assessment' THEN coalesce(a.title, 'Bài kiểm tra')
-    WHEN 'pronunciation' THEN 'Luyện phát âm' ELSE 'Ôn tập từ vựng' END, 200) AS title,
+WHEN 'assessment' THEN coalesce(a.title, 'Bài kiểm tra')
+WHEN 'pronunciation' THEN 'Luyện phát âm' ELSE 'Ôn tập từ vựng' END, 200) AS title,
   t.scheduled_at AS "startsAt", t.due_at AS "endsAt", t.status, t.schedule_version AS "scheduleVersion"`;
 // One-to-one joins on primary keys: a task never turns into several rows.
 const TASK_TITLES = `LEFT JOIN learning.learning_lessons l ON l.id = t.lesson_id AND l.status <> 'draft'
-    AND EXISTS (SELECT 1 FROM learning.learning_content_imports i WHERE i.id = l.import_id AND i.status = 'approved')
+AND EXISTS (SELECT 1 FROM learning.learning_content_imports i WHERE i.id = l.import_id AND i.status = 'approved')
   LEFT JOIN learning.learning_assessments a ON a.id = t.assessment_id AND a.status <> 'draft'
-    AND EXISTS (SELECT 1 FROM learning.learning_content_imports i WHERE i.id = a.import_id AND i.status = 'approved')`;
+AND EXISTS (SELECT 1 FROM learning.learning_content_imports i WHERE i.id = a.import_id AND i.status = 'approved')`;
 // What the service checks before moving a task, with the scheduling inputs of its plan.
 const TASK_STATE = `SELECT t.id, t.plan_id AS "planId", t.course_id AS "courseId", t.kind, t.status,
-    t.estimated_minutes AS "estimatedMinutes", t.schedule_version AS "scheduleVersion", t.scheduled_at AS "startsAt",
-    p.status AS "planStatus", p.timezone, p.availability, p.goal->'weeklyMinutes' AS "weeklyMinutes"
+t.estimated_minutes AS "estimatedMinutes", t.schedule_version AS "scheduleVersion", t.scheduled_at AS "startsAt",
+p.status AS "planStatus", p.timezone, p.availability, p.goal->'weeklyMinutes' AS "weeklyMinutes",
+to_char(p.target_date, 'YYYY-MM-DD') AS "targetDate"
   FROM learning.learning_plan_tasks t
   JOIN learning.learning_study_plans p ON p.id = t.plan_id AND p.user_id = t.user_id
   WHERE t.id = $1 AND t.user_id = $2`;
+// Only tasks of an active plan hold their time: a paused plan frees its slots for other courses.
+const HOLDS_SLOT = `EXISTS (SELECT 1 FROM learning.learning_study_plans hp
+  WHERE hp.id = t.plan_id AND hp.user_id = t.user_id AND hp.status = 'active')`;
 // A card belongs to a course when its word is taught in a published, non-assessment lesson of that course.
 const IN_COURSE = `EXISTS (SELECT 1 FROM learning.learning_lesson_lexemes ll
   JOIN learning.learning_lessons cl ON cl.id = ll.lesson_id
   WHERE ll.lexeme_id = c.lexeme_id AND cl.course_id = $3
-    AND cl.purpose <> 'assessment_bank' AND cl.status = 'published')`;
+AND cl.purpose <> 'assessment_bank' AND cl.status = 'published')`;
 
 // Tells a zero-row plan UPDATE apart: the plan is gone (missing), in a status the write does not
 // accept (status) or changed by another request (stale).
@@ -42,7 +56,7 @@ async function planConflict(db, { planId, userId, courseId, statuses }) {
     rows: [plan],
   } = await db.query(
     `SELECT p.status FROM learning.learning_study_plans p
-    WHERE p.id = $1 AND p.user_id = $2 AND p.course_id = $3`,
+WHERE p.id = $1 AND p.user_id = $2 AND p.course_id = $3`,
     [planId, userId, courseId],
   );
   if (!plan) return { conflict: 'missing' };
@@ -50,25 +64,23 @@ async function planConflict(db, { planId, userId, courseId, statuses }) {
 }
 
 // Unsent reminders of an old schedule (or of a task no longer scheduled) are cancelled with their
-// unsent deliveries; sent ones cannot be recalled.
-// TODO: Worker gửi thông báo chưa được triển khai. Event/delivery đang 'processing' (đã claim) giữ
-// nguyên trạng thái ở đây; worker phải kiểm tra lại task.status = 'scheduled', plan.status = 'active'
-// và event.schedule_version = task.schedule_version ngay trước khi gửi. Thay đổi dữ liệu ở đây
-// chưa bảo đảm một nhắc đã claim không bị gửi.
+// unsent deliveries; sent ones cannot be recalled. Failed events/deliveries are final and kept as they are.
+// Event đã dispatch ('processing') giữ nguyên ở đây: delivery 'pending' của nó bị hủy và worker
+// (notifications.claimDeliveries) còn kiểm tra lại lịch trước khi gửi, rồi finalizeEvents đóng event.
+// Một delivery đã claim và đang gọi FCM vẫn có thể tới máy (payload có scheduledAt/eventKey để app đối chiếu).
 async function cancelStaleReminders(db, { userId, taskIds }) {
   await db.query(
     `WITH stale AS (
-      SELECT e.id FROM learning.learning_notification_events e
-      JOIN learning.learning_plan_tasks t ON t.id = e.task_id AND t.user_id = e.user_id
-      WHERE e.user_id = $1 AND e.task_id = ANY($2::uuid[])
-        AND (e.schedule_version < t.schedule_version OR t.status <> 'scheduled')
-    ), events AS (
-      UPDATE learning.learning_notification_events e SET status = 'cancelled'
-      FROM stale WHERE e.id = stale.id AND (e.status = 'pending' OR (e.status = 'failed' AND e.retry_count < 3))
-    )
-    UPDATE learning.learning_notification_deliveries d SET status = 'cancelled'
-    FROM stale WHERE d.event_id = stale.id AND d.user_id = $1
-      AND (d.status = 'pending' OR (d.status = 'failed' AND d.retry_count < 3))`,
+  SELECT e.id FROM learning.learning_notification_events e
+  JOIN learning.learning_plan_tasks t ON t.id = e.task_id AND t.user_id = e.user_id
+  WHERE e.user_id = $1 AND e.task_id = ANY($2::uuid[])
+    AND (e.schedule_version < t.schedule_version OR t.status <> 'scheduled')
+), events AS (
+  UPDATE learning.learning_notification_events e SET status = 'cancelled', error_code = 'STALE_SCHEDULE'
+  FROM stale WHERE e.id = stale.id AND e.status = 'pending'
+)
+UPDATE learning.learning_notification_deliveries d SET status = 'cancelled'
+FROM stale WHERE d.event_id = stale.id AND d.user_id = $1 AND d.status = 'pending'`,
     [userId, taskIds],
   );
 }
@@ -76,25 +88,23 @@ async function cancelStaleReminders(db, { userId, taskIds }) {
 // One study reminder per task and schedule_version (event_key is unique). Only future reminders of
 // scheduled tasks in an active plan, when the learner keeps notifications and study reminders on.
 // Existing events are never revived: a conflicting row is left as it is.
-// TODO: Chưa có cơ chế giờ yên lặng (quietStart/quietEnd/timezone trong notification_preferences)
-// và giới hạn ≤3 sự kiện/ngày/user (docs/database-design.md) ở thời điểm tạo nhắc. Cần chốt nhắc rơi
-// vào giờ yên lặng/vượt giới hạn thì bỏ ('skipped') hay dời; hiện event được tạo 'pending' và
-// worker/notifications.queueReminder (chưa triển khai) phải áp dụng các quy tắc này trước khi gửi.
+// Giờ yên lặng, giới hạn ≤3 nhắc/ngày và tùy chọn hiện tại được worker áp dụng lúc gửi
+// (notifications.dispatchEvents): nhắc vi phạm bị 'skipped', không dời.
 async function queueReminders(db, { userId, taskIds, leadMinutes }) {
   await db.query(
     `INSERT INTO learning.learning_notification_events
-      (user_id, task_id, type, schedule_version, event_key, scheduled_at, expires_at, next_attempt_at)
-    SELECT t.user_id, t.id, 'study_reminder', t.schedule_version,
-      t.user_id::text || '/' || t.id::text || '/study_reminder/' || t.schedule_version::text,
-      t.scheduled_at - make_interval(mins => $3), t.due_at, t.scheduled_at - make_interval(mins => $3)
-    FROM learning.learning_plan_tasks t
-    JOIN learning.learning_study_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status = 'active'
-    JOIN learning.learning_users u ON u.id = t.user_id
-    WHERE t.user_id = $1 AND t.id = ANY($2::uuid[]) AND t.status = 'scheduled'
-      AND t.scheduled_at - make_interval(mins => $3) > now()
-      AND u.notification_preferences->'enabled' IS DISTINCT FROM 'false'::jsonb
-      AND coalesce(u.notification_preferences->'enabledTypes', '["study_reminder"]'::jsonb) ? 'study_reminder'
-    ON CONFLICT DO NOTHING`,
+  (user_id, task_id, type, schedule_version, event_key, scheduled_at, expires_at, next_attempt_at)
+SELECT t.user_id, t.id, 'study_reminder', t.schedule_version,
+  t.user_id::text || '/' || t.id::text || '/study_reminder/' || t.schedule_version::text,
+  t.scheduled_at - make_interval(mins => $3), t.due_at, t.scheduled_at - make_interval(mins => $3)
+FROM learning.learning_plan_tasks t
+JOIN learning.learning_study_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status = 'active'
+JOIN learning.learning_users u ON u.id = t.user_id
+WHERE t.user_id = $1 AND t.id = ANY($2::uuid[]) AND t.status = 'scheduled'
+  AND t.scheduled_at - make_interval(mins => $3) > now()
+  AND u.notification_preferences->'enabled' IS DISTINCT FROM 'false'::jsonb
+  AND coalesce(u.notification_preferences->'enabledTypes', '["study_reminder"]'::jsonb) ? 'study_reminder'
+ON CONFLICT DO NOTHING`,
     [userId, taskIds, leadMinutes],
   );
 }
@@ -105,6 +115,63 @@ export function createRepository(db = getPool()) {
     async lockOwner(params = {}) {
       const { userId } = params;
       await db.query('SELECT 1 FROM learning.learning_users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+    },
+
+    // Reconcile on planner access, inside the transaction holding the owner's lock. No background worker
+    // is required. A missed lesson may be completed late, but only its latest occurrence gets credit.
+    // Reviews require an event in the task window and no remaining course cards due in that window.
+    async syncTaskStatuses({ userId } = {}) {
+      const { rows } = await db.query(
+        `WITH completion AS (
+          SELECT t.id, CASE WHEN t.kind = 'lesson' THEN (
+            SELECT min(lp.completed_at) FROM learning.learning_lesson_progress lp
+            JOIN learning.learning_lessons done ON done.id = lp.lesson_id
+            JOIN learning.learning_lessons planned ON planned.id = t.lesson_id
+            WHERE lp.user_id = t.user_id AND lp.course_id = t.course_id
+              AND done.stable_key = planned.stable_key AND lp.completed_at <= now()
+              AND NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks newer
+                JOIN learning.learning_lessons nl ON nl.id = newer.lesson_id
+                WHERE newer.user_id = t.user_id AND newer.plan_id = t.plan_id
+                  AND newer.status IN ('scheduled', 'missed', 'completed')
+                  AND nl.stable_key = planned.stable_key
+                  AND (newer.scheduled_at, newer.id) > (t.scheduled_at, t.id))
+          ) WHEN t.kind = 'review' THEN (
+            SELECT max(e.reviewed_at) FROM learning.learning_review_events e
+            JOIN learning.learning_review_cards c ON c.id = e.card_id AND c.user_id = e.user_id
+            WHERE e.user_id = t.user_id AND (e.course_id IS NULL OR e.course_id = t.course_id)
+              AND e.reviewed_at >= t.scheduled_at AND e.reviewed_at <= least(t.due_at, now())
+              AND EXISTS (SELECT 1 FROM learning.learning_lesson_lexemes ll
+                JOIN learning.learning_lessons l ON l.id = ll.lesson_id
+                WHERE ll.lexeme_id = c.lexeme_id AND l.course_id = t.course_id
+                  AND l.status = 'published' AND l.purpose <> 'assessment_bank')
+              AND NOT EXISTS (SELECT 1 FROM learning.learning_review_cards due
+                JOIN learning.learning_lesson_lexemes ll ON ll.lexeme_id = due.lexeme_id
+                JOIN learning.learning_lessons l ON l.id = ll.lesson_id
+                WHERE due.user_id = t.user_id AND due.created_at <= least(t.due_at, now())
+                  AND coalesce((SELECT (history.result->>'dueAt')::timestamptz
+                    FROM learning.learning_review_events history
+                    WHERE history.card_id = due.id AND history.user_id = t.user_id
+                      AND history.reviewed_at <= least(t.due_at, now())
+                    ORDER BY history.reviewed_at DESC, history.card_version DESC LIMIT 1),
+                    CASE WHEN EXISTS (SELECT 1 FROM learning.learning_review_events later
+                      WHERE later.card_id = due.id AND later.user_id = t.user_id
+                        AND later.reviewed_at > least(t.due_at, now()))
+                      THEN due.created_at ELSE due.due_at END) <= t.due_at
+                  AND l.course_id = t.course_id AND l.status = 'published' AND l.purpose <> 'assessment_bank')
+          ) END AS completed_at
+          FROM learning.learning_plan_tasks t
+          WHERE t.user_id = $1 AND t.status IN ('scheduled', 'missed')
+        )
+        UPDATE learning.learning_plan_tasks t
+        SET status = CASE WHEN c.completed_at IS NOT NULL THEN 'completed' ELSE 'missed' END,
+          completed_at = c.completed_at, version = t.version + 1, schedule_version = t.schedule_version + 1
+        FROM completion c WHERE t.id = c.id AND
+          (c.completed_at IS NOT NULL OR (t.status = 'scheduled' AND t.due_at <= now()))
+        RETURNING t.id`,
+        [userId],
+      );
+      if (rows.length) await cancelStaleReminders(db, { userId, taskIds: rows.map(({ id }) => id) });
+      return rows.length;
     },
 
     // Undefined when the course is unknown or still a draft. With lock (inside a transaction) the
@@ -197,7 +264,7 @@ export function createRepository(db = getPool()) {
       const { rows: busy } = await db.query(
         `SELECT t.scheduled_at AS "startsAt", t.due_at AS "endsAt"
         FROM learning.learning_plan_tasks t
-        WHERE t.user_id = $1 AND t.status = 'scheduled' AND t.scheduled_at < $3 AND t.due_at > $2
+        WHERE t.user_id = $1 AND t.status = 'scheduled' AND t.scheduled_at < $3 AND t.due_at > $2 AND ${HOLDS_SLOT}
         ORDER BY t.scheduled_at, t.id`,
         [userId, lo, hi],
       );
@@ -242,7 +309,7 @@ export function createRepository(db = getPool()) {
       return { busy, planTasks, lessons, dueByDay };
     },
 
-    // Undefined when no other scheduled task of the learner overlaps [startsAt, endsAt).
+    // Undefined when no other scheduled task of an active plan of the learner overlaps [startsAt, endsAt).
     async findOverlap(params = {}) {
       const { userId, startsAt, endsAt, excludeTaskId = null } = params;
       const {
@@ -250,7 +317,7 @@ export function createRepository(db = getPool()) {
       } = await db.query(
         `SELECT t.id FROM learning.learning_plan_tasks t
         WHERE t.user_id = $1 AND t.status = 'scheduled' AND t.scheduled_at < $3 AND t.due_at > $2
-          AND ($4::uuid IS NULL OR t.id <> $4)
+          AND ($4::uuid IS NULL OR t.id <> $4) AND ${HOLDS_SLOT}
         ORDER BY t.scheduled_at, t.id LIMIT 1`,
         [userId, startsAt, endsAt, excludeTaskId],
       );
@@ -273,7 +340,7 @@ export function createRepository(db = getPool()) {
     },
 
     // Call inside the transaction that locked the owner and the plan. Each row is inserted only if
-    // it overlaps no scheduled task of the learner and its lesson is not planned yet; a skipped row
+    // it overlaps no scheduled task of an active plan and its lesson is not planned yet; a skipped row
     // is reported as a conflict so the service rolls everything back.
     async generateTasks(params = {}) {
       const { userId, courseId, planId, expectedVersion, tasks, reminderLeadMinutes } = params;
@@ -284,7 +351,8 @@ export function createRepository(db = getPool()) {
         FROM jsonb_to_recordset($4::jsonb) AS n(kind text, lesson_id uuid, scheduled_at timestamptz,
           due_at timestamptz, estimated_minutes integer)
         WHERE NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t
-            WHERE t.user_id = $1 AND t.status = 'scheduled' AND t.scheduled_at < n.due_at AND t.due_at > n.scheduled_at)
+            WHERE t.user_id = $1 AND t.status = 'scheduled' AND t.scheduled_at < n.due_at AND t.due_at > n.scheduled_at
+              AND ${HOLDS_SLOT})
           AND (n.lesson_id IS NULL OR NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t
             WHERE t.plan_id = $3 AND t.lesson_id = n.lesson_id AND t.status IN ('scheduled', 'completed')))
         RETURNING id`,
@@ -344,7 +412,7 @@ export function createRepository(db = getPool()) {
             AND EXISTS (SELECT 1 FROM learning.learning_study_plans p
               WHERE p.id = t.plan_id AND p.user_id = t.user_id AND p.status = 'active')
           RETURNING t.id, t.plan_id, t.kind, t.lesson_id, t.assessment_id, t.scheduled_at, t.due_at, t.status,
-            t.schedule_version
+            t.schedule_version, t.estimated_minutes
         )
         SELECT ${TASK_COLUMNS} FROM moved t ${TASK_TITLES}`,
         [taskId, userId, expectedVersion, startsAt, endsAt],
@@ -385,8 +453,7 @@ export function createRepository(db = getPool()) {
         `SELECT DISTINCT e.task_id AS id
         FROM learning.learning_notification_events e
         JOIN learning.learning_plan_tasks t ON t.id = e.task_id AND t.user_id = e.user_id
-        WHERE t.plan_id = $1 AND e.user_id = $2
-          AND (e.status = 'pending' OR (e.status = 'failed' AND e.retry_count < 3))`,
+        WHERE t.plan_id = $1 AND e.user_id = $2 AND e.status IN ('pending', 'processing')`,
         [planId, userId],
       );
       await cancelStaleReminders(db, { userId, taskIds: tasks.map(({ id }) => id) });
@@ -396,9 +463,7 @@ export function createRepository(db = getPool()) {
     // Only a paused plan at expectedVersion is resumed; throws 23505 if another plan of the course is
     // active. Tasks not over yet get a new schedule_version and fresh future reminders; cancelled
     // events are never revived and no reminder is sent late.
-    // TODO: Chưa có quy tắc cho task đã qua giờ trong lúc tạm dừng (đánh 'missed', 'skipped' hay xếp
-    // lại) và chưa có job đánh dấu task quá hạn. Các task này giữ nguyên 'scheduled' và giờ cũ, không
-    // có nhắc mới; bài học của chúng vẫn bị coi là đã xếp cho tới khi người học dời hoặc có chính sách.
+    // Expired tasks, including those that elapsed while paused, are reconciled before resuming.
     async resumePlan(params = {}) {
       const { userId, courseId, planId, expectedVersion, reminderLeadMinutes } = params;
       const {
@@ -411,6 +476,20 @@ export function createRepository(db = getPool()) {
         [planId, userId, courseId, expectedVersion],
       );
       if (!plan) return planConflict(db, { planId, userId, courseId, statuses: ['paused'] });
+      // A paused plan held no slots: future tasks now overlapping another active plan's task are cancelled,
+      // so their lessons can be planned again.
+      const { rows: displaced } = await db.query(
+        `UPDATE learning.learning_plan_tasks AS t
+        SET status = 'cancelled', version = t.version + 1, schedule_version = t.schedule_version + 1
+        WHERE t.plan_id = $1 AND t.user_id = $2 AND t.status = 'scheduled' AND t.due_at > now()
+          AND EXISTS (SELECT 1 FROM learning.learning_plan_tasks o
+            JOIN learning.learning_study_plans op ON op.id = o.plan_id AND op.user_id = o.user_id AND op.status = 'active'
+            WHERE o.user_id = t.user_id AND o.plan_id <> t.plan_id AND o.status = 'scheduled'
+              AND o.scheduled_at < t.due_at AND o.due_at > t.scheduled_at)
+        RETURNING t.id`,
+        [planId, userId],
+      );
+      if (displaced.length) await cancelStaleReminders(db, { userId, taskIds: displaced.map(({ id }) => id) });
       const { rows: future } = await db.query(
         `UPDATE learning.learning_plan_tasks AS t
         SET schedule_version = t.schedule_version + 1, version = t.version + 1
@@ -421,7 +500,93 @@ export function createRepository(db = getPool()) {
       const taskIds = future.map(({ id }) => id);
       await cancelStaleReminders(db, { userId, taskIds });
       await queueReminders(db, { userId, taskIds, leadMinutes: reminderLeadMinutes });
-      return { plan };
+      if (!displaced.length) return { plan };
+      // Progress was read before the displaced tasks were cancelled.
+      const {
+        rows: [current],
+      } = await db.query(
+        `SELECT ${PLAN_COLUMNS} FROM learning.learning_study_plans p WHERE p.id = $1 AND p.user_id = $2`,
+        [planId, userId],
+      );
+      return { plan: current };
+    },
+
+    // Owner and plan are locked by the service. Completion never fabricates lesson/review results.
+    async closePlan({ userId, courseId, planId, expectedVersion, status }) {
+      const {
+        rows: [changed],
+      } = await db.query(
+        `UPDATE learning.learning_study_plans p SET status=$5, version=p.version+1
+          WHERE p.id=$1 AND p.user_id=$2 AND p.course_id=$3 AND p.version=$4
+            AND p.status IN ('draft','active','paused')
+            AND ($5='cancelled' OR (p.status IN ('active','paused')
+              AND EXISTS (SELECT 1 FROM learning.learning_plan_tasks t WHERE t.plan_id=p.id AND t.user_id=p.user_id)
+              AND NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t
+                WHERE t.plan_id=p.id AND t.user_id=p.user_id AND t.status IN ('scheduled','missed'))))
+          RETURNING p.id`,
+        [planId, userId, courseId, expectedVersion, status],
+      );
+      if (!changed) return undefined;
+      if (status === 'cancelled') {
+        await db.query(
+          `UPDATE learning.learning_plan_tasks SET status='cancelled',
+          version=version+1, schedule_version=schedule_version+1
+          WHERE plan_id=$1 AND user_id=$2 AND status='scheduled'`,
+          [planId, userId],
+        );
+      }
+      const { rows } = await db.query('SELECT id FROM learning.learning_plan_tasks WHERE plan_id=$1 AND user_id=$2', [
+        planId,
+        userId,
+      ]);
+      await cancelStaleReminders(db, { userId, taskIds: rows.map(({ id }) => id) });
+      const {
+        rows: [plan],
+      } = await db.query(`SELECT ${PLAN_COLUMNS} FROM learning.learning_study_plans p WHERE p.id=$1 AND p.user_id=$2`, [
+        planId,
+        userId,
+      ]);
+      return plan;
+    },
+
+    async deleteDraftPlan({ userId, courseId, planId, expectedVersion }) {
+      const { rows } = await db.query(
+        `DELETE FROM learning.learning_study_plans p
+        WHERE p.id=$1 AND p.user_id=$2 AND p.course_id=$3 AND p.version=$4 AND p.status='draft'
+          AND NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t WHERE t.plan_id=p.id)
+        RETURNING p.id`,
+        [planId, userId, courseId, expectedVersion],
+      );
+      return rows.length > 0;
+    },
+
+    async setTaskStatus({ userId, taskId, expectedVersion, status }) {
+      const {
+        rows: [task],
+      } = await db.query(
+        `WITH changed AS (
+        UPDATE learning.learning_plan_tasks t SET status=$4,
+          version=t.version+1, schedule_version=t.schedule_version+1
+        WHERE t.id=$1 AND t.user_id=$2 AND t.schedule_version=$3 AND t.status IN ('scheduled','missed')
+          AND t.kind <> 'assessment' AND EXISTS (SELECT 1 FROM learning.learning_study_plans p
+            WHERE p.id=t.plan_id AND p.user_id=t.user_id AND p.status IN ('active','paused'))
+        RETURNING t.*)
+        SELECT ${TASK_COLUMNS} FROM changed t ${TASK_TITLES}`,
+        [taskId, userId, expectedVersion, status],
+      );
+      if (task) await cancelStaleReminders(db, { userId, taskIds: [taskId] });
+      return task;
+    },
+
+    async getTask({ userId, taskId }) {
+      const {
+        rows: [task],
+      } = await db.query(
+        `SELECT ${TASK_COLUMNS}
+        FROM learning.learning_plan_tasks t ${TASK_TITLES} WHERE t.id=$1 AND t.user_id=$2`,
+        [taskId, userId],
+      );
+      return task;
     },
   };
 }

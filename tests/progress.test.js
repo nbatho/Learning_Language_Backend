@@ -133,3 +133,62 @@ test('weekly and monthly stats count time, completions and first answers in the 
   assert.equal((await call(getMonthlyStats, { query: { from: '2026-01-31', timezone: 'UTC' } })).to, '2026-02-28');
   await rejectsWith(call(getWeeklyStats, { query: { from: today, timezone: 'Mars/Olympus' } }), 422, 'VALIDATION_ERROR');
 });
+
+test('stats reject UTC offsets and dates outside the supported range', async () => {
+  // PostgreSQL reads "+07:00" as UTC-7, the opposite of Intl.
+  for (const timezone of ['+07:00', '-0500', '−07:00']) {
+    await rejectsWith(call(getWeeklyStats, { query: { from: today, timezone } }), 422, 'VALIDATION_ERROR');
+  }
+  for (const from of ['9999-12-31', '0050-01-01', '1969-12-31', '2100-01-01']) {
+    await rejectsWith(call(getWeeklyStats, { query: { from, timezone: 'UTC' } }), 422, 'VALIDATION_ERROR');
+    await rejectsWith(call(getMonthlyStats, { query: { from, timezone: 'UTC' } }), 422, 'VALIDATION_ERROR');
+  }
+  assert.equal((await call(getMonthlyStats, { query: { from: '2099-12-31', timezone: 'UTC' } })).to, '2100-01-31');
+});
+
+test('stats count each regular lesson once, like course progress', async () => {
+  const attempt = (lesson, revision = 1) => add('learning_attempts', { user_id: learner.id, course_id: course.id,
+    lesson_id: lesson.id, content_version: revision, client_request_id: randomUUID(), payload_hash: hash, result: '{}',
+    correct_items: lesson.exercises.length, total_items: lesson.exercises.length, answers: JSON.stringify(lesson.exercises.map((e) => ({ exerciseId: e.id, value: 'a' }))) });
+  // A retake, a newer revision of the same lesson and a supplementary lesson add no completed lesson.
+  await attempt(lessons.first);
+  const revision = await add('learning_lessons', { unit_id: lessons.first.unit_id, course_id: course.id, language_code: 'en',
+    stable_key: 'first', revision: 2, supersedes_id: lessons.first.id, title: 'first v2', skill: 'reading', purpose: 'lesson',
+    position: 9, estimated_minutes: 3, import_id: lessons.first.import_id });
+  const exercise = await add('learning_exercises', { lesson_id: revision.id, course_id: course.id, language_code: 'en',
+    type: 'multiple_choice', skill: 'reading', difficulty: 'basic', prompt: 'Pick', estimated_minutes: 1, position: 1,
+    options: JSON.stringify([{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }]) });
+  await attempt({ ...revision, exercises: [exercise] }, 2);
+  await attempt(lessons.extra);
+
+  const weekly = await call(getWeeklyStats, { query: { from: yesterday, timezone: 'UTC', courseId: course.id } });
+  const progress = await call(getCourseProgress, { params: { courseId: course.id } });
+  assert.deepEqual([weekly.completedLessons, progress.completedLessons], [1, 1]);
+  await attempt(lessons.second);
+  assert.equal((await call(getWeeklyStats, { query: { from: yesterday, timezone: 'UTC' } })).completedLessons, 2);
+});
+
+test('study sessions accept readable request IDs and retries return the current state', async () => {
+  const body = { courseId: course.id, clientRequestId: 'android-1' };
+  const opened = await call(startStudySession, { body });
+  assert.equal((await call(startStudySession, { body })).id, opened.id);
+  await rejectsWith(call(startStudySession, { body: { courseId: randomUUID(), clientRequestId: 'android-2' } }), 404, 'NOT_FOUND');
+
+  const ended = await call(endStudySession, { params: { sessionId: opened.id } });
+  assert.equal(ended.status, 'ended');
+  assert.deepEqual(await call(startStudySession, { body }), ended, 'a retry after the end reports the ended session');
+});
+
+test('a heartbeat that lost a race neither removes seconds nor moves the heartbeat back', async () => {
+  const session = await call(startStudySession, { body: { courseId: course.id, clientRequestId: randomUUID() } });
+  // State left by a concurrent heartbeat committed after this transaction's now().
+  await db.query(`UPDATE learning.learning_study_sessions SET started_at = started_at - interval '10 seconds',
+    last_heartbeat_at = now() + interval '0.4 seconds' WHERE id = $1`, [session.id]);
+  const beat = await call(heartbeatStudySession, { params: { sessionId: session.id }, body: { activeSeconds: 30 } });
+  assert.deepEqual([beat.status, beat.activeSeconds], ['active', 0]);
+  const ended = await call(endStudySession, { params: { sessionId: session.id } });
+  assert.equal(ended.status, 'ended');
+  const { rows: [row] } = await db.query(`SELECT ended_at >= last_heartbeat_at AS ordered
+    FROM learning.learning_study_sessions WHERE id = $1`, [session.id]);
+  assert.equal(row.ordered, true);
+});

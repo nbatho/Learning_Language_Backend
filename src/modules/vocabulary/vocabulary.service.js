@@ -9,9 +9,14 @@ const featureDisabled = () => forbidden('Vocabulary is not enabled for this lang
 // Tra từ theo ngôn ngữ, chữ, phiên âm hoặc nghĩa.
 export async function searchLexemes({ user, input }) {
   const { languageCode, q, limit = 20, cursor } = input.query;
-  // Same policy as imported normalized_text/normalized_pronunciation: NFC, single spaces, lower case.
-  const text = q.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  // Match imported normalized_text, including English typographic apostrophes.
+  const queryText = languageCode === 'en' ? q.replace(/[‘’]/g, "'") : q;
+  const text = queryText.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   if (!text) throw invalidQuery('query.q', 'Search text must not be blank');
+  // PostgreSQL text cannot hold NUL; reject it here instead of failing in the query.
+  if (text.includes('\0')) throw invalidQuery('query.q', 'Search text must not contain NUL characters');
+  // Pinyin gõ có dấu thanh, tách âm tiết, số thanh hay ü/v vẫn khớp khóa phiên âm lúc import.
+  const pronunciation = languageCode === 'zh' ? pinyinKey(text) : text;
   let after = null;
   if (cursor) {
     const { r, i } = decodeCursor(cursor) ?? {};
@@ -21,7 +26,14 @@ export async function searchLexemes({ user, input }) {
     after = { rank: r, id: i };
   }
   const { explanationLocale } = await getProfile({ user });
-  const result = await repository.searchLexemes({ languageCode, text, after, limit, locale: explanationLocale });
+  const result = await repository.searchLexemes({
+    languageCode,
+    text,
+    pronunciation,
+    after,
+    limit,
+    locale: explanationLocale,
+  });
   if (!result) throw featureDisabled();
   return {
     items: result.items,
@@ -51,7 +63,10 @@ export async function listTopicLexemes({ user, input }) {
   let afterPosition = 0;
   if (cursor) {
     afterPosition = decodeCursor(cursor)?.p;
-    if (!Number.isInteger(afterPosition) || afterPosition < 1) throw invalidQuery('query.cursor', 'Invalid cursor');
+    // learning_topic_lexemes.position is int4; larger values would fail in PostgreSQL.
+    if (!Number.isInteger(afterPosition) || afterPosition < 1 || afterPosition > 2147483647) {
+      throw invalidQuery('query.cursor', 'Invalid cursor');
+    }
   }
   const { explanationLocale } = await getProfile({ user });
   const result = await repository.listTopicLexemes({
@@ -79,6 +94,20 @@ export async function listLessonLexemes({ user, input }) {
   if (!result.enrolled) throw forbidden('Enroll in this course to view its lessons.');
   if (!result.vocabularyEnabled) throw forbidden('Vocabulary is not enabled for this course.');
   return result.items;
+}
+
+// Same key as normalizePinyin in scripts/lib/cedict.js: no tone marks, spaces or apostrophes, ü folds to u.
+// Also drops tone numbers ("xue2 xi2") and reads v as ü. Text without Latin letters or digits has no key.
+function pinyinKey(text) {
+  const decomposed = text.normalize('NFD');
+  // Chữ/dấu chỉ tiếng Việt có (đ, mũ, ngã, trăng, hỏi, móc, nặng) → đang tra nghĩa Việt, không phải pinyin.
+  if (/[đ\u0302\u0303\u0306\u0309\u031b\u0323]/u.test(decomposed)) return null;
+  const key = decomposed
+    .replace(/\p{M}/gu, '')
+    .replace(/([a-z])[1-5]/g, '$1')
+    .replace(/v/g, 'u')
+    .replace(/[^a-z0-9]/g, '');
+  return key || null;
 }
 
 // Opaque cursors: base64url JSON. decodeCursor returns undefined for anything malformed.

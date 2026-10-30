@@ -29,6 +29,50 @@ const response = (description, schema) => ({
   content: { 'application/json': { schema } },
 });
 
+// Modules with implemented services; every other module is documented as a 501 scaffold.
+// description/forbidden/notFound override the auth/users wording.
+const implementedModules = {
+  auth: {},
+  users: {},
+  handwriting: {
+    description: 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.',
+    notFound: 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt',
+  },
+  lessons: {
+    description: 'Đã triển khai. Chỉ trả bài đã phát hành trong khóa đã phát hành của ngôn ngữ đang bật (không gồm assessment_bank). Xem nội dung bài cần ghi danh, hoàn thành bài tiên quyết và kỹ năng đang bật; phát hành bài cần vai trò content_admin và expectedVersion.',
+    forbidden: 'Chưa ghi danh khóa học, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài đã tắt',
+    notFound: 'Không tìm thấy khóa học hoặc bài học đã phát hành (gồm khóa chưa phát hành hoặc ngôn ngữ đã tắt)',
+  },
+  vocabulary: {
+    description: 'Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt; nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ, phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh sách phân trang bằng cursor.',
+    forbidden: 'Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa học của bài',
+    notFound: 'Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt hoặc ngôn ngữ đã tắt)',
+  },
+  planner: {
+    description: 'Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm tra version của kế hoạch hoặc scheduleVersion của task; generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và tiến độ được đồng bộ khi truy cập planner.',
+    forbidden: 'Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn ngữ/khóa học',
+    notFound: 'Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm khóa học còn nháp)',
+    conflict: 'Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách',
+  },
+  games: {
+    description: 'Đã triển khai. userId lấy từ token; khóa học phải đã phát hành, user đã ghi danh và tính năng games bật ở ngôn ngữ/khóa học. Server giữ đáp án, hạn giờ và tính điểm; client chỉ gửi selectedId. Lượt kết thúc được ghi vào learning_activities (kind game).',
+    forbidden: 'Chưa ghi danh khóa học hoặc tính năng games bị tắt ở ngôn ngữ/khóa học (phiên đã kết thúc vẫn xem được)',
+    notFound: 'Không tìm thấy khóa học đã phát hành hoặc phiên trò chơi của người dùng',
+    conflict: 'clientRequestId đã dùng cho trò chơi/đáp án khác, câu đã được trả lời, phiên đã kết thúc hoặc hết giờ, hoặc khóa học chưa có chủ đề đủ 2 từ',
+  },
+  notifications: {
+    description: 'Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi xếp/dời lịch; worker riêng (npm run worker:notifications) gửi FCM data-only, retry tối đa 3 lần. Payload data gồm eventKey, eventId, type, taskId, userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng theo eventKey.',
+    notFound: 'Không tìm thấy user hoặc thiết bị của người dùng',
+    conflict: 'Cùng token/installationId đang được tài khoản khác đăng ký đồng thời; thử lại',
+  },
+  progress: {
+    description: 'Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ lessons/exercises/practice/reviews.',
+    forbidden: 'Chưa ghi danh khóa học',
+    notFound: 'Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm khóa/bài còn nháp)',
+    conflict: 'clientRequestId đã dùng cho phiên khác, hoặc phiên học đã kết thúc',
+  },
+};
+
 function parameters(schema, location) {
   return Object.entries(schema.properties).map(([name, field]) => ({
     name,
@@ -68,15 +112,16 @@ function buildDocument() {
       const path = `/api/v2/${moduleName}${endpoint.path === '/' ? '' : endpoint.path}`
         .replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}');
       const input = requestSchema(endpoint);
-      const implemented = ['auth', 'users', 'handwriting'].includes(moduleName);
+      const docs = implementedModules[moduleName];
+      const implemented = Boolean(docs);
       const errors = {
         422: response('Dữ liệu đầu vào không hợp lệ', { $ref: '#/components/schemas/ErrorResponse' }),
       };
       if (!implemented) errors[501] = response('Service chưa triển khai', { $ref: '#/components/schemas/ErrorResponse' });
       if (implemented) {
         errors[401] = response('Sai thông tin xác thực hoặc token hết hạn', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[403] = response('Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[404] = response(moduleName === 'handwriting' ? 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt' : 'Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[403] = response(docs.forbidden ?? 'Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[404] = response(docs.notFound ?? 'Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
         errors[429] = response('Vượt giới hạn request', { $ref: '#/components/schemas/ErrorResponse' });
         errors[503] = response('JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng', { $ref: '#/components/schemas/ErrorResponse' });
       }
@@ -85,13 +130,15 @@ function buildDocument() {
         errors[503] = response('Auth adapter chưa được cấu hình', { $ref: '#/components/schemas/ErrorResponse' });
       }
       if (endpoint.roles) errors[403] = response('Thiếu vai trò yêu cầu', { $ref: '#/components/schemas/ErrorResponse' });
-      if (endpoint.method !== 'get') errors[409] = response('Xung đột version hoặc clientRequestId', { $ref: '#/components/schemas/ErrorResponse' });
+      if (endpoint.method !== 'get') errors[409] = response(docs?.conflict ?? 'Xung đột version hoặc clientRequestId', { $ref: '#/components/schemas/ErrorResponse' });
       const operation = {
         tags: [moduleName],
         operationId: `${moduleName}_${endpoint.handler}`,
         summary: endpoint.summary,
-        description: moduleName === 'handwriting' ? 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.'
-          : implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.',
+        // A route's own description (limits, rules) follows the module description.
+        description: [docs?.description
+          ?? (implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.'),
+        endpoint.description].filter(Boolean).join('\n\n'),
         'x-implementation-status': implemented ? 'implemented' : 'scaffold',
         security: endpoint.public ? [] : [{ bearerAuth: [] }],
         parameters: [...parameters(input.params, 'path'), ...parameters(input.query, 'query')],
@@ -119,7 +166,7 @@ function buildDocument() {
     info: {
       title: 'Learning Language API',
       version: '0.3.0',
-      description: 'Auth JWT/Google OAuth 2.0, user APIs và hướng dẫn 214 bộ thủ zh đã triển khai. Kiểm tra x-implementation-status của từng operation.',
+      description: 'Auth JWT/Google OAuth 2.0, user APIs, tra từ vựng và hướng dẫn 214 bộ thủ zh đã triển khai. Kiểm tra x-implementation-status của từng operation.',
     },
     servers: [{ url: '/' }],
     paths,
