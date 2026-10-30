@@ -64,11 +64,10 @@ WHERE p.id = $1 AND p.user_id = $2 AND p.course_id = $3`,
 }
 
 // Unsent reminders of an old schedule (or of a task no longer scheduled) are cancelled with their
-// unsent deliveries; sent ones cannot be recalled.
-// TODO: Worker gửi thông báo chưa được triển khai. Event/delivery đang 'processing' (đã claim) giữ
-// nguyên trạng thái ở đây; worker phải kiểm tra lại task.status = 'scheduled', plan.status = 'active'
-// và event.schedule_version = task.schedule_version ngay trước khi gửi. Thay đổi dữ liệu ở đây
-// chưa bảo đảm một nhắc đã claim không bị gửi.
+// unsent deliveries; sent ones cannot be recalled. Failed events/deliveries are final and kept as they are.
+// Event đã dispatch ('processing') giữ nguyên ở đây: delivery 'pending' của nó bị hủy và worker
+// (notifications.claimDeliveries) còn kiểm tra lại lịch trước khi gửi, rồi finalizeEvents đóng event.
+// Một delivery đã claim và đang gọi FCM vẫn có thể tới máy (payload có scheduledAt/eventKey để app đối chiếu).
 async function cancelStaleReminders(db, { userId, taskIds }) {
   await db.query(
     `WITH stale AS (
@@ -77,12 +76,11 @@ async function cancelStaleReminders(db, { userId, taskIds }) {
   WHERE e.user_id = $1 AND e.task_id = ANY($2::uuid[])
     AND (e.schedule_version < t.schedule_version OR t.status <> 'scheduled')
 ), events AS (
-  UPDATE learning.learning_notification_events e SET status = 'cancelled'
-  FROM stale WHERE e.id = stale.id AND (e.status = 'pending' OR (e.status = 'failed' AND e.retry_count < 3))
+  UPDATE learning.learning_notification_events e SET status = 'cancelled', error_code = 'STALE_SCHEDULE'
+  FROM stale WHERE e.id = stale.id AND e.status = 'pending'
 )
 UPDATE learning.learning_notification_deliveries d SET status = 'cancelled'
-FROM stale WHERE d.event_id = stale.id AND d.user_id = $1
-  AND (d.status = 'pending' OR (d.status = 'failed' AND d.retry_count < 3))`,
+FROM stale WHERE d.event_id = stale.id AND d.user_id = $1 AND d.status = 'pending'`,
     [userId, taskIds],
   );
 }
@@ -90,10 +88,8 @@ FROM stale WHERE d.event_id = stale.id AND d.user_id = $1
 // One study reminder per task and schedule_version (event_key is unique). Only future reminders of
 // scheduled tasks in an active plan, when the learner keeps notifications and study reminders on.
 // Existing events are never revived: a conflicting row is left as it is.
-// TODO: Chưa có cơ chế giờ yên lặng (quietStart/quietEnd/timezone trong notification_preferences)
-// và giới hạn ≤3 sự kiện/ngày/user (docs/database-design.md) ở thời điểm tạo nhắc. Cần chốt nhắc rơi
-// vào giờ yên lặng/vượt giới hạn thì bỏ ('skipped') hay dời; hiện event được tạo 'pending' và
-// worker/notifications.queueReminder (chưa triển khai) phải áp dụng các quy tắc này trước khi gửi.
+// Giờ yên lặng, giới hạn ≤3 nhắc/ngày và tùy chọn hiện tại được worker áp dụng lúc gửi
+// (notifications.dispatchEvents): nhắc vi phạm bị 'skipped', không dời.
 async function queueReminders(db, { userId, taskIds, leadMinutes }) {
   await db.query(
     `INSERT INTO learning.learning_notification_events
@@ -455,8 +451,7 @@ export async function pausePlan(params = {}, db = getPool()) {
     `SELECT DISTINCT e.task_id AS id
     FROM learning.learning_notification_events e
     JOIN learning.learning_plan_tasks t ON t.id = e.task_id AND t.user_id = e.user_id
-    WHERE t.plan_id = $1 AND e.user_id = $2
-      AND (e.status = 'pending' OR (e.status = 'failed' AND e.retry_count < 3))`,
+    WHERE t.plan_id = $1 AND e.user_id = $2 AND e.status IN ('pending', 'processing')`,
     [planId, userId],
   );
   await cancelStaleReminders(db, { userId, taskIds: tasks.map(({ id }) => id) });

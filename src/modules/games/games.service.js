@@ -24,10 +24,13 @@ export async function startSession({ user, input } = {}) {
     if (!access?.available) throw notFound('Published course was not found.');
     if (!access.enrolled) throw forbidden('Enroll in this course to play.');
     if (!access.gamesEnabled) throw forbidden('Games are not enabled.');
+    // Close this player's abandoned games before opening another one.
+    await repository.expireSessions({ userId: user.id }, client);
     const prepared = await repository.startSession({ userId: user.id, courseId, requestId }, client);
     if (prepared.existing) {
       const previous = prepared.existing;
-      if (previous.courseId !== courseId || previous.mode !== (mode === 'quiz' ? 'quick_quiz' : mode)) {
+      // PostgreSQL returns lower-case UUIDs; the contract also accepts upper-case input.
+      if (previous.courseId !== courseId.toLowerCase() || previous.mode !== (mode === 'quiz' ? 'quick_quiz' : mode)) {
         throw conflict('This clientRequestId was used for a different game.');
       }
       return previous.id;
@@ -69,7 +72,8 @@ export async function startSession({ user, input } = {}) {
   return getSession({ user, input: { params: { sessionId } } });
 }
 
-// Lấy phiên, không lộ key hoặc snapshot nội bộ.
+// Lấy phiên kèm đáp án đã nhận từng câu; đáp án đúng chỉ trả khi phiên đã kết thúc.
+// Phiên đã kết thúc vẫn xem lại được khi trò chơi bị tắt; chỉ phiên đang chơi cần quyền chơi.
 export async function getSession({ user, input } = {}) {
   if (!user?.id) throw unauthorized('Authentication is required.');
   return withTransaction(async (client) => {
@@ -77,27 +81,40 @@ export async function getSession({ user, input } = {}) {
     const session = await repository.getSession(params, client);
     if (!session) throw notFound('Game session was not found.');
     if (!session.available) throw notFound('Published course was not found.');
-    if (!session.enrolled) throw forbidden('Enroll in this course to play.');
-    if (!session.gamesEnabled) throw forbidden('Games are not enabled.');
     // Expiry is persisted, including when a player only reloads the session.
     const finished = await repository.finishSession({ ...params, expireOnly: true }, client);
     if (finished) Object.assign(session, finished);
+    if (session.status === 'in_progress') {
+      if (!session.enrolled) throw forbidden('Enroll in this course to play.');
+      if (!session.gamesEnabled) throw forbidden('Games are not enabled.');
+    }
     const score =
       session.score ??
       Math.round((100 * session.answers.filter((answer) => answer.correct).length) / session.questions.length);
+    const closed = session.status !== 'in_progress';
     return {
       id: session.id,
       mode: session.mode === 'quick_quiz' ? 'quiz' : session.mode,
       status: session.status,
       expiresAt: session.expiresAt,
       score,
-      questions: session.questions.map(({ id, prompt, options }) => ({
-        id,
-        prompt,
-        options: options.map(({ id: optionId, text }) => ({ id: optionId, text })),
-      })),
+      questions: session.questions.map(({ id, prompt, options, correctId }) => {
+        const answer = session.answers.find((item) => item.questionId === id);
+        return {
+          id,
+          prompt,
+          options: options.map(({ id: optionId, text }) => ({ id: optionId, text })),
+          answer: answer ? { selectedId: answer.selectedId, correct: answer.correct } : null,
+          ...(closed ? { correctId } : {}),
+        };
+      }),
     };
   });
+}
+
+// Chốt hàng loạt phiên quá hạn bị bỏ dở (job src/jobs/games-expiry.js); trả số phiên đã chốt.
+export async function expireOverdueSessions({ limit = 500, pool } = {}) {
+  return withTransaction((client) => repository.expireSessions({ limit }, client), pool);
 }
 
 // Nhận đáp án đầu tiên trong hạn và tính điểm server.

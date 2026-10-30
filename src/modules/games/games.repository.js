@@ -2,6 +2,23 @@ import { getPool } from '../../database/pool.js';
 
 // Every function takes db last: the transaction client, or the shared pool by default.
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
+
+// Một lượt chơi đã kết thúc (completed/expired) được ghi một lần vào learning_activities (kind 'game').
+// Follows an UPDATE ... RETURNING in a CTE named `closed`; unique (user_id, kind, source_id) keeps it single.
+const RECORD_ACTIVITY = `INSERT INTO learning.learning_activities
+    (user_id, course_id, kind, source_id, client_request_id, metadata, occurred_at)
+  SELECT user_id, course_id, 'game', id, md5('games.activity:' || id::text)::uuid,
+    jsonb_build_object('mode', CASE WHEN mode = 'quick_quiz' THEN 'quiz' ELSE mode END,
+      'status', status, 'score', score,
+      'correctCount', (SELECT count(*) FROM jsonb_array_elements(answers) a WHERE a->>'correct' = 'true'),
+      'questionCount', jsonb_array_length(question_snapshot)),
+    finished_at
+  FROM closed WHERE status <> 'in_progress'
+  ON CONFLICT DO NOTHING`;
+const CLOSED_COLUMNS = 'id, user_id, course_id, mode, status, score, finished_at, answers, question_snapshot';
+// Unanswered questions count as wrong.
+const SCORE_SQL = `round(100.0 * (SELECT count(*) FROM jsonb_array_elements(answers) a
+  WHERE a->>'correct' = 'true') / greatest(1, jsonb_array_length(question_snapshot)))::int`;
 export async function startSession(params = {}, db = getPool()) {
   const { userId, courseId, requestId, mode, topicId, languageCode, questions, durationSeconds } = params;
   if (questions) {
@@ -117,17 +134,20 @@ export async function submitAnswer(params = {}, db = getPool()) {
   const { userId, sessionId, questionId, selectedId, correct, result } = params;
   // Check the real server clock after locks have been acquired, rather than transaction now().
   const { rows } = await db.query(
-    `UPDATE learning.learning_game_sessions SET
-      answers = answers || jsonb_build_array(jsonb_build_object('questionId', $3::text,
-        'selectedId', $4::text, 'correct', $5::boolean, 'receivedAt', clock_timestamp())),
-      status = CASE WHEN jsonb_array_length(answers) + 1 = jsonb_array_length(question_snapshot)
-        THEN 'completed' ELSE 'in_progress' END,
-      score = CASE WHEN jsonb_array_length(answers) + 1 = jsonb_array_length(question_snapshot) THEN $6::int ELSE NULL END,
-      finished_at = CASE WHEN jsonb_array_length(answers) + 1 = jsonb_array_length(question_snapshot)
-        THEN clock_timestamp() ELSE NULL END
-    WHERE id = $1 AND user_id = $2 AND status = 'in_progress' AND expires_at > clock_timestamp()
-      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(answers) a WHERE a->>'questionId' = $3)
-    RETURNING id`,
+    `WITH closed AS (
+      UPDATE learning.learning_game_sessions SET
+        answers = answers || jsonb_build_array(jsonb_build_object('questionId', $3::text,
+          'selectedId', $4::text, 'correct', $5::boolean, 'receivedAt', clock_timestamp())),
+        status = CASE WHEN jsonb_array_length(answers) + 1 = jsonb_array_length(question_snapshot)
+          THEN 'completed' ELSE 'in_progress' END,
+        score = CASE WHEN jsonb_array_length(answers) + 1 = jsonb_array_length(question_snapshot) THEN $6::int ELSE NULL END,
+        finished_at = CASE WHEN jsonb_array_length(answers) + 1 = jsonb_array_length(question_snapshot)
+          THEN clock_timestamp() ELSE NULL END
+      WHERE id = $1 AND user_id = $2 AND status = 'in_progress' AND expires_at > clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(answers) a WHERE a->>'questionId' = $3)
+      RETURNING ${CLOSED_COLUMNS}
+    ), activity AS (${RECORD_ACTIVITY})
+    SELECT id FROM closed`,
     [sessionId, userId, questionId, selectedId, correct, result.score],
   );
   if (!rows.length) return false;
@@ -140,15 +160,39 @@ export async function finishSession(params = {}, db = getPool()) {
   const {
     rows: [session],
   } = await db.query(
-    `UPDATE learning.learning_game_sessions SET
-      status = CASE WHEN expires_at <= clock_timestamp() THEN 'expired' ELSE 'completed' END,
-      finished_at = clock_timestamp(),
-      score = round(100.0 * (SELECT count(*) FROM jsonb_array_elements(answers) a
-        WHERE a->>'correct' = 'true') / greatest(1, jsonb_array_length(question_snapshot)))::int
-    WHERE id = $1 AND user_id = $2 AND status = 'in_progress'
-      AND (NOT $3::boolean OR expires_at <= clock_timestamp())
-    RETURNING status, score`,
+    `WITH closed AS (
+      UPDATE learning.learning_game_sessions SET
+        status = CASE WHEN expires_at <= clock_timestamp() THEN 'expired' ELSE 'completed' END,
+        -- An expired game ended at its deadline, however late it is closed.
+        finished_at = least(expires_at, clock_timestamp()),
+        score = ${SCORE_SQL}
+      WHERE id = $1 AND user_id = $2 AND status = 'in_progress'
+        AND (NOT $3::boolean OR expires_at <= clock_timestamp())
+      RETURNING ${CLOSED_COLUMNS}
+    ), activity AS (${RECORD_ACTIVITY})
+    SELECT status, score FROM closed`,
     [sessionId, userId, expireOnly],
   );
   return session;
+}
+
+// Chốt các phiên đã quá hạn mà người chơi bỏ dở (không còn request nào chạm vào).
+// userId null sweeps every user; SKIP LOCKED leaves sessions an answer is holding to that request.
+export async function expireSessions(params = {}, db = getPool()) {
+  const { userId = null, limit = 500 } = params;
+  const { rows } = await db.query(
+    `WITH due AS (
+      SELECT id FROM learning.learning_game_sessions
+      WHERE status = 'in_progress' AND expires_at <= clock_timestamp() AND ($1::uuid IS NULL OR user_id = $1)
+      ORDER BY expires_at LIMIT $2 FOR UPDATE SKIP LOCKED
+    ), closed AS (
+      UPDATE learning.learning_game_sessions s SET status = 'expired', finished_at = s.expires_at,
+        score = ${SCORE_SQL}
+      FROM due WHERE s.id = due.id
+      RETURNING s.id, s.user_id, s.course_id, s.mode, s.status, s.score, s.finished_at, s.answers, s.question_snapshot
+    ), activity AS (${RECORD_ACTIVITY})
+    SELECT count(*)::int AS expired FROM closed`,
+    [userId, limit],
+  );
+  return rows[0].expired;
 }

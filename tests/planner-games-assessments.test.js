@@ -8,8 +8,9 @@ import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import { dataSchemas } from '../src/routes/contracts.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
+import { runGamesExpiryOnce } from '../src/jobs/games-expiry.js';
 
-let db, app, learner, other, course, assessment, assignment, item, teaching;
+let db, app, pool, learner, other, course, assessment, assignment, item, teaching;
 const call = (method, path, body, token = 'learner') => {
   const req = request(app)[method](`/api/v2${path}`).set('Authorization', `Bearer ${token}`);
   return body === undefined ? req : req.send(body);
@@ -32,7 +33,7 @@ before(async () => {
   db = new PGlite();
   await applyMigrations(db, await readMigrations(), (sql) => db.exec(sql));
   let pending = Promise.resolve();
-  const pool = {
+  pool = {
     query: (...args) => db.query(...args),
     async connect() {
       let release;
@@ -628,6 +629,86 @@ test('games preserve request replay, first answers, private keys and committed e
     (await db.query('SELECT status FROM learning.learning_game_sessions WHERE id=$1', [expiring.id])).rows[0].status,
     'expired',
   );
+});
+
+test('games show answers, reveal keys only after the game, record one activity and stay readable when disabled', async () => {
+  const body = { courseId: course.id, mode: 'quiz', clientRequestId: 'game-review' };
+  const game = (await call('post', '/games/sessions', body).expect(200)).body.data;
+  assert.ok(game.questions.every((question) => question.answer === null && !('correctId' in question)));
+  // PostgreSQL returns lower-case UUIDs; an upper-case course ID still replays the same game.
+  const replay = (await call('post', '/games/sessions', { ...body, courseId: course.id.toUpperCase() }).expect(200))
+    .body.data;
+  assert.equal(replay.id, game.id);
+  const [first, second] = (
+    await db.query('SELECT question_snapshot FROM learning.learning_game_sessions WHERE id=$1', [game.id])
+  ).rows[0].question_snapshot;
+  const wrong = first.options.find((option) => option.id !== first.correctId).id;
+  const path = `/games/sessions/${game.id}`;
+  await call('post', `${path}/answers`, { questionId: first.id, selectedId: wrong, clientRequestId: 'review-1' }).expect(200);
+  const playing = (await call('get', path).expect(200)).body.data;
+  schema('GameSession', playing);
+  assert.deepEqual(
+    playing.questions.map((question) => question.answer),
+    [{ selectedId: wrong, correct: false }, null],
+  );
+  assert.ok(!JSON.stringify(playing).includes('correctId'));
+  const answer = { questionId: second.id, selectedId: second.correctId, clientRequestId: 'review-2' };
+  await call('post', `${path}/answers`, answer).expect(200);
+  const done = (await call('post', `${path}/finish`).expect(200)).body.data;
+  schema('GameSession', done);
+  assert.deepEqual([done.status, done.score], ['completed', 50]);
+  assert.deepEqual(
+    done.questions.map(({ correctId, answer: given }) => [correctId, given?.correct]),
+    [
+      [first.correctId, false],
+      [second.correctId, true],
+    ],
+  );
+  const activity = async (id) =>
+    (await db.query("SELECT metadata FROM learning.learning_activities WHERE kind='game' AND source_id=$1", [id])).rows;
+  assert.deepEqual(await activity(game.id), [
+    { metadata: { mode: 'quiz', status: 'completed', score: 50, correctCount: 1, questionCount: 2 } },
+  ]);
+  const [{ feature_flags: flags }] = (
+    await db.query('SELECT feature_flags FROM learning.learning_courses WHERE id=$1', [course.id])
+  ).rows;
+  await db.query(`UPDATE learning.learning_courses SET feature_flags='{"games":false}' WHERE id=$1`, [course.id]);
+  try {
+    assert.equal((await call('get', path).expect(200)).body.data.status, 'completed');
+    await call('post', '/games/sessions', { ...body, clientRequestId: 'disabled' }).expect(403);
+  } finally {
+    await db.query('UPDATE learning.learning_courses SET feature_flags=$2 WHERE id=$1', [course.id, flags]);
+  }
+});
+
+test('abandoned games expire at their deadline through the job or the next start, recorded once', async () => {
+  const start = async (clientRequestId) =>
+    (await call('post', '/games/sessions', { courseId: course.id, mode: 'matching', clientRequestId }).expect(200)).body
+      .data;
+  const overdue = (id) =>
+    db.query(
+      "UPDATE learning.learning_game_sessions SET started_at=now()-interval '2 minutes', expires_at=now()-interval '1 minute' WHERE id=$1",
+      [id],
+    );
+  const state = async (id) =>
+    (
+      await db.query(
+        `SELECT s.status, s.score, s.finished_at = s.expires_at AS "atDeadline",
+          (SELECT count(*)::int FROM learning.learning_activities a WHERE a.kind='game' AND a.source_id=s.id) AS activities
+        FROM learning.learning_game_sessions s WHERE s.id=$1`,
+        [id],
+      )
+    ).rows[0];
+  const abandoned = await start('abandoned');
+  await overdue(abandoned.id);
+  assert.equal(await runGamesExpiryOnce({ pool, batchSize: 1 }), 1);
+  assert.deepEqual(await state(abandoned.id), { status: 'expired', score: 0, atDeadline: true, activities: 1 });
+  assert.equal(await runGamesExpiryOnce({ pool }), 0);
+  assert.equal((await call('get', `/games/sessions/${abandoned.id}`).expect(200)).body.data.status, 'expired');
+  const left = await start('left-behind');
+  await overdue(left.id);
+  await start('next-game');
+  assert.deepEqual(await state(left.id), { status: 'expired', score: 0, atDeadline: true, activities: 1 });
 });
 
 test('assessments keep autosave versions, legacy receipts and objective submission atomic', async () => {

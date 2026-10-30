@@ -54,6 +54,17 @@ const implementedModules = {
     notFound: 'Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm khóa học còn nháp)',
     conflict: 'Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách',
   },
+  games: {
+    description: 'Đã triển khai. userId lấy từ token; khóa học phải đã phát hành, user đã ghi danh và tính năng games bật ở ngôn ngữ/khóa học. Server giữ đáp án, hạn giờ và tính điểm; client chỉ gửi selectedId. Lượt kết thúc được ghi vào learning_activities (kind game).',
+    forbidden: 'Chưa ghi danh khóa học hoặc tính năng games bị tắt ở ngôn ngữ/khóa học (phiên đã kết thúc vẫn xem được)',
+    notFound: 'Không tìm thấy khóa học đã phát hành hoặc phiên trò chơi của người dùng',
+    conflict: 'clientRequestId đã dùng cho trò chơi/đáp án khác, câu đã được trả lời, phiên đã kết thúc hoặc hết giờ, hoặc khóa học chưa có chủ đề đủ 2 từ',
+  },
+  notifications: {
+    description: 'Đã triển khai. userId lấy từ token. Nhắc học do planner tạo khi xếp/dời lịch; worker riêng (npm run worker:notifications) gửi FCM data-only, retry tối đa 3 lần. Payload data gồm eventKey, eventId, type, taskId, userId, scheduledAt, expiresAt; app tự hiển thị và chống trùng theo eventKey.',
+    notFound: 'Không tìm thấy user hoặc thiết bị của người dùng',
+    conflict: 'Cùng token/installationId đang được tài khoản khác đăng ký đồng thời; thử lại',
+  },
   progress: {
     description: 'Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và user đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi từ lessons/exercises/practice/reviews.',
     forbidden: 'Chưa ghi danh khóa học',

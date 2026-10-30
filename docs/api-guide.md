@@ -78,7 +78,9 @@ không dùng `message` để rẽ nhánh logic.
 | pronunciation, assessments, games | Phát âm, kiểm tra, trò chơi |
 | planner, notifications, progress | Kế hoạch, nhắc học, thống kê |
 
-Các hàm nội bộ `checkLessonAccess`, `saveEvaluation`, `queueReminder`, `claimDeliveries` và `recordDeliveryResult` không phải endpoint cho FE.
+Các hàm nội bộ `checkLessonAccess`, `saveEvaluation`, `dispatchEvents`, `claimDeliveries`, `recordDeliveryResult`, `finalizeEvents` và `revokeSessionDevices` không phải endpoint cho FE.
+
+Thông báo (Android): sau đăng nhập và mỗi khi FCM token đổi gọi `POST /notifications/devices` với `installationId` cố định của bản cài; khi logout server tự thu hồi thiết bị của phiên. Push là FCM data-only, `data` gồm `eventKey`, `eventId`, `type`, `taskId`, `userId`, `scheduledAt`, `expiresAt`: app tự dựng thông báo, bỏ qua nếu `userId` không phải tài khoản đang đăng nhập và chỉ hiện mỗi `eventKey` một lần. Nhắc rơi vào giờ yên lặng hoặc vượt 3 nhắc/ngày bị bỏ qua (`skipped`), không dời.
 
 ## Ví dụ luồng luyện bài trên mobile
 

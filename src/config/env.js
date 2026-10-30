@@ -42,6 +42,13 @@ const schema = z.object({
   PRONUNCIATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
   PRONUNCIATION_WORKER_BATCH: z.coerce.number().int().min(1).max(20).default(5),
   PRONUNCIATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
+  PUSH_PROVIDER: z.enum(['none', 'fcm']).default('none'),
+  FCM_PROJECT_ID: z.string().trim().regex(/^[a-z0-9-]*$/, 'Firebase project ID').default(''),
+  FCM_CLIENT_EMAIL: z.string().trim().default(''),
+  FCM_PRIVATE_KEY: z.string().trim().default(''),
+  NOTIFICATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(15000),
+  NOTIFICATION_WORKER_BATCH: z.coerce.number().int().min(1).max(500).default(50),
+  NOTIFICATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(60),
 });
 
 export function parseEnv(input) {
@@ -83,6 +90,10 @@ export function parseEnv(input) {
   if (result.data.PRONUNCIATION_GRADER === 'azure'
     && (!result.data.AZURE_SPEECH_KEY || (!result.data.AZURE_SPEECH_REGION && !result.data.AZURE_SPEECH_ENDPOINT))) {
     throw new Error('Invalid environment variables: PRONUNCIATION_GRADER=azure needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (or AZURE_SPEECH_ENDPOINT).');
+  }
+  if (result.data.PUSH_PROVIDER === 'fcm'
+    && (!result.data.FCM_PROJECT_ID || !result.data.FCM_CLIENT_EMAIL || !result.data.FCM_PRIVATE_KEY)) {
+    throw new Error('Invalid environment variables: PUSH_PROVIDER=fcm needs FCM_PROJECT_ID, FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY.');
   }
   return result.data;
 }

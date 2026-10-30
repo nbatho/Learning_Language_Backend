@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { withTransaction } from '../../database/transaction.js';
 import { forbidden, notFound, unauthorized, validationError } from '../../shared/errors/app-error.js';
+import { revokeSessionDevices } from '../notifications/notifications.service.js';
 import { findProfile } from '../users/users.service.js';
 import * as repository from './auth.repository.js';
 import {
@@ -189,7 +190,10 @@ export async function refreshToken({ input }) {
 // Thu hồi phiên và token thiết bị liên quan.
 export async function logout({ user }) {
   if (!user.sessionId) throw unauthorized('A session access token is required.');
-  await repository.revokeSession({ sessionId: user.sessionId, userId: user.id });
+  await withTransaction(async (client) => {
+    await repository.revokeSession({ sessionId: user.sessionId, userId: user.id }, client);
+    await revokeSessionDevices({ userId: user.id, sessionId: user.sessionId, db: client });
+  });
   return { success: true };
 }
 

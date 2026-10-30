@@ -10,6 +10,8 @@ Migration 013 chỉ sửa dữ liệu: đưa `normalized_pronunciation` của t�
 
 Migration 014 chỉ thêm 3 index cho planner: task theo khóa và giờ bắt đầu (`GET /planner/tasks`), task theo kế hoạch và giờ bắt đầu (ngân sách tuần), kế hoạch theo user và khóa ở mọi trạng thái. Không đổi dữ liệu.
 
+Migration 015 phục vụ worker thông báo: `learning_device_tokens.token` cho phép NULL và chỉ unique khi khác NULL (thiết bị thu hồi bỏ token để đăng ký lại được), CHECK trạng thái bật/thu hồi, cột `session_id` gắn phiên đăng nhập; `learning_notification_events.error_code` lưu lý do skip/hủy/lỗi; index lịch sử nhắc theo user và delivery theo event. Không thêm bảng.
+
 - Xem [thiết kế và ERD](../docs/database-design.md), [từ điển dữ liệu](../docs/database-dictionary.md).
 - Chạy `npm run db:migrations` để liệt kê file, không kết nối database.
 - Chạy `npm run test:db` để kiểm thử toàn bộ SQL trong PostgreSQL tạm/PGlite.
