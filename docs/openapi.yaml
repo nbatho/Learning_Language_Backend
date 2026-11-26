@@ -4542,6 +4542,304 @@ paths:
                   type: string
                   format: uuid
               required: []
+  /api/v2/reviews/cards:
+    get:
+      tags:
+        - reviews
+      operationId: reviews_listCards
+      summary: Danh sách thẻ ôn
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: languageCode
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - en
+              - zh
+        - name: courseId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - due
+              - learning
+              - mastered
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ReviewCard"
+                        maxItems: 100
+                      nextCursor:
+                        anyOf:
+                          - type: string
+                            minLength: 1
+                            maxLength: 500
+                          - type: "null"
+                    required:
+                      - items
+                      - nextCursor
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - reviews
+      operationId: reviews_addCard
+      summary: Thêm một từ vào ôn tập
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      card:
+                        $ref: "#/components/schemas/ReviewCard"
+                      created:
+                        type: boolean
+                    required:
+                      - card
+                      - created
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn
+            khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                lexemeId:
+                  type: string
+                  format: uuid
+                courseId:
+                  type: string
+                  format: uuid
+              required:
+                - lexemeId
+  /api/v2/reviews/cards/{cardId}:
+    delete:
+      tags:
+        - reviews
+      operationId: reviews_deleteCard
+      summary: Xóa thẻ ôn
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn
+            khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/grammar/incorrect-exercises:
     get:
       tags:
@@ -10638,6 +10936,14 @@ components:
           type: number
           minimum: 1
           maximum: 5
+        intervalDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        lexeme:
+          anyOf:
+            - $ref: "#/components/schemas/Lexeme"
+            - type: "null"
       required:
         - id
         - lexemeId

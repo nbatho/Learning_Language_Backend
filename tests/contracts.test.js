@@ -33,7 +33,7 @@ test('every documented route has a controller, service function, validation sche
       operationCount++;
     }
   }
-  assert.equal(operationCount, 106);
+  assert.equal(operationCount, 109);
 });
 
 test('pronunciation media upload requires consent and an allowed audio file', () => {

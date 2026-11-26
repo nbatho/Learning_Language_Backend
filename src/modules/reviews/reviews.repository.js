@@ -3,7 +3,15 @@ import { getPool } from '../../database/pool.js';
 // Every function takes `db` last: the transaction client from a service, or the shared pool by default.
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
 const CARD_COLUMNS = `c.id, c.lexeme_id AS "lexemeId", c.due_at AS "dueAt", c.version,
-  c.ease_factor::float8 AS ease`;
+  c.ease_factor::float8 AS ease, c.interval_days AS "intervalDays"`;
+// A card counts as mastered once its interval reaches three weeks (the usual "mature" threshold).
+export const MASTERED_DAYS = 21;
+// SQL condition on alias c for each card state of GET /reviews/cards.
+const CARD_STATES = {
+  due: 'c.due_at <= now()',
+  learning: `c.interval_days < ${MASTERED_DAYS}`,
+  mastered: `c.interval_days >= ${MASTERED_DAYS}`,
+};
 // A card belongs to a course when its word is taught in a published, non-assessment lesson of that course.
 const IN_COURSE = `EXISTS (SELECT 1 FROM learning.learning_lesson_lexemes ll
   JOIN learning.learning_lessons l ON l.id = ll.lesson_id
@@ -171,4 +179,74 @@ export async function addCardsFromTopic(params = {}, db = getPool()) {
     [userId, topicId],
   );
   return counts;
+}
+
+// Meanings are shown in the learner's explanation locale (Vietnamese by default).
+export async function getExplanationLocale(params = {}, db = getPool()) {
+  const { userId } = params;
+  const {
+    rows: [user],
+  } = await db.query(`SELECT explanation_locale AS locale FROM learning.learning_users WHERE id = $1`, [userId]);
+  return user?.locale ?? 'vi';
+}
+
+// Newest cards first. The cursor is the id of the last card of the previous page.
+export async function listCards(params = {}, db = getPool()) {
+  const { userId, languageCode, courseId = null, state = null, after = null, limit } = params;
+  const { rows } = await db.query(
+    `SELECT ${CARD_COLUMNS}
+    FROM learning.learning_review_cards c
+    WHERE c.user_id = $1 AND c.language_code = $2 AND ($3::uuid IS NULL OR ${IN_COURSE})
+      AND ${state ? CARD_STATES[state] : 'true'}
+      AND ($4::uuid IS NULL OR (c.created_at, c.id) <
+        (SELECT p.created_at, p.id FROM learning.learning_review_cards p WHERE p.id = $4::uuid AND p.user_id = $1))
+    ORDER BY c.created_at DESC, c.id DESC LIMIT $5`,
+    [userId, languageCode, courseId, after, limit + 1],
+  );
+  return rows;
+}
+
+// An approved word whose language is enabled; undefined otherwise.
+export async function getLexemeLanguage(params = {}, db = getPool()) {
+  const { lexemeId } = params;
+  const {
+    rows: [lexeme],
+  } = await db.query(
+    `SELECT l.id, l.language_code AS "languageCode"
+    FROM learning.learning_lexemes l
+    JOIN learning.learning_content_imports i ON i.id = l.import_id AND i.status = 'approved'
+    WHERE l.id = $1`,
+    [lexemeId],
+  );
+  return lexeme;
+}
+
+// Adding a word that already has a card returns that card and keeps its schedule.
+export async function addCard(params = {}, db = getPool()) {
+  const { userId, lexemeId, languageCode } = params;
+  const {
+    rows: [inserted],
+  } = await db.query(
+    `INSERT INTO learning.learning_review_cards AS c (user_id, lexeme_id, language_code)
+    VALUES ($1, $2, $3) ON CONFLICT (user_id, lexeme_id) DO NOTHING RETURNING ${CARD_COLUMNS}`,
+    [userId, lexemeId, languageCode],
+  );
+  if (inserted) return { card: inserted, created: true };
+  const {
+    rows: [existing],
+  } = await db.query(
+    `SELECT ${CARD_COLUMNS} FROM learning.learning_review_cards c WHERE c.user_id = $1 AND c.lexeme_id = $2`,
+    [userId, lexemeId],
+  );
+  return { card: existing, created: false };
+}
+
+// Its review events go with it (ON DELETE CASCADE). Returns false when the card is not the user's.
+export async function deleteCard(params = {}, db = getPool()) {
+  const { userId, cardId } = params;
+  const { rows } = await db.query(
+    `DELETE FROM learning.learning_review_cards WHERE id = $1 AND user_id = $2 RETURNING id`,
+    [cardId, userId],
+  );
+  return rows.length > 0;
 }

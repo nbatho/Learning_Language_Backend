@@ -27,3 +27,21 @@ export async function addCardsFromTopic(req, res) {
   const result = await service.addCardsFromTopic({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
+
+// GET /api/v2/reviews/cards — Danh sách thẻ ôn
+export async function listCards(req, res) {
+  const result = await service.listCards({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// POST /api/v2/reviews/cards — Thêm một từ vào ôn tập
+export async function addCard(req, res) {
+  const result = await service.addCard({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// DELETE /api/v2/reviews/cards/:cardId — Xóa thẻ ôn
+export async function deleteCard(req, res) {
+  const result = await service.deleteCard({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}

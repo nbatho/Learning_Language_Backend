@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import * as repository from './reviews.repository.js';
+import { getLexeme } from '../vocabulary/vocabulary.repository.js';
 import { withTransaction } from '../../database/transaction.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
+import { toPage, uuidCursor } from '../../shared/pagination.js';
 
 // Flashcard và SRS: thẻ đến hạn, mức nhớ, lịch ôn, chống ghi trùng.
 // `pool` is only passed by tests; routes use the shared pool.
@@ -53,11 +55,22 @@ async function requireAccess({ userId, languageCode, courseId }, db) {
   if (!access.srsEnabled) throw forbidden('Flashcard review is not enabled.');
 }
 
+// Cards carry their word so a flashcard needs no extra GET /vocabulary/:lexemeId per card.
+// A word that is no longer published comes back as lexeme: null instead of hiding the card.
+async function withLexemes(userId, cards, db) {
+  if (!cards.length) return cards;
+  const locale = await repository.getExplanationLocale({ userId }, db);
+  const lexemes = await getLexeme({ lexemeIds: [...new Set(cards.map((card) => card.lexemeId))], locale }, db);
+  const byId = new Map(lexemes.map((lexeme) => [lexeme.id, lexeme]));
+  return cards.map((card) => ({ ...card, lexeme: byId.get(card.lexemeId) ?? null }));
+}
+
 // Lấy thẻ đến hạn theo ngôn ngữ hoặc khóa học.
 export async function listDueCards({ user, input, pool } = {}) {
   const { languageCode, courseId = null, limit = 20 } = input.query;
   await requireAccess({ userId: user.id, languageCode, courseId }, pool);
-  return repository.listDueCards({ userId: user.id, languageCode, courseId, limit }, pool);
+  const cards = await repository.listDueCards({ userId: user.id, languageCode, courseId, limit }, pool);
+  return withLexemes(user.id, cards, pool);
 }
 
 // Lưu mức nhớ và cập nhật lịch SRS trong transaction.
@@ -111,7 +124,8 @@ function idempotencyConflict() {
 export async function getReviewSchedule({ user, input, pool } = {}) {
   const { languageCode, courseId = null } = input.query;
   await requireAccess({ userId: user.id, languageCode, courseId }, pool);
-  return repository.getReviewSchedule({ userId: user.id, languageCode, courseId, limit: 50 }, pool);
+  const schedule = await repository.getReviewSchedule({ userId: user.id, languageCode, courseId, limit: 50 }, pool);
+  return { ...schedule, cards: await withLexemes(user.id, schedule.cards, pool) };
 }
 
 // Thêm thẻ từ một chủ đề, giữ nguyên lịch thẻ đã có.
@@ -122,4 +136,36 @@ export async function addCardsFromTopic({ user, input, pool } = {}) {
   if (!topic) throw notFound('Topic was not found.');
   await requireAccess({ userId: user.id, languageCode: topic.languageCode, courseId }, pool);
   return repository.addCardsFromTopic({ userId: user.id, topicId }, pool);
+}
+
+// Quản lý thẻ: danh sách lọc theo trạng thái, mới thêm trước.
+export async function listCards({ user, input, pool } = {}) {
+  const { languageCode, courseId = null, state = null, limit = 20, cursor } = input.query;
+  const after = uuidCursor(cursor);
+  await requireAccess({ userId: user.id, languageCode, courseId }, pool);
+  const rows = await repository.listCards({ userId: user.id, languageCode, courseId, state, after, limit }, pool);
+  const { items, nextCursor } = toPage(rows, limit);
+  return { items: await withLexemes(user.id, items, pool), nextCursor };
+}
+
+// Thêm một từ vào ôn tập. Thêm lại từ đã có thẻ trả thẻ đó (created: false), giữ nguyên lịch ôn.
+// courseId chỉ kiểm tra ghi danh và cờ SRS của khóa; từ không cần thuộc bài học của khóa.
+export async function addCard({ user, input, pool } = {}) {
+  const { lexemeId, courseId = null } = input.body;
+  const lexeme = await repository.getLexemeLanguage({ lexemeId }, pool);
+  if (!lexeme) throw notFound('Word was not found.');
+  await requireAccess({ userId: user.id, languageCode: lexeme.languageCode, courseId }, pool);
+  const { card, created } = await repository.addCard(
+    { userId: user.id, lexemeId: lexeme.id, languageCode: lexeme.languageCode },
+    pool,
+  );
+  const [withWord] = await withLexemes(user.id, [card], pool);
+  return { card: withWord, created };
+}
+
+// Xóa thẻ cùng lịch sử ôn của nó. Thẻ của người khác coi như không tồn tại.
+export async function deleteCard({ user, input, pool } = {}) {
+  const deleted = await repository.deleteCard({ userId: user.id, cardId: input.params.cardId }, pool);
+  if (!deleted) throw notFound('Review card was not found.');
+  return { success: true };
 }
