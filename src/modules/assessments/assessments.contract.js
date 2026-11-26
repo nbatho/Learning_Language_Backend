@@ -18,6 +18,7 @@ import {
   requestId,
   str,
   uuid,
+  values,
 } from '../../shared/contract.js';
 
 const responseValue = { oneOf: [str(50000), array(str(100), 100)] };
@@ -45,12 +46,20 @@ export const schemas = {
     sectionCount: integer(1),
     status: str(40),
   }),
+  // attemptCount excludes cancelled attempts; canRetake: the latest attempt failed, attempts are left and the
+  // assignment is still open (docs/decisions-pending.md §3, §4).
   Assignment: object({
     id: uuid,
     assessmentId: uuid,
     opensAt: dateTime,
     dueAt: dateTime,
     status: str(40),
+    kind: values('periodic', 'module_final'),
+    attemptCount: integer(),
+    maxAttempts: integer(1),
+    latestAttemptId: nullable(uuid),
+    latestAttemptStatus: nullable(str(40)),
+    canRetake: bool,
   }),
   AssessmentAttempt: object({
     id: uuid,
@@ -70,9 +79,13 @@ export const schemas = {
       10,
     ),
   }),
+  // scoresHidden: a module final shows no score to the learner until its final result (§6).
   AssessmentResult: object({
     attemptId: uuid,
+    assignmentId: uuid,
     status: str(40),
+    scoresHidden: bool,
+    canRetake: bool,
     totalScore: nullable(number()),
     passed: nullable(bool),
     sections: array(object({ skill: str(40), score: nullable(number()) })),

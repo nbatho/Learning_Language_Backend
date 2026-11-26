@@ -18,6 +18,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const INITIAL_SCORE_REASON = 'initial_score';
 const RUBRIC_SKILLS = new Set(['writing', 'speaking']);
 const SUBMITTED = new Set(['pending_review', 'graded']);
+// docs/decisions-pending.md §3 (chốt 26/11/2026): thi lại khi trượt, tối đa 2 lượt cho mỗi assignment.
+// Lượt hết giờ vẫn được nộp (job hết giờ) nên vẫn tính; chỉ lượt cancelled không tính.
+export const MAX_ATTEMPTS = 2;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const invalidField = (field, message) => validationError('Invalid request data.', [{ field, message }]);
@@ -71,20 +74,54 @@ async function requireRole({ userId, role }, db) {
   if (!roles?.includes(role)) throw forbidden('You do not have permission for this action.');
 }
 
+// A failed final result with attempts left opens a new attempt while the assignment is open.
+function canRetake({ assignmentStatus, attemptCount, latestAttemptStatus, latestPassed, pastDue }) {
+  return (
+    assignmentStatus === 'assigned' &&
+    !pastDue &&
+    latestAttemptStatus === 'graded' &&
+    latestPassed === false &&
+    attemptCount < MAX_ATTEMPTS
+  );
+}
+
+function toAssignment({ attemptCount, latestAttemptId, latestAttemptStatus, latestPassed, pastDue, ...assignment }) {
+  return {
+    ...assignment,
+    attemptCount,
+    maxAttempts: MAX_ATTEMPTS,
+    latestAttemptId,
+    latestAttemptStatus,
+    canRetake: canRetake({
+      assignmentStatus: assignment.status,
+      attemptCount,
+      latestAttemptStatus,
+      latestPassed,
+      pastDue,
+    }),
+  };
+}
+
 function toAttempt(attempt, responses) {
   const { id, assignmentId, status, expiresAt, version } = attempt;
   return { id, assignmentId, status, expiresAt, version, ...(responses ? { responses } : {}) };
 }
 
 // totalScore và passed chỉ có khi attempt đã graded; section chưa chấm có score null.
-function toResult({ attempt, sections }) {
+// docs/decisions-pending.md §6 (chốt 26/11/2026): bài cuối mô-đun ẩn mọi điểm với người học tới khi có kết quả cuối;
+// bài định kỳ hiện điểm từng section ngay khi chấm xong. Người chấm luôn thấy điểm (learner = false).
+export function toResult({ attempt, sections }, { learner = false } = {}) {
   const graded = attempt.status === 'graded';
+  const scoresHidden = learner && !graded && attempt.kind === 'module_final';
   return {
     attemptId: attempt.id,
+    assignmentId: attempt.assignmentId,
     status: attempt.status,
     totalScore: graded ? attempt.totalScore : null,
     passed: graded ? attempt.passed : null,
-    sections,
+    scoresHidden,
+    canRetake: Boolean(attempt.isLatest) && canRetake(attempt),
+    sections: scoresHidden ? sections.map(({ skill }) => ({ skill, score: null })) : sections,
   };
 }
 
@@ -189,13 +226,19 @@ async function recordResult({ attemptId, submit = false }, db) {
     ? Number(summary.totalScore) >= Number(summary.passTotal) &&
       Number(summary.minimumScore) >= Number(summary.passEachSkill)
     : null;
-  return repository.recordResult({
+  const attempt = await repository.recordResult({
     attemptId,
     status: graded ? 'graded' : 'pending_review',
     totalScore: graded ? summary.totalScore : null,
     passed,
     submit,
   });
+  // decisions-pending §4 (chốt 26/11/2026): assignment `completed` khi có kết quả cuối của nó, tức là đạt hoặc
+  // đã hết lượt thi lại; task planner tương ứng hoàn thành cùng lúc.
+  if (graded && (passed || (await repository.countAttempts({ assignmentId: attempt.assignmentId })) >= MAX_ATTEMPTS)) {
+    await repository.completeAssignment({ assignmentId: attempt.assignmentId });
+  }
+  return attempt;
 }
 
 // Rubric criteria are stored in order; each needs a UUID (a string or { id }) to match criterionId.
@@ -313,9 +356,10 @@ function contentItem(row) {
 
 // Liệt kê bài kiểm tra được giao.
 // Trạng thái là của assignment (assigned/cancelled/completed), không suy ra từ attempt hay hạn nộp.
+// canRetake/latestAttemptId cho app mở kết quả hoặc nút thi lại mà không phải tự nhớ attemptId.
 export async function listAssignments({ user, input } = {}) {
   const repository = createRepository();
-  return repository.listAssignments({ userId: user.id });
+  return (await repository.listAssignments({ userId: user.id })).map(toAssignment);
 }
 
 // Mở phiên thi với hạn giờ do server tính.
@@ -347,11 +391,14 @@ export async function startAttempt({ user, input } = {}) {
       if (unfinished) {
         throw conflict('The previous attempt timed out. Submit it to record the saved answers.');
       }
-      if (attempts.length) {
-        // TODO(policy): docs chỉ nói "retake cấp attempt mới sau khi lần trước kết thúc" nhưng chưa định nghĩa
-        // điều kiện (số lượt tối đa, chỉ khi trượt, lượt cancelled/expired có được tính không, cửa sổ thời gian).
-        // Chưa có chính sách nên không cho thi lại; attempt_no đã được cấp an toàn để mở rộng sau.
-        throw conflict('This assignment has already been attempted.');
+      const latest = attempts.at(-1);
+      if (latest) {
+        // Thi lại (decisions-pending §3): chỉ sau kết quả cuối không đạt, còn lượt; hạn mở/đóng kiểm tra bên dưới.
+        if (latest.status === 'pending_review') throw conflict('The previous attempt is still being graded.');
+        if (latest.passed) throw conflict('This assignment has already been passed.');
+        if (attempts.filter((attempt) => attempt.status !== 'cancelled').length >= MAX_ATTEMPTS) {
+          throw conflict('No attempts are left for this assignment.');
+        }
       }
       if (!assignment.assessmentAvailable) throw conflict('This assessment is no longer published.');
       if (assignment.notYetOpen) throw conflict('This assignment is not open yet.');
@@ -458,8 +505,6 @@ export async function submitAttempt({ user, input } = {}) {
       // section writing/speaking chờ content_admin gọi assignReviewer.
       // TODO(policy): section writing/speaking không có response (bỏ trống) chưa có
       // cách ghi nhận "không nộp bài" để chấm (rubric_scores cần response_id) nên section đó giữ pending.
-      // TODO(policy): chưa định nghĩa khi nào assignment chuyển 'completed' (khi nộp, khi graded hay khi hết
-      // lượt thi lại) và có đồng bộ plan_task không; assignment giữ nguyên trạng thái.
       return toAttempt(submitted, await repository.listResponses({ attemptId }));
     });
   } catch (error) {
@@ -510,9 +555,7 @@ export async function expireOverdueAttempts({ limit = 100, pool } = {}) {
   return { submitted, failed };
 }
 
-// Lấy kết quả chỉ khi đủ điều kiện công bố.
-// TODO(policy): chưa có chính sách công bố (ẩn điểm từng phần tới khi có kết quả cuối, ngày công bố...):
-// điểm section đã chấm hiển thị ngay, tổng điểm/passed chỉ có khi graded.
+// Lấy kết quả theo chính sách công bố (xem toResult).
 export async function getResult({ user, input } = {}) {
   const repository = createRepository();
   const { attemptId } = input.params;
@@ -525,7 +568,7 @@ export async function getResult({ user, input } = {}) {
   ) {
     throw attemptNotFound();
   }
-  return toResult(result);
+  return toResult(result, { learner: result.attempt.userId === user.id });
 }
 
 // Phân công người chấm theo phạm vi và quyền.

@@ -13,7 +13,16 @@ const VISIBLE_ASSESSMENT = `(a.status = 'published' AND EXISTS (SELECT 1 FROM le
 const ASSESSMENT_ENABLED = `(lang.enabled AND lang.capabilities->'features'->>'assessment' = 'true'
   AND COALESCE(c.feature_flags->>'assessment', 'true') = 'true')`;
 const ATTEMPT_COLUMNS = `t.id, t.assignment_id AS "assignmentId", t.status, t.expires_at AS "expiresAt",
-  t.result_version AS version`;
+  t.result_version AS version, t.passed`;
+// Needs `asg` (assignment). Cancelled attempts do not count toward the attempt limit; timed-out ones do
+// (they are submitted, not cancelled). The latest attempt is the one with the highest attempt_no.
+const ATTEMPT_SUMMARY = `
+  (SELECT count(*)::int FROM learning.learning_assessment_attempts n
+    WHERE n.assignment_id = asg.id AND n.status <> 'cancelled') AS "attemptCount",
+  latest.id AS "latestAttemptId", latest.status AS "latestAttemptStatus", latest.passed AS "latestPassed",
+  now() >= asg.due_at AS "pastDue"`;
+const LATEST_ATTEMPT = `LEFT JOIN LATERAL (SELECT l.id, l.status, l.passed FROM learning.learning_assessment_attempts l
+  WHERE l.assignment_id = asg.id ORDER BY l.attempt_no DESC LIMIT 1) latest ON true`;
 
 export function createRepository(db = getPool()) {
   return {
@@ -81,9 +90,10 @@ export function createRepository(db = getPool()) {
       const { userId } = params;
       const { rows } = await db.query(
         `SELECT asg.id, asg.assessment_id AS "assessmentId",
-          asg.opens_at AS "opensAt", asg.due_at AS "dueAt", asg.status
+          asg.opens_at AS "opensAt", asg.due_at AS "dueAt", asg.status, a.kind, ${ATTEMPT_SUMMARY}
         FROM learning.learning_assessment_assignments asg
         JOIN learning.learning_assessments a ON a.id = asg.assessment_id
+        ${LATEST_ATTEMPT}
         JOIN learning.learning_courses c ON c.id = asg.course_id AND c.status <> 'draft'
         JOIN learning.learning_languages lang ON lang.code = c.language_code
         WHERE asg.user_id = $1 AND ${VISIBLE_ASSESSMENT} AND ${ASSESSMENT_ENABLED}
@@ -413,14 +423,53 @@ export function createRepository(db = getPool()) {
 
     // Attempt summary and every section of its assessment in exam order; a section score only
     // once that section is graded. Undefined for an unknown attempt.
+    // Final result of the assignment: closes it and completes its planner task, if it has one.
+    // Called with the attempt locked; the start path locks the assignment but never an existing attempt,
+    // so taking the assignment row here cannot deadlock with it.
+    async completeAssignment(params = {}) {
+      const { assignmentId } = params;
+      const {
+        rows: [assignment],
+      } = await db.query(
+        `UPDATE learning.learning_assessment_assignments SET status = 'completed'
+        WHERE id = $1 AND status = 'assigned' RETURNING plan_task_id AS "planTaskId"`,
+        [assignmentId],
+      );
+      if (assignment?.planTaskId) {
+        await db.query(
+          `UPDATE learning.learning_plan_tasks SET status = 'completed', completed_at = now(), version = version + 1
+          WHERE id = $1 AND status IN ('scheduled', 'missed')`,
+          [assignment.planTaskId],
+        );
+      }
+      return Boolean(assignment);
+    },
+
+    async countAttempts(params = {}) {
+      const { assignmentId } = params;
+      const {
+        rows: [row],
+      } = await db.query(
+        `SELECT count(*)::int AS count FROM learning.learning_assessment_attempts
+        WHERE assignment_id = $1 AND status <> 'cancelled'`,
+        [assignmentId],
+      );
+      return row.count;
+    },
+
     async getResult(params = {}) {
       const { attemptId } = params;
       const {
         rows: [attempt],
       } = await db.query(
         `SELECT t.id, t.user_id AS "userId", t.assessment_id AS "assessmentId",
-          t.status, t.total_score::float8 AS "totalScore", t.passed
-        FROM learning.learning_assessment_attempts t WHERE t.id = $1`,
+          t.status, t.total_score::float8 AS "totalScore", t.passed, t.assignment_id AS "assignmentId",
+          a.kind, asg.status AS "assignmentStatus", latest.id = t.id AS "isLatest", ${ATTEMPT_SUMMARY}
+        FROM learning.learning_assessment_attempts t
+        JOIN learning.learning_assessments a ON a.id = t.assessment_id
+        JOIN learning.learning_assessment_assignments asg ON asg.id = t.assignment_id
+        ${LATEST_ATTEMPT}
+        WHERE t.id = $1`,
         [attemptId],
       );
       if (!attempt) return undefined;

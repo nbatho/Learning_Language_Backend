@@ -11,6 +11,7 @@ import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { runGamesExpiryOnce } from '../src/jobs/games-expiry.js';
 import { runAssessmentExpiryOnce } from '../src/jobs/assessment-expiry.js';
 import { runMediaCleanupOnce } from '../src/jobs/media-cleanup.js';
+import { MAX_ATTEMPTS, toResult } from '../src/modules/assessments/assessments.service.js';
 
 let db, app, pool, learner, other, course, assessment, assignment, item, teaching;
 const call = (method, path, body, token = 'learner') => {
@@ -1327,4 +1328,70 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
   const kept = (await db.query('SELECT status FROM learning.learning_media_objects WHERE id = $1', [recording.id]))
     .rows[0];
   assert.equal(kept.status, 'ready');
+});
+
+test('a failed assessment can be retaken once, and the assignment completes with its final result', async () => {
+  assert.equal(MAX_ATTEMPTS, 2);
+  const passedAssignment = (
+    await db.query('SELECT status FROM learning.learning_assessment_assignments WHERE id = $1', [assignment.id])
+  ).rows[0];
+  assert.equal(passedAssignment.status, 'completed', 'a passed final result completes the assignment');
+
+  const retake = await add('learning_assessment_assignments', {
+    assessment_id: assessment.id,
+    course_id: course.id,
+    user_id: learner,
+    occurrence_key: 'retake',
+    opens_at: new Date(Date.now() - 60000),
+    due_at: new Date(Date.now() + 3600000),
+  });
+  const attemptsPath = `/assessments/assignments/${retake.id}/attempts`;
+  const listed = async () =>
+    (await call('get', '/assessments/assignments/me').expect(200)).body.data.find(({ id }) => id === retake.id);
+  const fail = async (key) => {
+    const attempt = (await call('post', attemptsPath, { clientRequestId: `start-${key}` }).expect(200)).body.data;
+    const path = `/assessments/attempts/${attempt.id}`;
+    await call('put', `${path}/responses/${item.id}`, { value: 'no', expectedVersion: 0, clientRequestId: `save-${key}` }).expect(200);
+    assert.equal((await call('post', `${path}/submit`, { clientRequestId: `submit-${key}` }).expect(200)).body.data.status, 'graded');
+    return attempt;
+  };
+
+  const fresh = await listed();
+  schema('Assignment', fresh);
+  assert.deepEqual(
+    [fresh.kind, fresh.attemptCount, fresh.maxAttempts, fresh.latestAttemptId, fresh.latestAttemptStatus, fresh.canRetake],
+    ['periodic', 0, 2, null, null, false],
+  );
+
+  const first = await fail('first-try');
+  const afterFirst = await listed();
+  assert.deepEqual(
+    [afterFirst.status, afterFirst.attemptCount, afterFirst.latestAttemptId, afterFirst.latestAttemptStatus, afterFirst.canRetake],
+    ['assigned', 1, first.id, 'graded', true],
+  );
+  const firstResult = (await call('get', `/assessments/attempts/${first.id}/result`).expect(200)).body.data;
+  schema('AssessmentResult', firstResult);
+  assert.deepEqual(
+    [firstResult.passed, firstResult.canRetake, firstResult.scoresHidden, firstResult.assignmentId],
+    [false, true, false, retake.id],
+  );
+
+  const second = await fail('second-try');
+  assert.notEqual(second.id, first.id);
+  const done = await listed();
+  assert.deepEqual([done.status, done.attemptCount, done.latestAttemptId, done.canRetake], ['completed', 2, second.id, false]);
+  assert.equal((await call('get', `/assessments/attempts/${first.id}/result`).expect(200)).body.data.canRetake, false);
+  await call('post', attemptsPath, { clientRequestId: 'start-third-try' }).expect(409);
+});
+
+test('a module final hides every score from its learner until the final result', () => {
+  const sections = [{ skill: 'reading', score: 80 }, { skill: 'writing', score: null }];
+  const attempt = { id: randomUUID(), assignmentId: randomUUID(), status: 'pending_review', kind: 'module_final', totalScore: null, passed: null };
+  const hidden = toResult({ attempt, sections }, { learner: true });
+  assert.equal(hidden.scoresHidden, true);
+  assert.deepEqual(hidden.sections, [{ skill: 'reading', score: null }, { skill: 'writing', score: null }]);
+  assert.deepEqual(toResult({ attempt, sections }).sections, sections, 'reviewers keep seeing section scores');
+  assert.deepEqual(toResult({ attempt: { ...attempt, kind: 'periodic' }, sections }, { learner: true }).sections, sections);
+  const graded = toResult({ attempt: { ...attempt, status: 'graded', totalScore: 70, passed: true }, sections }, { learner: true });
+  assert.deepEqual([graded.scoresHidden, graded.totalScore, graded.sections], [false, 70, sections]);
 });

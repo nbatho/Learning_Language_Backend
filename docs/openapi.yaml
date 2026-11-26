@@ -11494,12 +11494,44 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+        kind:
+          type: string
+          enum:
+            - periodic
+            - module_final
+        attemptCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        maxAttempts:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        latestAttemptId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        latestAttemptStatus:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 40
+            - type: "null"
+        canRetake:
+          type: boolean
       required:
         - id
         - assessmentId
         - opensAt
         - dueAt
         - status
+        - kind
+        - attemptCount
+        - maxAttempts
+        - latestAttemptId
+        - latestAttemptStatus
+        - canRetake
     AssessmentAttempt:
       type: object
       additionalProperties: false
@@ -11711,10 +11743,17 @@ components:
         attemptId:
           type: string
           format: uuid
+        assignmentId:
+          type: string
+          format: uuid
         status:
           type: string
           minLength: 1
           maxLength: 40
+        scoresHidden:
+          type: boolean
+        canRetake:
+          type: boolean
         totalScore:
           anyOf:
             - type: number
@@ -11747,7 +11786,10 @@ components:
           maxItems: 100
       required:
         - attemptId
+        - assignmentId
         - status
+        - scoresHidden
+        - canRetake
         - totalScore
         - passed
         - sections
