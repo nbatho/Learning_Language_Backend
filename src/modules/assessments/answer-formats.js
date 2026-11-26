@@ -36,8 +36,14 @@ export function itemChoices(type, rawOptions, languageCode) {
   const all = Array.isArray(rawOptions) ? rawOptions : [];
   if (type === 'matching') {
     return {
-      prompts: all.filter((option) => option?.side === 'left').map(publicOption).filter(Boolean),
-      options: all.filter((option) => option?.side !== 'left').map(publicOption).filter(Boolean),
+      prompts: all
+        .filter((option) => option?.side === 'left')
+        .map(publicOption)
+        .filter(Boolean),
+      options: all
+        .filter((option) => option?.side !== 'left')
+        .map(publicOption)
+        .filter(Boolean),
     };
   }
   const options = all.map(publicOption).filter(Boolean);
@@ -57,7 +63,9 @@ export function answerProblem(type, value, choices) {
     case 'true_false_not_given':
       return isText(value) && optionIds.has(value) ? null : 'Must be one of true, false, not_given';
     case 'ordering':
-      return Array.isArray(value) && value.length && new Set(value).size === value.length &&
+      return Array.isArray(value) &&
+        value.length &&
+        new Set(value).size === value.length &&
         value.every((id) => optionIds.has(id))
         ? null
         : 'Must list distinct option IDs of this item';
@@ -118,7 +126,9 @@ export function isCorrect({ type, grading, answer, normalization }) {
       if (!isPlainObject(pairs) || !Object.keys(pairs).length || !Object.values(pairs).every(isText)) return null;
       if (!isPlainObject(answer)) return false;
       const expected = Object.entries(pairs);
-      return Object.keys(answer).length === expected.length && expected.every(([left, right]) => answer[left] === right);
+      return (
+        Object.keys(answer).length === expected.length && expected.every(([left, right]) => answer[left] === right)
+      );
     }
     case 'short_answer': {
       const accepted = grading?.acceptedAnswers;

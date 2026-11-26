@@ -462,13 +462,18 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
       });
       return true;
     };
-    for (let i = 0; i < assessments.length; ) {
+    for (let i = 0; i < assessments.length;) {
       const { assignmentId, assessmentId, minutes, opensAt, dueAt } = assessments[i];
-      const placed = place('assessment', minutes, { assessmentId, assignmentId }, {
-        budget: false,
-        after: new Date(opensAt).getTime(),
-        until: new Date(dueAt).getTime(),
-      });
+      const placed = place(
+        'assessment',
+        minutes,
+        { assessmentId, assignmentId },
+        {
+          budget: false,
+          after: new Date(opensAt).getTime(),
+          until: new Date(dueAt).getTime(),
+        },
+      );
       if (placed) assessments.splice(i, 1);
       else i += 1;
     }
