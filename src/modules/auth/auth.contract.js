@@ -90,6 +90,11 @@ export const routes = [
     }),
   }),
   post('/logout', 'logout', 'Đăng xuất', { data: confirmation }),
+  post('/logout-all', 'logoutAll', 'Đăng xuất khỏi mọi thiết bị', { data: confirmation }),
+  post('/password/change', 'changePassword', 'Đổi mật khẩu khi đang đăng nhập', {
+    body: object({ currentPassword: str(128), newPassword: password }),
+    data: confirmation,
+  }),
   post('/password/reset-request', 'requestPasswordReset', 'Yêu cầu đặt lại mật khẩu', {
     public: true,
     body: object({ email: { type: 'string', format: 'email' } }),

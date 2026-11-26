@@ -19,6 +19,15 @@ const schema = z.object({
   DB_SSL: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
   DB_SSL_CA_PATH: z.string().default(''),
   CORS_ORIGINS: z.string().default('').transform((value) => value.split(',').map((x) => x.trim()).filter(Boolean)),
+  // Reverse proxies in front of the app: empty (none), a hop count such as 1, or trusted addresses/subnets
+  // (comma-separated, e.g. loopback,10.0.0.0/8). `true` is refused: it lets any client spoof its IP and
+  // bypass the per-IP rate limit.
+  TRUST_PROXY: z.string().trim().default('').refine(
+    (value) => value.toLowerCase() !== 'true', 'Use a hop count or trusted addresses, not true',
+  ).transform((value) => {
+    if (!value || value.toLowerCase() === 'false') return false;
+    return /^\d+$/.test(value) ? Number(value) : value.split(',').map((x) => x.trim()).filter(Boolean);
+  }),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
   JWT_SECRET: z.string().default('').refine((value) => !value || Buffer.byteLength(value, 'utf8') >= 32, 'At least 32 bytes'),

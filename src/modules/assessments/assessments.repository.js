@@ -163,15 +163,16 @@ export function createRepository(db = getPool()) {
     async listResponses(params = {}) {
       const { attemptId } = params;
       const { rows } = await db.query(
-        `SELECT r.item_id AS "itemId", r.answer AS value
+        `SELECT r.item_id AS "itemId", r.answer AS value, r.media_id AS "mediaId"
         FROM learning.learning_assessment_responses r
         JOIN learning.learning_assessment_items i ON i.id = r.item_id
         JOIN learning.learning_assessment_sections s ON s.id = i.section_id
-        WHERE r.attempt_id = $1 AND jsonb_typeof(r.answer) IN ('string', 'array')
+        WHERE r.attempt_id = $1 AND (jsonb_typeof(r.answer) IN ('string', 'array') OR r.media_id IS NOT NULL)
         ORDER BY s.position, i.position`,
         [attemptId],
       );
-      return rows;
+      // Text/option answers carry value; recordings of speaking items carry mediaId.
+      return rows.map(({ itemId, value, mediaId }) => (mediaId ? { itemId, mediaId } : { itemId, value }));
     },
 
     // Call inside a transaction: the attempt stays locked until commit. Pass userId to require the owner.
@@ -208,19 +209,37 @@ export function createRepository(db = getPool()) {
       return item;
     },
 
+    // The learner's assessment recording, and whether another answer already uses it.
+    async getAnswerMedia(params = {}) {
+      const { userId, mediaId, attemptId, itemId } = params;
+      const {
+        rows: [media],
+      } = await db.query(
+        `SELECT m.status, m.expires_at <= clock_timestamp() AS expired,
+          EXISTS (SELECT 1 FROM learning.learning_assessment_responses r
+            WHERE r.media_id = m.id AND NOT (r.attempt_id = $3 AND r.item_id = $4)) AS "usedElsewhere"
+        FROM learning.learning_media_objects m
+        WHERE m.id = $1 AND m.owner_id = $2 AND m.purpose = 'assessment'`,
+        [mediaId, userId, attemptId, itemId],
+      );
+      return media;
+    },
+
     // expectedVersion 0 inserts the first answer; otherwise the row must still have that version.
     // Undefined means a version conflict. Existing answers are never overwritten blindly.
     async saveResponse(params = {}) {
-      const { attemptId, assessmentId, userId, itemId, value, expectedVersion } = params;
+      const { attemptId, assessmentId, userId, itemId, value, mediaId = null, expectedVersion } = params;
+      // A recording answer stores media_id and no answer; a text/option answer the reverse.
+      const answer = value === undefined ? null : JSON.stringify(value);
       const returning = `RETURNING r.attempt_id AS "attemptId", r.item_id AS "itemId", r.version, r.updated_at AS "savedAt"`;
       if (expectedVersion === 0) {
         const {
           rows: [saved],
         } = await db.query(
           `INSERT INTO learning.learning_assessment_responses AS r
-            (attempt_id, assessment_id, user_id, item_id, answer) VALUES ($1, $2, $3, $4, $5::jsonb)
+            (attempt_id, assessment_id, user_id, item_id, answer, media_id) VALUES ($1, $2, $3, $4, $5::jsonb, $6)
           ON CONFLICT (attempt_id, item_id) DO NOTHING ${returning}`,
-          [attemptId, assessmentId, userId, itemId, JSON.stringify(value)],
+          [attemptId, assessmentId, userId, itemId, answer, mediaId],
         );
         return saved;
       }
@@ -228,9 +247,9 @@ export function createRepository(db = getPool()) {
         rows: [saved],
       } = await db.query(
         `UPDATE learning.learning_assessment_responses r
-        SET answer = $4::jsonb, version = r.version + 1, updated_at = now()
+        SET answer = $4::jsonb, media_id = $6, version = r.version + 1, updated_at = now()
         WHERE r.attempt_id = $1 AND r.item_id = $2 AND r.user_id = $3 AND r.version = $5 ${returning}`,
-        [attemptId, itemId, userId, JSON.stringify(value), expectedVersion],
+        [attemptId, itemId, userId, answer, expectedVersion, mediaId],
       );
       return saved;
     },
@@ -343,6 +362,53 @@ export function createRepository(db = getPool()) {
         ON CONFLICT (user_id, kind, source_id) DO NOTHING`,
         [attemptId, clientRequestId],
       );
+    },
+
+    // Overdue unfinished attempts, oldest deadline first (index learning_assessment_overdue).
+    // Cancelled assignments are left out: their attempts are never submitted on the learner's behalf.
+    async listOverdueAttempts(params = {}) {
+      const { limit } = params;
+      const { rows } = await db.query(
+        `SELECT t.id FROM learning.learning_assessment_attempts t
+        JOIN learning.learning_assessment_assignments asg ON asg.id = t.assignment_id
+        WHERE t.status = 'in_progress' AND t.expires_at <= now() AND asg.status <> 'cancelled'
+        ORDER BY t.expires_at, t.id LIMIT $1`,
+        [limit],
+      );
+      return rows.map(({ id }) => id);
+    },
+
+    // Exam content for the learner in exam order: public exercise fields, the stimulus the exercise points to
+    // inside its lesson content, and the saved answer with its version. Never the grading key or transcript.
+    async listAttemptContent(params = {}) {
+      const { attemptId, assessmentId } = params;
+      const { rows } = await db.query(
+        `SELECT s.id AS "sectionId", s.skill AS "sectionSkill", s.duration_minutes AS "sectionMinutes",
+          i.id AS "itemId", i.points::float8 AS points, e.type, e.skill, e.prompt, e.options,
+          (SELECT st FROM jsonb_array_elements(
+              CASE WHEN jsonb_typeof(l.content->'stimuli') = 'array' THEN l.content->'stimuli' ELSE '[]'::jsonb END
+            ) st WHERE e.stimulus_id IS NOT NULL AND st->>'id' = e.stimulus_id::text LIMIT 1) AS stimulus,
+          r.answer AS "responseValue", r.media_id AS "responseMediaId", r.version AS "responseVersion"
+        FROM learning.learning_assessment_sections s
+        JOIN learning.learning_assessment_items i ON i.section_id = s.id
+        JOIN learning.learning_exercises e ON e.id = i.exercise_id
+        JOIN learning.learning_lessons l ON l.id = e.lesson_id
+        LEFT JOIN learning.learning_assessment_responses r ON r.item_id = i.id AND r.attempt_id = $1
+        WHERE s.assessment_id = $2
+        ORDER BY s.position, i.position`,
+        [attemptId, assessmentId],
+      );
+      return rows;
+    },
+
+    async getListeningPolicy(params = {}) {
+      const { assessmentId } = params;
+      const {
+        rows: [row],
+      } = await db.query('SELECT listening_policy AS policy FROM learning.learning_assessments WHERE id = $1', [
+        assessmentId,
+      ]);
+      return row?.policy ?? {};
     },
 
     // Attempt summary and every section of its assessment in exam order; a section score only

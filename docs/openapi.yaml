@@ -127,7 +127,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -151,7 +151,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -227,7 +228,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -251,7 +252,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -316,7 +318,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -340,7 +342,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -403,7 +406,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -427,7 +430,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -491,7 +495,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -515,7 +519,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -581,7 +586,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -656,7 +661,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -674,7 +679,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -775,7 +781,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -793,7 +799,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -855,7 +862,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -879,7 +886,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -945,7 +953,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -974,6 +982,178 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/auth/logout-all:
+    post:
+      tags:
+        - auth
+      operationId: auth_logoutAll
+      summary: Đăng xuất khỏi mọi thiết bị
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy tài nguyên
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/auth/password/change:
+    post:
+      tags:
+        - auth
+      operationId: auth_changePassword
+      summary: Đổi mật khẩu khi đang đăng nhập
+      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
+        và Resend.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy tài nguyên
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                currentPassword:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+                  description: Tối đa 72 byte UTF-8.
+              required:
+                - currentPassword
+                - newPassword
   /api/v2/auth/password/reset-request:
     post:
       tags:
@@ -1020,7 +1200,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1044,7 +1224,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -1108,7 +1289,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1132,7 +1313,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng
+          description: Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài
+            không khả dụng
           content:
             application/json:
               schema:
@@ -1163,8 +1345,8 @@ paths:
         - users
       operationId: users_getProfile
       summary: Hồ sơ người dùng
-      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
-        và Resend.
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
       x-implementation-status: implemented
       security:
         - bearerAuth: []
@@ -1192,13 +1374,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          description: Thiếu vai trò, hoặc mật khẩu/tài khoản Google xác nhận không đúng
+            khi xóa tài khoản
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1226,8 +1409,8 @@ paths:
         - users
       operationId: users_updateProfile
       summary: Cập nhật hồ sơ
-      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
-        và Resend.
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
       x-implementation-status: implemented
       security:
         - bearerAuth: []
@@ -1255,13 +1438,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          description: Thiếu vai trò, hoặc mật khẩu/tài khoản Google xác nhận không đúng
+            khi xóa tài khoản
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1324,14 +1508,107 @@ paths:
                     - en
                     - zh
               required: []
+    delete:
+      tags:
+        - users
+      operationId: users_deleteAccount
+      summary: Xóa tài khoản
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Thiếu vai trò, hoặc mật khẩu/tài khoản Google xác nhận không đúng
+            khi xóa tài khoản
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy tài nguyên
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000
+              required: []
   /api/v2/users/me/preferences:
     patch:
       tags:
         - users
       operationId: users_updatePreferences
       summary: Cập nhật tùy chọn học
-      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
-        và Resend.
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
       x-implementation-status: implemented
       security:
         - bearerAuth: []
@@ -1359,13 +1636,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          description: Thiếu vai trò, hoặc mật khẩu/tài khoản Google xác nhận không đúng
+            khi xóa tài khoản
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1430,8 +1708,8 @@ paths:
         - users
       operationId: users_listRoles
       summary: Danh sách vai trò
-      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
-        và Resend.
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
       x-implementation-status: implemented
       security:
         - bearerAuth: []
@@ -1476,7 +1754,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1506,8 +1784,8 @@ paths:
         - users
       operationId: users_assignRole
       summary: Gán vai trò
-      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
-        và Resend.
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
       x-implementation-status: implemented
       security:
         - bearerAuth: []
@@ -1547,7 +1825,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1604,8 +1882,8 @@ paths:
         - users
       operationId: users_revokeRole
       summary: Thu hồi vai trò
-      description: Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth
-        và Resend.
+      description: Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại
+        bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.
       x-implementation-status: implemented
       security:
         - bearerAuth: []
@@ -1660,7 +1938,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Không tìm thấy user
+          description: Không tìm thấy tài nguyên
           content:
             application/json:
               schema:
@@ -1697,15 +1975,15 @@ paths:
         - courses
       operationId: courses_listLanguages
       summary: Danh sách ngôn ngữ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành;
+        ghi danh lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -1728,14 +2006,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn
+            ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -1752,15 +2043,15 @@ paths:
         - courses
       operationId: courses_listEnrollments
       summary: Khóa học đã ghi danh
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành;
+        ghi danh lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -1783,14 +2074,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn
+            ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -1807,9 +2111,9 @@ paths:
         - courses
       operationId: courses_listCourses
       summary: Danh sách khóa học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành;
+        ghi danh lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -1837,7 +2141,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -1873,14 +2177,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn
+            ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -1897,9 +2214,9 @@ paths:
         - courses
       operationId: courses_getCourse
       summary: Chi tiết khóa học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành;
+        ghi danh lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -1911,7 +2228,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -1931,14 +2248,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn
+            ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -1955,9 +2285,9 @@ paths:
         - courses
       operationId: courses_listUnits
       summary: Mô-đun trong khóa học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành;
+        ghi danh lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -1969,7 +2299,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -1992,14 +2322,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn
+            ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2016,9 +2359,9 @@ paths:
         - courses
       operationId: courses_enrollCourse
       summary: Ghi danh khóa học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành;
+        ghi danh lặp lại an toàn.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2030,7 +2373,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2066,6 +2409,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn
+            ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -2078,8 +2434,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2096,9 +2452,10 @@ paths:
         - features
       operationId: features_getAvailableFeatures
       summary: Chức năng khả dụng của khóa
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cờ tính năng hiệu lực = capability của ngôn ngữ, ghi
+        đè bởi cờ của khóa học. Sửa cờ cần vai trò content_admin và chỉ nhận các
+        mã tính năng đã biết.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2110,7 +2467,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2157,14 +2514,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ hoặc khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2180,9 +2549,10 @@ paths:
         - features
       operationId: features_updateCourseFeatures
       summary: Cập nhật chức năng của khóa
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cờ tính năng hiệu lực = capability của ngôn ngữ, ghi
+        đè bởi cờ của khóa học. Sửa cờ cần vai trò content_admin và chỉ nhận các
+        mã tính năng đã biết.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2194,7 +2564,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2247,6 +2617,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ hoặc khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -2259,8 +2635,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2312,9 +2688,10 @@ paths:
         - features
       operationId: features_updateLanguageFeatures
       summary: Cập nhật chức năng của ngôn ngữ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cờ tính năng hiệu lực = capability của ngôn ngữ, ghi
+        đè bởi cờ của khóa học. Sửa cờ cần vai trò content_admin và chỉ nhận các
+        mã tính năng đã biết.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2328,7 +2705,7 @@ paths:
               - zh
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2381,6 +2758,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ hoặc khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Xung đột version hoặc clientRequestId
           content:
@@ -2393,8 +2776,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2799,9 +3182,11 @@ paths:
         - exercises
       operationId: exercises_listLessonExercises
       summary: Bài tập trong bài học
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Server giữ khóa chấm; client gửi option ID
+        (multiple_choice) hoặc danh sách option ID theo thứ tự (ordering). Trả
+        lời lại phải dùng retryOfAnswerId; contentVersion phải khớp bài học. Xem
+        docs/mobile-practice.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2813,7 +3198,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2836,14 +3221,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài
+            tập đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài học/bài tập đã phát hành, phiên luyện hoặc lượt
+            làm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2860,9 +3259,11 @@ paths:
         - exercises
       operationId: exercises_getAttempt
       summary: Kết quả lượt làm bài
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Server giữ khóa chấm; client gửi option ID
+        (multiple_choice) hoặc danh sách option ID theo thứ tự (ordering). Trả
+        lời lại phải dùng retryOfAnswerId; contentVersion phải khớp bài học. Xem
+        docs/mobile-practice.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2874,7 +3275,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2924,14 +3325,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài
+            tập đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài học/bài tập đã phát hành, phiên luyện hoặc lượt
+            làm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -2948,9 +3363,11 @@ paths:
         - exercises
       operationId: exercises_getExercise
       summary: Chi tiết bài tập
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Server giữ khóa chấm; client gửi option ID
+        (multiple_choice) hoặc danh sách option ID theo thứ tự (ordering). Trả
+        lời lại phải dùng retryOfAnswerId; contentVersion phải khớp bài học. Xem
+        docs/mobile-practice.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -2962,7 +3379,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -2982,14 +3399,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài
+            tập đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài học/bài tập đã phát hành, phiên luyện hoặc lượt
+            làm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3006,9 +3437,11 @@ paths:
         - exercises
       operationId: exercises_submitAnswer
       summary: Nộp đáp án từng câu
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Server giữ khóa chấm; client gửi option ID
+        (multiple_choice) hoặc danh sách option ID theo thứ tự (ordering). Trả
+        lời lại phải dùng retryOfAnswerId; contentVersion phải khớp bài học. Xem
+        docs/mobile-practice.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3020,7 +3453,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3040,8 +3473,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài
+            tập đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài học/bài tập đã phát hành, phiên luyện hoặc lượt
+            làm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: contentVersion không khớp, câu/lượt/clientRequestId đã nộp, hoặc
+            cần trả lời lại bằng retryOfAnswerId
           content:
             application/json:
               schema:
@@ -3052,8 +3500,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3108,9 +3556,11 @@ paths:
         - exercises
       operationId: exercises_submitLessonAttempt
       summary: Nộp toàn bài
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Server giữ khóa chấm; client gửi option ID
+        (multiple_choice) hoặc danh sách option ID theo thứ tự (ordering). Trả
+        lời lại phải dùng retryOfAnswerId; contentVersion phải khớp bài học. Xem
+        docs/mobile-practice.md.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3122,7 +3572,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3168,8 +3618,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài
+            tập đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài học/bài tập đã phát hành, phiên luyện hoặc lượt
+            làm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: contentVersion không khớp, câu/lượt/clientRequestId đã nộp, hoặc
+            cần trả lời lại bằng retryOfAnswerId
           content:
             application/json:
               schema:
@@ -3180,8 +3645,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3689,9 +4154,10 @@ paths:
         - reviews
       operationId: reviews_listDueCards
       summary: Thẻ đến hạn
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3718,7 +4184,7 @@ paths:
             maximum: 100
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3741,14 +4207,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3765,9 +4243,10 @@ paths:
         - reviews
       operationId: reviews_getReviewSchedule
       summary: Lịch ôn tập
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3787,7 +4266,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3827,14 +4306,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3851,15 +4342,16 @@ paths:
         - reviews
       operationId: reviews_submitReview
       summary: Gửi kết quả ôn thẻ
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3879,8 +4371,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn
+            khác
           content:
             application/json:
               schema:
@@ -3891,8 +4396,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -3940,9 +4445,10 @@ paths:
         - reviews
       operationId: reviews_addCardsFromTopic
       summary: Thêm thẻ từ chủ đề
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -3954,7 +4460,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -3987,8 +4493,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn
+            khác
           content:
             application/json:
               schema:
@@ -3999,8 +4518,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4029,9 +4548,9 @@ paths:
         - grammar
       operationId: grammar_listIncorrectGrammarExercises
       summary: Câu ngữ pháp cần luyện lại
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Điểm ngữ pháp và bài tập theo ngôn ngữ đang bật
+        grammar; hướng dẫn theo explanationLocale của người dùng.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4059,7 +4578,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4095,14 +4614,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ đã tắt grammar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy điểm ngữ pháp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4119,9 +4650,9 @@ paths:
         - grammar
       operationId: grammar_listGrammarPoints
       summary: Danh sách điểm ngữ pháp
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Điểm ngữ pháp và bài tập theo ngôn ngữ đang bật
+        grammar; hướng dẫn theo explanationLocale của người dùng.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4156,7 +4687,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4192,14 +4723,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ đã tắt grammar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy điểm ngữ pháp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4216,9 +4759,9 @@ paths:
         - grammar
       operationId: grammar_listGrammarExercises
       summary: Bài tập theo điểm ngữ pháp
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Điểm ngữ pháp và bài tập theo ngôn ngữ đang bật
+        grammar; hướng dẫn theo explanationLocale của người dùng.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4230,7 +4773,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4253,14 +4796,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ đã tắt grammar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy điểm ngữ pháp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4277,9 +4832,9 @@ paths:
         - grammar
       operationId: grammar_getGrammarPoint
       summary: Chi tiết điểm ngữ pháp
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Điểm ngữ pháp và bài tập theo ngôn ngữ đang bật
+        grammar; hướng dẫn theo explanationLocale của người dùng.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4291,7 +4846,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4311,14 +4866,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ đã tắt grammar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy điểm ngữ pháp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4516,9 +5083,9 @@ paths:
         - practice
       operationId: practice_listWritingPrompts
       summary: Đề tự luyện Writing
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã
+        luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4544,7 +5111,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4580,14 +5147,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc kỹ năng đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4604,9 +5183,9 @@ paths:
         - practice
       operationId: practice_listSpeakingPrompts
       summary: Đề tự luyện Speaking
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã
+        luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4632,7 +5211,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4668,14 +5247,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc kỹ năng đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4692,15 +5283,15 @@ paths:
         - practice
       operationId: practice_startPracticeSession
       summary: Mở hoặc khôi phục phiên luyện
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã
+        luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4720,8 +5311,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc kỹ năng đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: contentVersion không khớp, phiên đã hoàn thành, hoặc
+            phiên/clientRequestId đã được ghi
           content:
             application/json:
               schema:
@@ -4732,8 +5336,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4773,9 +5377,9 @@ paths:
         - practice
       operationId: practice_getPracticeSession
       summary: Chi tiết phiên luyện
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã
+        luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4787,7 +5391,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4807,14 +5411,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc kỹ năng đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4831,9 +5447,9 @@ paths:
         - practice
       operationId: practice_abandonPracticeSession
       summary: Hủy phiên luyện
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã
+        luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -4845,7 +5461,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4865,8 +5481,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc kỹ năng đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: contentVersion không khớp, phiên đã hoàn thành, hoặc
+            phiên/clientRequestId đã được ghi
           content:
             application/json:
               schema:
@@ -4877,8 +5506,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4895,15 +5524,15 @@ paths:
         - practice
       operationId: practice_recordSelfPractice
       summary: Ghi nhận tự luyện
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã
+        luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -4935,8 +5564,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc kỹ năng đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: contentVersion không khớp, phiên đã hoàn thành, hoặc
+            phiên/clientRequestId đã được ghi
           content:
             application/json:
               schema:
@@ -4947,8 +5589,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -4998,9 +5640,11 @@ paths:
         - pronunciation
       operationId: pronunciation_listTasks
       summary: Câu luyện phát âm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5026,7 +5670,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5062,14 +5706,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5086,9 +5742,11 @@ paths:
         - pronunciation
       operationId: pronunciation_getTask
       summary: Chi tiết câu phát âm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5100,7 +5758,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5120,14 +5778,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5144,15 +5814,25 @@ paths:
         - pronunciation
       operationId: pronunciation_createMedia
       summary: Xin upload audio phát âm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+
+
+        purpose mặc định pronunciation (tối đa 30 giây, dùng cho POST
+        /attempts). purpose=assessment dùng cho câu speaking của bài kiểm tra
+        (tối đa 5 phút): upload, gọi /media/{mediaId}/complete, rồi gửi mediaId
+        qua PUT /assessments/attempts/{attemptId}/responses/{itemId}. File phải
+        được nộp trước expiresAt (24 giờ).
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "201":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5172,8 +5852,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: File chưa upload, chưa sẵn sàng, đã hết hạn hoặc đã nộp; hoặc
+            clientRequestId đã dùng cho lượt khác
           content:
             application/json:
               schema:
@@ -5184,8 +5877,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5215,7 +5908,7 @@ paths:
                 durationMs:
                   type: integer
                   minimum: 1
-                  maximum: 30000
+                  maximum: 300000
                 consent:
                   type: boolean
                   const: true
@@ -5223,6 +5916,11 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 128
+                purpose:
+                  type: string
+                  enum:
+                    - pronunciation
+                    - assessment
               required:
                 - contentType
                 - sizeBytes
@@ -5235,9 +5933,11 @@ paths:
         - pronunciation
       operationId: pronunciation_completeMedia
       summary: Xác nhận đã upload audio
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5249,7 +5949,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5269,8 +5969,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: File chưa upload, chưa sẵn sàng, đã hết hạn hoặc đã nộp; hoặc
+            clientRequestId đã dùng cho lượt khác
           content:
             application/json:
               schema:
@@ -5281,8 +5994,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5299,9 +6012,11 @@ paths:
         - pronunciation
       operationId: pronunciation_listAttempts
       summary: Lịch sử phát âm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5327,7 +6042,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5363,14 +6078,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5386,15 +6113,17 @@ paths:
         - pronunciation
       operationId: pronunciation_createAttempt
       summary: Tạo lượt phát âm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "202":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5414,8 +6143,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: File chưa upload, chưa sẵn sàng, đã hết hạn hoặc đã nộp; hoặc
+            clientRequestId đã dùng cho lượt khác
           content:
             application/json:
               schema:
@@ -5426,8 +6168,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5466,9 +6208,11 @@ paths:
         - pronunciation
       operationId: pronunciation_getAttempt
       summary: Trạng thái lượt phát âm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
+        /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
+        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        bộ chấm, lượt ở trạng thái pending và không có điểm giả.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5480,7 +6224,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5500,14 +6244,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Phát âm đã tắt ở ngôn ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5524,15 +6280,17 @@ paths:
         - assessments
       operationId: assessments_listAssignments
       summary: Bài kiểm tra được giao
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters: []
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5555,14 +6313,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5579,9 +6349,11 @@ paths:
         - assessments
       operationId: assessments_listAssessments
       summary: Danh sách đề kiểm tra
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5607,7 +6379,7 @@ paths:
             maxLength: 500
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5643,14 +6415,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5667,9 +6451,11 @@ paths:
         - assessments
       operationId: assessments_getAssessment
       summary: Chi tiết đề kiểm tra
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5681,7 +6467,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5701,14 +6487,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5725,9 +6523,11 @@ paths:
         - assessments
       operationId: assessments_startAttempt
       summary: Bắt đầu bài kiểm tra
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5739,7 +6539,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5759,8 +6559,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết
+            giờ, đã nộp hoặc chưa đến/quá hạn
           content:
             application/json:
               schema:
@@ -5771,8 +6584,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5797,15 +6610,105 @@ paths:
                   maxLength: 128
               required:
                 - clientRequestId
+  /api/v2/assessments/attempts/{attemptId}/content:
+    get:
+      tags:
+        - assessments
+      operationId: assessments_getAttemptContent
+      summary: Nội dung đề của lượt đang làm
+      description: >-
+        Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+
+
+        Chỉ chủ lượt làm, khi lượt còn in_progress và chưa hết giờ. Trả section,
+        câu hỏi (prompt, options, stimulus) và đáp án đã lưu kèm version để dùng
+        làm expectedVersion khi tự lưu tiếp. Không có khóa chấm, transcript hay
+        guidance. Câu speaking trả mediaId thay cho value. answerable=false:
+        loại câu chưa có định dạng đáp án (true_false_not_given, matching,
+        short_answer). listeningMaxPlays: số lần nghe tối đa do app áp dụng.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AssessmentContent"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/assessments/attempts/{attemptId}/responses/{itemId}:
     put:
       tags:
         - assessments
       operationId: assessments_saveResponse
       summary: Tự lưu đáp án
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: >-
+        Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+
+
+        Gửi value (multiple_choice: option ID; ordering: mảng option ID;
+        writing: văn bản) hoặc, với câu speaking, mediaId của bản ghi âm đã
+        upload qua POST /pronunciation/media (purpose=assessment) và đã
+        complete.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5823,7 +6726,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5863,8 +6766,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết
+            giờ, đã nộp hoặc chưa đến/quá hạn
           content:
             application/json:
               schema:
@@ -5875,8 +6791,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -5906,6 +6822,9 @@ paths:
                         minLength: 1
                         maxLength: 100
                       maxItems: 100
+                mediaId:
+                  type: string
+                  format: uuid
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -5915,7 +6834,6 @@ paths:
                   minLength: 1
                   maxLength: 128
               required:
-                - value
                 - expectedVersion
                 - clientRequestId
   /api/v2/assessments/attempts/{attemptId}/submit:
@@ -5924,9 +6842,11 @@ paths:
         - assessments
       operationId: assessments_submitAttempt
       summary: Nộp bài kiểm tra
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -5938,7 +6858,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -5958,8 +6878,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết
+            giờ, đã nộp hoặc chưa đến/quá hạn
           content:
             application/json:
               schema:
@@ -5970,8 +6903,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6002,9 +6935,11 @@ paths:
         - assessments
       operationId: assessments_getResult
       summary: Kết quả bài kiểm tra
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6016,7 +6951,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6036,14 +6971,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Dữ liệu đầu vào không hợp lệ
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6060,9 +7007,11 @@ paths:
         - assessments
       operationId: assessments_assignReviewer
       summary: Phân công người chấm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6074,7 +7023,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6106,8 +7055,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết
+            giờ, đã nộp hoặc chưa đến/quá hạn
           content:
             application/json:
               schema:
@@ -6118,8 +7074,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6155,9 +7111,11 @@ paths:
         - assessments
       operationId: assessments_submitRubricScore
       summary: Chấm rubric
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6169,7 +7127,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6195,8 +7153,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết
+            giờ, đã nộp hoặc chưa đến/quá hạn
           content:
             application/json:
               schema:
@@ -6207,8 +7172,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -6267,9 +7232,11 @@ paths:
         - assessments
       operationId: assessments_requestReview
       summary: Yêu cầu xem lại điểm
-      description: Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và
-        validation.
-      x-implementation-status: scaffold
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
       security:
         - bearerAuth: []
       parameters:
@@ -6281,7 +7248,7 @@ paths:
             format: uuid
       responses:
         "200":
-          description: Kết quả khi nghiệp vụ được triển khai
+          description: Thành công
           content:
             application/json:
               schema:
@@ -6313,8 +7280,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Xung đột version hoặc clientRequestId
+          description: Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết
+            giờ, đã nộp hoặc chưa đến/quá hạn
           content:
             application/json:
               schema:
@@ -6325,8 +7305,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "501":
-          description: Service chưa triển khai
+        "429":
+          description: Vượt giới hạn request
           content:
             application/json:
               schema:
@@ -8670,78 +9650,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /api/v2/progress/lessons/{lessonId}:
-    get:
-      tags:
-        - progress
-      operationId: progress_getLessonProgress
-      summary: Tiến độ bài học
-      description: Đã triển khai. userId lấy từ token; khóa học phải đã phát hành và
-        user đã ghi danh. Tiến độ khóa/bài và thống kê là dữ liệu chỉ đọc, ghi
-        từ lessons/exercises/practice/reviews.
-      x-implementation-status: implemented
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: lessonId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        "200":
-          description: Thành công
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - data
-                  - requestId
-                properties:
-                  data:
-                    $ref: "#/components/schemas/LessonProgress"
-                  requestId:
-                    type: string
-                    format: uuid
-        "401":
-          description: Thiếu hoặc sai Bearer token
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "403":
-          description: Chưa ghi danh khóa học
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm
-            khóa/bài còn nháp)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "422":
-          description: Dữ liệu đầu vào không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: Vượt giới hạn request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "503":
-          description: Auth adapter chưa được cấu hình
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/progress/stats/weekly:
     get:
       tags:
@@ -10178,6 +11086,11 @@ components:
         id:
           type: string
           format: uuid
+        purpose:
+          type: string
+          enum:
+            - pronunciation
+            - assessment
         status:
           type: string
           enum:
@@ -10210,6 +11123,7 @@ components:
           format: date-time
       required:
         - id
+        - purpose
         - status
         - contentType
         - sizeBytes
@@ -10321,9 +11235,11 @@ components:
                       minLength: 1
                       maxLength: 100
                     maxItems: 100
+              mediaId:
+                type: string
+                format: uuid
             required:
               - itemId
-              - value
           maxItems: 100
       required:
         - id
@@ -10331,6 +11247,157 @@ components:
         - status
         - expiresAt
         - version
+    AssessmentContent:
+      type: object
+      additionalProperties: false
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        listeningMaxPlays:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 100
+            - type: "null"
+        sections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              skill:
+                type: string
+                minLength: 1
+                maxLength: 40
+              durationMinutes:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+              items:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    type:
+                      type: string
+                      minLength: 1
+                      maxLength: 40
+                    skill:
+                      type: string
+                      minLength: 1
+                      maxLength: 40
+                    points:
+                      type: number
+                      minimum: 0
+                      maximum: 1000000
+                    answerable:
+                      type: boolean
+                    prompt:
+                      type: string
+                      minLength: 1
+                      maxLength: 5000
+                    options:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          id:
+                            type: string
+                            minLength: 1
+                            maxLength: 100
+                          text:
+                            type: string
+                            minLength: 1
+                            maxLength: 1000
+                          pinyin:
+                            type: string
+                            minLength: 1
+                            maxLength: 200
+                        required:
+                          - id
+                          - text
+                      maxItems: 100
+                    stimulus:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        type:
+                          type: string
+                          minLength: 1
+                          maxLength: 40
+                        text:
+                          type: string
+                          minLength: 1
+                          maxLength: 50000
+                        mediaUrl:
+                          type: string
+                          minLength: 1
+                          maxLength: 2048
+                      required:
+                        - type
+                    response:
+                      anyOf:
+                        - type: object
+                          additionalProperties: false
+                          properties:
+                            value:
+                              oneOf:
+                                - type: string
+                                  minLength: 1
+                                  maxLength: 50000
+                                - type: array
+                                  items:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  maxItems: 100
+                            mediaId:
+                              type: string
+                              format: uuid
+                            version:
+                              type: integer
+                              minimum: 0
+                              maximum: 2147483647
+                          required:
+                            - version
+                        - type: "null"
+                  required:
+                    - id
+                    - type
+                    - skill
+                    - points
+                    - answerable
+                    - prompt
+                    - options
+                    - response
+                maxItems: 500
+            required:
+              - id
+              - skill
+              - durationMinutes
+              - items
+          maxItems: 10
+      required:
+        - attemptId
+        - assessmentId
+        - expiresAt
+        - listeningMaxPlays
+        - sections
     AssessmentResult:
       type: object
       additionalProperties: false

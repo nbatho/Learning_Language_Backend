@@ -30,7 +30,7 @@ export async function getLesson({ user, input } = {}) {
 }
 
 // Lấy tiến độ bài của người dùng.
-// Cùng dữ liệu với GET /progress/lessons/:lessonId.
+// Dữ liệu tiến độ do module progress tính (progress.service getLessonProgress).
 export async function getLessonProgress({ user, input } = {}) {
   return progress.getLessonProgress({ user, input });
 }

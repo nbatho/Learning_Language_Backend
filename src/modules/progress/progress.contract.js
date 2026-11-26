@@ -50,7 +50,6 @@ export const schemas = {
 
 export const routes = [
   get('/courses/:courseId', 'getCourseProgress', 'Tiến độ khóa học', { data: ref('CourseProgress') }),
-  get('/lessons/:lessonId', 'getLessonProgress', 'Tiến độ bài học', { data: ref('LessonProgress') }),
   get('/stats/weekly', 'getWeeklyStats', 'Thống kê tuần', {
     description: `${statsDescription} A week is 7 days starting at from (any weekday).`,
     query: statsQuery,

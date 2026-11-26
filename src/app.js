@@ -20,7 +20,9 @@ export function createApp({
   const authContext = createAuthContext({ config, google, mailer });
   const app = express();
   app.disable('x-powered-by');
-  // Set trust proxy only after confirming the deployment proxy topology.
+  // Behind a reverse proxy (Render, Nginx...) req.ip is the proxy's address unless the proxy is trusted;
+  // the per-IP rate limits would then count every user together. TRUST_PROXY must match the real topology.
+  if (config.TRUST_PROXY) app.set('trust proxy', config.TRUST_PROXY);
   app.use(requestContext);
   app.use(helmet());
   app.use(cors({

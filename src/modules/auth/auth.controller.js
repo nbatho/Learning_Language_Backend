@@ -97,6 +97,18 @@ export async function logout(req, res) {
   return sendData(res, result);
 }
 
+// POST /api/v2/auth/logout-all — Đăng xuất khỏi mọi thiết bị
+export async function logoutAll(req, res) {
+  const result = await service.logoutAll({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
+// POST /api/v2/auth/password/change — Đổi mật khẩu khi đang đăng nhập
+export async function changePassword(req, res) {
+  const result = await service.changePassword({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
 // POST /api/v2/auth/password/reset-request — Yêu cầu đặt lại mật khẩu
 export async function requestPasswordReset(req, res) {
   const result = await service.requestPasswordReset({ user: req.user, input: req.validated });

@@ -101,6 +101,8 @@ export async function listLessonLexemes({ user, input }) {
 function pinyinKey(text) {
   const decomposed = text.normalize('NFD');
   // Chữ/dấu chỉ tiếng Việt có (đ, mũ, ngã, trăng, hỏi, móc, nặng) → đang tra nghĩa Việt, không phải pinyin.
+  // Text is NFD, so each combining mark is its own code point and matching any single one is intended.
+  // eslint-disable-next-line no-misleading-character-class
   if (/[đ\u0302\u0303\u0306\u0309\u031b\u0323]/u.test(decomposed)) return null;
   const key = decomposed
     .replace(/\p{M}/gu, '')

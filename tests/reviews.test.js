@@ -98,3 +98,16 @@ test('course filters require an enrolled course and SRS can be switched off', as
     await db.query(`UPDATE learning.learning_languages SET capabilities = jsonb_set(capabilities, '{features,srs}', 'true') WHERE code = 'zh'`);
   }
 });
+
+test('a lapsed card comes back in the same session and other learners cannot review it', async () => {
+  const lapsedId = (await db.query('SELECT id FROM learning.learning_review_cards WHERE wrong_count = 1')).rows[0].id;
+  // Ten minutes later the relearning card is due again, not tomorrow.
+  await db.query("UPDATE learning.learning_review_cards SET due_at = now() - interval '1 second' WHERE id = $1", [lapsedId]);
+  const due = await call(listDueCards, { query: { languageCode: 'zh' } });
+  assert.deepEqual(due.map(({ id }) => id), [lapsedId]);
+
+  const [stranger] = (await db.query("INSERT INTO learning.learning_users (display_name) VALUES ('stranger') RETURNING id")).rows;
+  const body = { cardId: lapsedId, rating: 5, expectedVersion: due[0].version, clientRequestId: randomUUID() };
+  await rejectsWith(submitReview({ user: stranger, pool, input: { body } }), 404, 'NOT_FOUND');
+  assert.deepEqual(await listDueCards({ user: stranger, pool, input: { query: { languageCode: 'zh' } } }), []);
+});

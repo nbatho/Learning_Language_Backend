@@ -46,6 +46,8 @@ Android có thể cấu hình `PASSWORD_RESET_URL=learninglanguage://auth/reset-
 | GET | `/auth/google/callback` | Google gọi với `state` và `code`; kiểm tra cookie, state một lần, nonce và PKCE, rồi trả JSON session ứng dụng. Khi từ chối đăng nhập trả 401. |
 | POST | `/auth/token/refresh` | `{refreshToken}`; trả access token và refresh token mới. |
 | POST | `/auth/logout` | Bearer JWT; thu hồi phiên hiện tại, cả access token lẫn refresh token. |
+| POST | `/auth/logout-all` | Bearer JWT; thu hồi mọi phiên và mọi thiết bị nhận push của user, kể cả phiên hiện tại. |
+| POST | `/auth/password/change` | Bearer JWT; `{currentPassword,newPassword}`. Sai mật khẩu hiện tại trả 403 (không phải 401, để app không tưởng token hết hạn); tài khoản chỉ có Google trả 409; mật khẩu mới phải khác mật khẩu cũ. Giữ phiên hiện tại, thu hồi các phiên/thiết bị khác và vô hiệu link reset còn hạn. |
 | POST | `/auth/password/reset-request` | `{email}`; gửi liên kết reset nếu có tài khoản local đang hoạt động. Response thành công luôn `{success:true}`. |
 | POST | `/auth/password/reset` | `{token,newPassword}`; mật khẩu tối thiểu 8 ký tự, tối đa 72 byte UTF-8; token một lần, hạn 15 phút; đổi mật khẩu và thu hồi mọi phiên của user. |
 
@@ -91,6 +93,7 @@ OTP/reset token được hash trước khi lưu, không trả trong API. Nếu R
 | GET | `/users/me` | Bearer JWT; lấy user từ token. |
 | PATCH | `/users/me` | `{displayName?,preferredLanguage?,timezone?,uiLocale?,explanationLocale?}`; phải có ít nhất một trường. |
 | PATCH | `/users/me/preferences` | `{preferredLanguage?,timezone?,uiLocale?,explanationLocale?}`; phải có ít nhất một trường. |
+| DELETE | `/users/me` | Bearer JWT; body `{password}` hoặc `{idToken}` (Google ID token mới của chính tài khoản Google đã liên kết). Retrofit cần `@HTTP(method = "DELETE", hasBody = true)`. Xác nhận sai trả 403. Hồ sơ được ẩn danh (status `deleted`, xóa email/tên), xóa mật khẩu, liên kết Google, mã OTP/reset và vai trò; thu hồi mọi phiên và thiết bị; ghi audit `user.deleted`. Dữ liệu học (lượt làm, tiến độ, bài viết) vẫn gắn với id đã ẩn danh. Email/Google có thể đăng ký lại thành tài khoản mới. File ghi âm của tài khoản đã xóa được job `npm run job:media-cleanup` xóa khỏi Storage ở lần chạy kế tiếp. |
 | GET | `/users/roles?userId=<UUID>` | `content_admin`; lấy danh sách vai trò của user đích. |
 | POST | `/users/roles` | `content_admin`; `{userId,role}`. |
 | DELETE | `/users/roles/:role?userId=<UUID>` | `content_admin`; thu hồi vai trò. |

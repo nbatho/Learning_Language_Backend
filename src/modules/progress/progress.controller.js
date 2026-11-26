@@ -10,12 +10,6 @@ export async function getCourseProgress(req, res) {
   return sendData(res, result);
 }
 
-// GET /api/v2/progress/lessons/:lessonId — Tiến độ bài học
-export async function getLessonProgress(req, res) {
-  const result = await service.getLessonProgress({ user: req.user, input: req.validated });
-  return sendData(res, result);
-}
-
 // GET /api/v2/progress/stats/weekly — Thống kê tuần
 export async function getWeeklyStats(req, res) {
   const result = await service.getWeeklyStats({ user: req.user, input: req.validated });

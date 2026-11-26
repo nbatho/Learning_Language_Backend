@@ -30,6 +30,7 @@ export async function getCourseProgress({ user, input, pool } = {}) {
 }
 
 // Lấy tiến độ bài, kể cả phiên mobile chưa hoàn thành.
+// Phục vụ GET /lessons/:lessonId/progress (module lessons); progress không mount route riêng để tránh trùng.
 export async function getLessonProgress({ user, input, pool } = {}) {
   const { lessonId } = input.params;
   const lesson = await repository.getLessonProgress({ userId: user.id, lessonId }, pool);

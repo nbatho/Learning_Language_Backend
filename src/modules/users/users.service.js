@@ -1,6 +1,7 @@
 import { withTransaction } from '../../database/transaction.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 import * as repository from './users.repository.js';
+import { deleteAccount as deleteAuthAccount } from '../auth/auth.service.js';
 
 // Hồ sơ, tùy chọn cá nhân và vai trò. Luôn lấy userId từ token đã xác minh.
 
@@ -88,4 +89,9 @@ async function requireAdmin(user, db) {
   const actor = await repository.getProfile({ userId: user.id }, db);
   if (!actor) throw userNotFound();
   if (!actor.roles.includes('content_admin')) throw forbidden('Content admin role is required.');
+}
+
+// Xóa tài khoản của chính người dùng. Xác nhận lại danh tính và xóa phương thức đăng nhập thuộc module auth.
+export function deleteAccount({ user, input }) {
+  return deleteAuthAccount({ user, input });
 }

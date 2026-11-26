@@ -29,11 +29,62 @@ const response = (description, schema) => ({
   content: { 'application/json': { schema } },
 });
 
-// Modules with implemented services; every other module is documented as a 501 scaffold.
-// description/forbidden/notFound override the auth/users wording.
-const implementedModules = {
-  auth: {},
-  users: {},
+// Modules still documented as 501 scaffolds (service calls notImplemented). Every other module is implemented,
+// so a new module is never silently documented as missing.
+const scaffoldModules = new Set();
+
+// Per-module wording: description/forbidden/notFound/conflict override the defaults below.
+const moduleDocs = {
+  auth: {
+    description: 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.',
+  },
+  users: {
+    description: 'Đã triển khai. userId lấy từ token. Xóa tài khoản cần xác nhận lại bằng mật khẩu hoặc Google ID token mới; xem docs/auth-users.md.',
+    forbidden: 'Thiếu vai trò, hoặc mật khẩu/tài khoản Google xác nhận không đúng khi xóa tài khoản',
+  },
+  courses: {
+    description: 'Đã triển khai. Chỉ trả ngôn ngữ đang bật và khóa học đã phát hành; ghi danh lặp lại an toàn.',
+    notFound: 'Không tìm thấy khóa học đã phát hành (gồm khóa còn nháp hoặc ngôn ngữ đã tắt)',
+  },
+  features: {
+    description: 'Đã triển khai. Cờ tính năng hiệu lực = capability của ngôn ngữ, ghi đè bởi cờ của khóa học. Sửa cờ cần vai trò content_admin và chỉ nhận các mã tính năng đã biết.',
+    notFound: 'Không tìm thấy ngôn ngữ hoặc khóa học',
+  },
+  exercises: {
+    description: 'Đã triển khai. Server giữ khóa chấm; client gửi option ID (multiple_choice) hoặc danh sách option ID theo thứ tự (ordering). Trả lời lại phải dùng retryOfAnswerId; contentVersion phải khớp bài học. Xem docs/mobile-practice.md.',
+    forbidden: 'Chưa ghi danh, chưa hoàn thành bài tiên quyết hoặc kỹ năng của bài tập đã tắt',
+    notFound: 'Không tìm thấy bài học/bài tập đã phát hành, phiên luyện hoặc lượt làm của người dùng',
+    conflict: 'contentVersion không khớp, câu/lượt/clientRequestId đã nộp, hoặc cần trả lời lại bằng retryOfAnswerId',
+  },
+  reviews: {
+    description: 'Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên. Ghi kết quả kiểm tra version thẻ và clientRequestId.',
+    forbidden: 'Chưa ghi danh khóa học hoặc flashcard đã tắt',
+    notFound: 'Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng',
+    conflict: 'Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn khác',
+  },
+  grammar: {
+    description: 'Đã triển khai. Điểm ngữ pháp và bài tập theo ngôn ngữ đang bật grammar; hướng dẫn theo explanationLocale của người dùng.',
+    forbidden: 'Ngôn ngữ đã tắt grammar',
+    notFound: 'Không tìm thấy điểm ngữ pháp',
+  },
+  practice: {
+    description: 'Đã triển khai. Đề và phiên tự luyện Writing/Speaking; ghi nhận đã luyện, không tự tạo điểm. Quyền vào bài học giống module exercises.',
+    forbidden: 'Chưa ghi danh khóa học hoặc kỹ năng đã tắt',
+    notFound: 'Không tìm thấy khóa học, đề tự luyện hoặc phiên luyện của người dùng',
+    conflict: 'contentVersion không khớp, phiên đã hoàn thành, hoặc phiên/clientRequestId đã được ghi',
+  },
+  pronunciation: {
+    description: 'Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình bộ chấm, lượt ở trạng thái pending và không có điểm giả.',
+    forbidden: 'Phát âm đã tắt ở ngôn ngữ/khóa học',
+    notFound: 'Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng',
+    conflict: 'File chưa upload, chưa sẵn sàng, đã hết hạn hoặc đã nộp; hoặc clientRequestId đã dùng cho lượt khác',
+  },
+  assessments: {
+    description: 'Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp; writing/speaking chờ người chấm (rubric). Chưa cho thi lại.',
+    forbidden: 'Chưa ghi danh, assessment đã tắt hoặc thiếu vai trò',
+    notFound: 'Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng',
+    conflict: 'Version/clientRequestId xung đột, assignment đã đóng, đã làm, hết giờ, đã nộp hoặc chưa đến/quá hạn',
+  },
   handwriting: {
     description: 'Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét theo order, startPoint → median → endPoint, sau đó nextOrder. Xem docs/handwriting.md.',
     notFound: 'Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt',
@@ -112,8 +163,8 @@ function buildDocument() {
       const path = `/api/v2/${moduleName}${endpoint.path === '/' ? '' : endpoint.path}`
         .replace(/:([A-Za-z][A-Za-z0-9_]*)/g, '{$1}');
       const input = requestSchema(endpoint);
-      const docs = implementedModules[moduleName];
-      const implemented = Boolean(docs);
+      const implemented = !scaffoldModules.has(moduleName);
+      const docs = implemented ? moduleDocs[moduleName] ?? {} : undefined;
       const errors = {
         422: response('Dữ liệu đầu vào không hợp lệ', { $ref: '#/components/schemas/ErrorResponse' }),
       };
@@ -121,9 +172,9 @@ function buildDocument() {
       if (implemented) {
         errors[401] = response('Sai thông tin xác thực hoặc token hết hạn', { $ref: '#/components/schemas/ErrorResponse' });
         errors[403] = response(docs.forbidden ?? 'Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[404] = response(docs.notFound ?? 'Không tìm thấy user', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[404] = response(docs.notFound ?? 'Không tìm thấy tài nguyên', { $ref: '#/components/schemas/ErrorResponse' });
         errors[429] = response('Vượt giới hạn request', { $ref: '#/components/schemas/ErrorResponse' });
-        errors[503] = response('JWT, Google hoặc email chưa cấu hình hoặc dịch vụ không khả dụng', { $ref: '#/components/schemas/ErrorResponse' });
+        errors[503] = response('Cấu hình (JWT, Google, email, Storage) còn thiếu hoặc dịch vụ ngoài không khả dụng', { $ref: '#/components/schemas/ErrorResponse' });
       }
       if (!endpoint.public) {
         errors[401] = response('Thiếu hoặc sai Bearer token', { $ref: '#/components/schemas/ErrorResponse' });
@@ -137,7 +188,7 @@ function buildDocument() {
         summary: endpoint.summary,
         // A route's own description (limits, rules) follows the module description.
         description: [docs?.description
-          ?? (implemented ? 'Đã triển khai. Xem docs/auth-users.md để cấu hình JWT, Google OAuth và Resend.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.'),
+          ?? (implemented ? 'Đã triển khai.' : 'Hợp đồng dự kiến. Service hiện trả 501 sau khi qua xác thực và validation.'),
         endpoint.description].filter(Boolean).join('\n\n'),
         'x-implementation-status': implemented ? 'implemented' : 'scaffold',
         security: endpoint.public ? [] : [{ bearerAuth: [] }],

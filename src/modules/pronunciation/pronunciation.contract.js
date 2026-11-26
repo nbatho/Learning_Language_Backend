@@ -29,7 +29,8 @@ const wordFeedback = object({
 // Azure Speech chấm WAV PCM 16 kHz mono, tối đa 30 giây. mp4/aac chỉ còn ở các upload cũ (migration 012).
 const uploadType = values('audio/wav');
 const storedType = values('audio/wav', 'audio/mp4', 'audio/aac');
-const maxDurationMs = 30000;
+// Pronunciation recordings are at most 30 s (checked by the service); assessment speaking answers up to 5 min.
+const maxDurationMs = 300000;
 
 // Shapes the grader must produce; saveEvaluation validates against the same schemas.
 export const evaluation = { metrics, wordFeedback };
@@ -62,6 +63,7 @@ export const schemas = {
   // uploadUrl chỉ có khi media còn 'pending'; client PUT file lên URL này rồi gọi /complete.
   PronunciationMedia: object({
     id: uuid,
+    purpose: values('pronunciation', 'assessment'),
     status: values('pending', 'ready', 'rejected', 'deleted'),
     contentType: storedType,
     sizeBytes: integer(1, 10485760),
@@ -78,6 +80,8 @@ export const routes = [
   }),
   get('/tasks/:taskId', 'getTask', 'Chi tiết câu phát âm', { data: ref('PronunciationTask') }),
   post('/media', 'createMedia', 'Xin upload audio phát âm', {
+    description:
+      'purpose mặc định pronunciation (tối đa 30 giây, dùng cho POST /attempts). purpose=assessment dùng cho câu speaking của bài kiểm tra (tối đa 5 phút): upload, gọi /media/{mediaId}/complete, rồi gửi mediaId qua PUT /assessments/attempts/{attemptId}/responses/{itemId}. File phải được nộp trước expiresAt (24 giờ).',
     status: 201,
     body: object({
       contentType: uploadType,
@@ -85,6 +89,7 @@ export const routes = [
       durationMs: integer(1, maxDurationMs),
       consent: { type: 'boolean', const: true },
       clientRequestId: requestId,
+      purpose: optional(values('pronunciation', 'assessment')),
     }),
     data: ref('PronunciationMedia'),
   }),

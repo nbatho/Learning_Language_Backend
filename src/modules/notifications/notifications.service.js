@@ -140,6 +140,11 @@ export async function revokeSessionDevices({ userId, sessionId, db } = {}) {
   return repository.revokeSessionDevices({ userId, sessionId }, db);
 }
 
+// Đổi mật khẩu/đăng xuất mọi nơi/xóa tài khoản: thu hồi mọi thiết bị của user, trừ thiết bị của phiên được giữ.
+export async function revokeUserDevices({ userId, exceptSessionId = null, db } = {}) {
+  return repository.revokeUserDevices({ userId, exceptSessionId }, db);
+}
+
 // Liệt kê lịch sử sự kiện nhắc học, mới nhất trước.
 export async function listEvents({ user, input } = {}) {
   requireUser(user);
