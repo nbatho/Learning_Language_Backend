@@ -58,6 +58,9 @@ export const schemas = {
     planId: uuid,
     kind: values('lesson', 'review', 'assessment', 'pronunciation'),
     lessonId: nullable(uuid),
+    // What an assessment or pronunciation task opens (§12); null for other kinds.
+    assessmentId: nullable(uuid),
+    pronunciationTaskId: nullable(uuid),
     estimatedMinutes: integer(1, 180),
     title: str(200),
     startsAt: dateTime,

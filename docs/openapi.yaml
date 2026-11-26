@@ -4542,6 +4542,304 @@ paths:
                   type: string
                   format: uuid
               required: []
+  /api/v2/reviews/cards:
+    get:
+      tags:
+        - reviews
+      operationId: reviews_listCards
+      summary: Danh sách thẻ ôn
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: languageCode
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - en
+              - zh
+        - name: courseId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - due
+              - learning
+              - mastered
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ReviewCard"
+                        maxItems: 100
+                      nextCursor:
+                        anyOf:
+                          - type: string
+                            minLength: 1
+                            maxLength: 500
+                          - type: "null"
+                    required:
+                      - items
+                      - nextCursor
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - reviews
+      operationId: reviews_addCard
+      summary: Thêm một từ vào ôn tập
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      card:
+                        $ref: "#/components/schemas/ReviewCard"
+                      created:
+                        type: boolean
+                    required:
+                      - card
+                      - created
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn
+            khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                lexemeId:
+                  type: string
+                  format: uuid
+                courseId:
+                  type: string
+                  format: uuid
+              required:
+                - lexemeId
+  /api/v2/reviews/cards/{cardId}:
+    delete:
+      tags:
+        - reviews
+      operationId: reviews_deleteCard
+      summary: Xóa thẻ ôn
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Thẻ vừa được ôn ở nơi khác, hoặc clientRequestId đã dùng cho lần ôn
+            khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v2/grammar/incorrect-exercises:
     get:
       tags:
@@ -6704,7 +7002,8 @@ paths:
         writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
 
 
-        Gửi value (multiple_choice: option ID; ordering: mảng option ID;
+        Gửi value (multiple_choice, true_false_not_given: option ID; ordering:
+        mảng option ID; matching: object { promptId: optionId }; short_answer,
         writing: văn bản) hoặc, với câu speaking, mediaId của bản ghi âm đã
         upload qua POST /pronunciation/media (purpose=assessment) và đã
         complete.
@@ -6822,6 +7121,12 @@ paths:
                         minLength: 1
                         maxLength: 100
                       maxItems: 100
+                    - type: object
+                      additionalProperties:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      maxProperties: 100
                 mediaId:
                   type: string
                   format: uuid
@@ -9261,6 +9566,10 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5
+                reminderLeadMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 60
               required:
                 - enabled
                 - timezone
@@ -10638,6 +10947,14 @@ components:
           type: number
           minimum: 1
           maximum: 5
+        intervalDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        lexeme:
+          anyOf:
+            - $ref: "#/components/schemas/Lexeme"
+            - type: "null"
       required:
         - id
         - lexemeId
@@ -11188,12 +11505,44 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+        kind:
+          type: string
+          enum:
+            - periodic
+            - module_final
+        attemptCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        maxAttempts:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        latestAttemptId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        latestAttemptStatus:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 40
+            - type: "null"
+        canRetake:
+          type: boolean
       required:
         - id
         - assessmentId
         - opensAt
         - dueAt
         - status
+        - kind
+        - attemptCount
+        - maxAttempts
+        - latestAttemptId
+        - latestAttemptStatus
+        - canRetake
     AssessmentAttempt:
       type: object
       additionalProperties: false
@@ -11235,6 +11584,12 @@ components:
                       minLength: 1
                       maxLength: 100
                     maxItems: 100
+                  - type: object
+                    additionalProperties:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+                    maxProperties: 100
               mediaId:
                 type: string
                 format: uuid
@@ -11332,6 +11687,28 @@ components:
                           - id
                           - text
                       maxItems: 100
+                    prompts:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          id:
+                            type: string
+                            minLength: 1
+                            maxLength: 100
+                          text:
+                            type: string
+                            minLength: 1
+                            maxLength: 1000
+                          pinyin:
+                            type: string
+                            minLength: 1
+                            maxLength: 200
+                        required:
+                          - id
+                          - text
+                      maxItems: 100
                     stimulus:
                       type: object
                       additionalProperties: false
@@ -11366,6 +11743,12 @@ components:
                                     minLength: 1
                                     maxLength: 100
                                   maxItems: 100
+                                - type: object
+                                  additionalProperties:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  maxProperties: 100
                             mediaId:
                               type: string
                               format: uuid
@@ -11405,10 +11788,17 @@ components:
         attemptId:
           type: string
           format: uuid
+        assignmentId:
+          type: string
+          format: uuid
         status:
           type: string
           minLength: 1
           maxLength: 40
+        scoresHidden:
+          type: boolean
+        canRetake:
+          type: boolean
         totalScore:
           anyOf:
             - type: number
@@ -11441,7 +11831,10 @@ components:
           maxItems: 100
       required:
         - attemptId
+        - assignmentId
         - status
+        - scoresHidden
+        - canRetake
         - totalScore
         - passed
         - sections
@@ -11666,6 +12059,16 @@ components:
             - type: string
               format: uuid
             - type: "null"
+        assessmentId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        pronunciationTaskId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
         estimatedMinutes:
           type: integer
           minimum: 1
@@ -11697,6 +12100,8 @@ components:
         - planId
         - kind
         - lessonId
+        - assessmentId
+        - pronunciationTaskId
         - estimatedMinutes
         - title
         - startsAt
@@ -11721,6 +12126,10 @@ components:
           type: string
           minLength: 1
           maxLength: 5
+        reminderLeadMinutes:
+          type: integer
+          minimum: 0
+          maximum: 60
         version:
           type: integer
           minimum: 1
@@ -11730,6 +12139,7 @@ components:
         - timezone
         - quietStart
         - quietEnd
+        - reminderLeadMinutes
         - version
     NotificationEvent:
       type: object

@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
-import { addCardsFromTopic, getReviewSchedule, listDueCards, nextSchedule, submitReview } from '../src/modules/reviews/reviews.service.js';
+import { addCard, addCardsFromTopic, deleteCard, getReviewSchedule, listCards, listDueCards, nextSchedule, submitReview } from '../src/modules/reviews/reviews.service.js';
 
 let db, pool, user, topic, draftTopic;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -110,4 +110,53 @@ test('a lapsed card comes back in the same session and other learners cannot rev
   const body = { cardId: lapsedId, rating: 5, expectedVersion: due[0].version, clientRequestId: randomUUID() };
   await rejectsWith(submitReview({ user: stranger, pool, input: { body } }), 404, 'NOT_FOUND');
   assert.deepEqual(await listDueCards({ user: stranger, pool, input: { query: { languageCode: 'zh' } } }), []);
+});
+
+test('cards carry their word, and a single word can be added, listed by state and deleted', async () => {
+  const [card] = await call(listDueCards, { query: { languageCode: 'zh' } });
+  assert.equal(card.lexeme.id, card.lexemeId);
+  assert.equal(card.lexeme.text.length > 0, true);
+  assert.equal(typeof card.intervalDays, 'number');
+  const schedule = await call(getReviewSchedule, { query: { languageCode: 'zh' } });
+  assert.ok(schedule.cards.every((item) => item.lexeme?.id === item.lexemeId));
+
+  const { rows: [approved] } = await db.query(`SELECT import_id FROM learning.learning_lexemes WHERE text = '母亲'`);
+  const { rows: [word] } = await db.query(`INSERT INTO learning.learning_lexemes (language_code, stable_key, text, normalized_text, import_id)
+    VALUES ('zh', 'zh:老师', '老师', '老师', $1) RETURNING id`, [approved.import_id]);
+  const added = await call(addCard, { body: { lexemeId: word.id } });
+  assert.equal(added.created, true);
+  assert.equal(added.card.lexeme.text, '老师');
+  assert.equal(added.card.version, 1);
+  const again = await call(addCard, { body: { lexemeId: word.id.toUpperCase() } });
+  assert.deepEqual([again.created, again.card.id], [false, added.card.id]);
+  await rejectsWith(call(addCard, { body: { lexemeId: randomUUID() } }), 404, 'NOT_FOUND');
+  await rejectsWith(call(addCard, { body: { lexemeId: word.id, courseId: randomUUID() } }), 404, 'NOT_FOUND');
+
+  // Newest first, one card per page, the cursor continues after the last card.
+  const first = await call(listCards, { query: { languageCode: 'zh', limit: 1 } });
+  assert.deepEqual(first.items.map(({ id }) => id), [added.card.id]);
+  assert.ok(first.nextCursor);
+  const rest = await call(listCards, { query: { languageCode: 'zh', cursor: first.nextCursor } });
+  assert.equal(rest.items.length, 2);
+  assert.equal(rest.nextCursor, null);
+  await rejectsWith(call(listCards, { query: { languageCode: 'zh', cursor: 'nope' } }), 422, 'VALIDATION_ERROR');
+
+  await db.query(`UPDATE learning.learning_review_cards SET interval_days = 30, due_at = now() + interval '30 days' WHERE id = $1`, [card.id]);
+  const mastered = await call(listCards, { query: { languageCode: 'zh', state: 'mastered' } });
+  assert.deepEqual(mastered.items.map(({ id }) => id), [card.id]);
+  const learning = await call(listCards, { query: { languageCode: 'zh', state: 'learning' } });
+  assert.ok(!learning.items.some(({ id }) => id === card.id));
+  const due = await call(listCards, { query: { languageCode: 'zh', state: 'due' } });
+  assert.ok(due.items.some(({ id }) => id === added.card.id));
+  assert.ok(!due.items.some(({ id }) => id === card.id));
+
+  const [stranger] = (await db.query("INSERT INTO learning.learning_users (display_name) VALUES ('other') RETURNING id")).rows;
+  await rejectsWith(deleteCard({ user: stranger, pool, input: { params: { cardId: added.card.id } } }), 404, 'NOT_FOUND');
+  assert.deepEqual(await call(deleteCard, { params: { cardId: added.card.id } }), { success: true });
+  await rejectsWith(call(deleteCard, { params: { cardId: added.card.id } }), 404, 'NOT_FOUND');
+  // Deleting a reviewed card removes its history with it.
+  const reviewedId = (await db.query('SELECT card_id FROM learning.learning_review_events LIMIT 1')).rows[0].card_id;
+  assert.deepEqual(await call(deleteCard, { params: { cardId: reviewedId } }), { success: true });
+  const { rows: [left] } = await db.query('SELECT count(*)::int AS n FROM learning.learning_review_events WHERE card_id = $1', [reviewedId]);
+  assert.equal(left.n, 0);
 });

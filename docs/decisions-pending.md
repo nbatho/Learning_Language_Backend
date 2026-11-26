@@ -1,5 +1,7 @@
 # Quyết định sản phẩm còn treo
 
+> Mục 3, 4, 6 đã chốt ngày 26/11/2026 và đã có code (xem từng mục).
+
 Cập nhật 26/11/2026. Các mục dưới đây là **chính sách**, không phải lỗi kỹ thuật. Code hiện chọn hành vi an toàn
 nhất (không tự tạo điểm, không tự xóa dữ liệu, không cho làm lại) và ghi `TODO(policy)` tại chỗ. Mỗi mục nêu hành
 vi hiện tại, các phương án và đề xuất. Sau khi chốt, sửa code ở đúng file được nêu và xóa TODO tương ứng.
@@ -20,28 +22,26 @@ vi hiện tại, các phương án và đề xuất. Sau khi chốt, sửa code 
   reviewer tự nhận bài.
 - **Đề xuất:** (c) khi có từ 2 reviewer trở lên; (a) đủ cho giai đoạn đầu.
 
-### 3. Thi lại
-- **Hiện tại:** mỗi assignment chỉ được làm một lượt (`This assignment has already been attempted.`).
-- **Phương án:** (a) giữ một lượt; (b) cho thi lại khi trượt, tối đa N lượt; (c) thi lại không giới hạn trong
-  cửa sổ mở/đóng của assignment. Cần chốt thêm: lượt hết giờ/hủy có tính vào số lượt không.
-- **Đề xuất:** (b) với N = 2, lượt hết giờ vẫn tính.
-
-### 4. Khi nào assignment `completed`
-- **Hiện tại:** assignment giữ `assigned` mãi, kể cả khi đã có kết quả cuối.
-- **Phương án:** (a) khi nộp; (b) khi có kết quả cuối (`graded`); (c) khi hết lượt thi lại.
-- **Đề xuất:** (b), và đồng bộ task planner tương ứng sang `completed` cùng lúc.
-
+### 3. Thi lại ✅ Đã chốt 26/11/2026
+- **Đã chốt:** phương án (b). Thi lại khi trượt, tối đa `MAX_ATTEMPTS = 2` lượt mỗi assignment; lượt hết giờ vẫn tính
+  (job hết giờ nộp thay), chỉ lượt `cancelled` không tính. Chỉ mở lượt mới khi lượt trước đã `graded` và không đạt,
+  assignment còn `assigned` và chưa quá `due_at`.
+- **API:** `Assignment` có `kind`, `attemptCount`, `maxAttempts`, `latestAttemptId`, `latestAttemptStatus`,
+  `canRetake`; `AssessmentResult` có `assignmentId`, `canRetake` (chỉ đúng với lượt mới nhất).
+### 4. Khi nào assignment `completed` ✅ Đã chốt 26/11/2026
+- **Đã chốt:** phương án (b). Assignment chuyển `completed` khi có kết quả cuối của nó: lượt `graded` đạt, hoặc lượt
+  `graded` cuối cùng khi đã hết lượt. Task planner gắn với assignment (`plan_task_id`) chuyển `completed` cùng
+  transaction (`recordResult` → `completeAssignment`).
 ### 5. Section tự luận bỏ trống
 - **Hiện tại:** section writing/speaking không có câu trả lời giữ `pending` mãi (rubric cần response để gắn điểm),
   nên lượt đó không bao giờ có kết quả cuối.
 - **Phương án:** (a) tự chấm 0 cho section trống khi nộp; (b) cho reviewer chấm "không nộp".
 - **Đề xuất:** (a).
 
-### 6. Công bố điểm
-- **Hiện tại:** điểm từng section hiện ngay khi chấm xong; tổng điểm và `passed` chỉ có khi đủ mọi section.
-- **Phương án:** (a) giữ nguyên; (b) ẩn mọi điểm tới khi có kết quả cuối; (c) công bố theo ngày cố định.
-- **Đề xuất:** (b) cho bài cuối mô-đun, (a) cho bài định kỳ.
-
+### 6. Công bố điểm ✅ Đã chốt 26/11/2026
+- **Đã chốt:** (b) cho bài cuối mô-đun, (a) cho bài định kỳ. `GET /attempts/{id}/result` với người học: bài
+  `module_final` chưa `graded` trả mọi điểm section là `null` và `scoresHidden: true`; bài `periodic` hiện điểm
+  section ngay khi chấm. Người chấm luôn thấy điểm.
 ### 7. Chấm `true_false_not_given`, `matching`, `short_answer`
 - **Hiện tại:** không lưu được đáp án các loại này (`answerable=false` trong `GET /attempts/{id}/content`);
   section chứa chúng giữ `pending`.

@@ -11,6 +11,7 @@ import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { runGamesExpiryOnce } from '../src/jobs/games-expiry.js';
 import { runAssessmentExpiryOnce } from '../src/jobs/assessment-expiry.js';
 import { runMediaCleanupOnce } from '../src/jobs/media-cleanup.js';
+import { MAX_ATTEMPTS, toResult } from '../src/modules/assessments/assessments.service.js';
 
 let db, app, pool, learner, other, course, assessment, assignment, item, teaching;
 const call = (method, path, body, token = 'learner') => {
@@ -1328,3 +1329,435 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
     .rows[0];
   assert.equal(kept.status, 'ready');
 });
+
+test('a failed assessment can be retaken once, and the assignment completes with its final result', async () => {
+  assert.equal(MAX_ATTEMPTS, 2);
+  const passedAssignment = (
+    await db.query('SELECT status FROM learning.learning_assessment_assignments WHERE id = $1', [assignment.id])
+  ).rows[0];
+  assert.equal(passedAssignment.status, 'completed', 'a passed final result completes the assignment');
+
+  const retake = await add('learning_assessment_assignments', {
+    assessment_id: assessment.id,
+    course_id: course.id,
+    user_id: learner,
+    occurrence_key: 'retake',
+    opens_at: new Date(Date.now() - 60000),
+    due_at: new Date(Date.now() + 3600000),
+  });
+  const attemptsPath = `/assessments/assignments/${retake.id}/attempts`;
+  const listed = async () =>
+    (await call('get', '/assessments/assignments/me').expect(200)).body.data.find(({ id }) => id === retake.id);
+  const fail = async (key) => {
+    const attempt = (await call('post', attemptsPath, { clientRequestId: `start-${key}` }).expect(200)).body.data;
+    const path = `/assessments/attempts/${attempt.id}`;
+    await call('put', `${path}/responses/${item.id}`, { value: 'no', expectedVersion: 0, clientRequestId: `save-${key}` }).expect(200);
+    assert.equal((await call('post', `${path}/submit`, { clientRequestId: `submit-${key}` }).expect(200)).body.data.status, 'graded');
+    return attempt;
+  };
+
+  const fresh = await listed();
+  schema('Assignment', fresh);
+  assert.deepEqual(
+    [fresh.kind, fresh.attemptCount, fresh.maxAttempts, fresh.latestAttemptId, fresh.latestAttemptStatus, fresh.canRetake],
+    ['periodic', 0, 2, null, null, false],
+  );
+
+  const first = await fail('first-try');
+  const afterFirst = await listed();
+  assert.deepEqual(
+    [afterFirst.status, afterFirst.attemptCount, afterFirst.latestAttemptId, afterFirst.latestAttemptStatus, afterFirst.canRetake],
+    ['assigned', 1, first.id, 'graded', true],
+  );
+  const firstResult = (await call('get', `/assessments/attempts/${first.id}/result`).expect(200)).body.data;
+  schema('AssessmentResult', firstResult);
+  assert.deepEqual(
+    [firstResult.passed, firstResult.canRetake, firstResult.scoresHidden, firstResult.assignmentId],
+    [false, true, false, retake.id],
+  );
+
+  const second = await fail('second-try');
+  assert.notEqual(second.id, first.id);
+  const done = await listed();
+  assert.deepEqual([done.status, done.attemptCount, done.latestAttemptId, done.canRetake], ['completed', 2, second.id, false]);
+  assert.equal((await call('get', `/assessments/attempts/${first.id}/result`).expect(200)).body.data.canRetake, false);
+  await call('post', attemptsPath, { clientRequestId: 'start-third-try' }).expect(409);
+});
+
+test('a module final hides every score from its learner until the final result', () => {
+  const sections = [{ skill: 'reading', score: 80 }, { skill: 'writing', score: null }];
+  const attempt = { id: randomUUID(), assignmentId: randomUUID(), status: 'pending_review', kind: 'module_final', totalScore: null, passed: null };
+  const hidden = toResult({ attempt, sections }, { learner: true });
+  assert.equal(hidden.scoresHidden, true);
+  assert.deepEqual(hidden.sections, [{ skill: 'reading', score: null }, { skill: 'writing', score: null }]);
+  assert.deepEqual(toResult({ attempt, sections }).sections, sections, 'reviewers keep seeing section scores');
+  assert.deepEqual(toResult({ attempt: { ...attempt, kind: 'periodic' }, sections }, { learner: true }).sections, sections);
+  const graded = toResult({ attempt: { ...attempt, status: 'graded', totalScore: 70, passed: true }, sections }, { learner: true });
+  assert.deepEqual([graded.scoresHidden, graded.totalScore, graded.sections], [false, 70, sections]);
+});
+
+test('new objective types are saved and graded, and a blank essay section scores 0 so the result is final', async () => {
+  const imported = (
+    await db.query("SELECT id FROM learning.learning_content_imports WHERE manifest_key = 'hung-modules-tests'")
+  ).rows[0];
+  const unit = (await db.query('SELECT id FROM learning.learning_units WHERE course_id = $1', [course.id])).rows[0];
+  const bankLesson = (skill, position) =>
+    add('learning_lessons', {
+      course_id: course.id,
+      unit_id: unit.id,
+      language_code: 'en',
+      stable_key: randomUUID(),
+      revision: 1,
+      title: `${skill} bank`,
+      skill,
+      purpose: 'assessment_bank',
+      position,
+      estimated_minutes: 5,
+      import_id: imported.id,
+      content: '{}',
+    });
+  const reading = await bankLesson('reading', 10);
+  const writingBank = await bankLesson('writing', 11);
+  const exercise = async (lesson, type, skill, position, options, grading, normalization = {}) => {
+    const row = await add('learning_exercises', {
+      lesson_id: lesson.id,
+      course_id: course.id,
+      language_code: 'en',
+      type,
+      skill,
+      difficulty: 'basic',
+      prompt: `${type} prompt`,
+      options: JSON.stringify(options),
+      guidance: '{}',
+      estimated_minutes: 1,
+      position,
+    });
+    if (grading) {
+      await add('learning_exercise_keys', {
+        exercise_id: row.id,
+        grading: JSON.stringify(grading),
+        explanation: 'Private key',
+        normalization_policy: JSON.stringify(normalization),
+      });
+    }
+    return row;
+  };
+  const tfng = await exercise(reading, 'true_false_not_given', 'reading', 1, [], { answer: 'false' });
+  const matching = await exercise(
+    reading,
+    'matching',
+    'reading',
+    2,
+    [
+      { id: 'l1', text: 'cat', side: 'left' },
+      { id: 'l2', text: 'dog', side: 'left' },
+      { id: 'r1', text: 'mèo' },
+      { id: 'r2', text: 'chó' },
+      { id: 'r3', text: 'gà' },
+    ],
+    { pairs: { l1: 'r1', l2: 'r2' } },
+  );
+  const short = await exercise(reading, 'short_answer', 'reading', 3, [], { acceptedAnswers: ['Paris'] });
+  const essay = await exercise(writingBank, 'writing', 'writing', 1, [], null);
+  for (const lesson of [reading, writingBank]) {
+    await db.query("UPDATE learning.learning_lessons SET status='published', published_at=now() WHERE id=$1", [lesson.id]);
+  }
+  const rubric = await add('learning_rubrics', {
+    stable_key: 'writing-rubric-blank',
+    version: 1,
+    skill: 'writing',
+    criteria: JSON.stringify([randomUUID(), randomUUID(), randomUUID(), randomUUID()]),
+    import_id: imported.id,
+  });
+  const exam = await add('learning_assessments', {
+    course_id: course.id,
+    stable_key: 'new-types',
+    revision: 1,
+    kind: 'periodic',
+    blueprint_key: 'new-types',
+    blueprint_version: 1,
+    blueprint: '{}',
+    title: 'New item types',
+    duration_minutes: 10,
+    import_id: imported.id,
+  });
+  const readingSection = await add('learning_assessment_sections', {
+    assessment_id: exam.id,
+    course_id: course.id,
+    skill: 'reading',
+    duration_minutes: 5,
+    position: 1,
+  });
+  const writingSection = await add('learning_assessment_sections', {
+    assessment_id: exam.id,
+    course_id: course.id,
+    skill: 'writing',
+    rubric_id: rubric.id,
+    duration_minutes: 5,
+    position: 2,
+  });
+  const items = {};
+  for (const [name, row, section, position] of [
+    ['tfng', tfng, readingSection, 1],
+    ['matching', matching, readingSection, 2],
+    ['short', short, readingSection, 3],
+    ['essay', essay, writingSection, 1],
+  ]) {
+    items[name] = await add('learning_assessment_items', {
+      assessment_id: exam.id,
+      course_id: course.id,
+      section_id: section.id,
+      exercise_id: row.id,
+      points: 1,
+      position,
+    });
+  }
+  await db.query("UPDATE learning.learning_assessments SET status='published', published_at=now() WHERE id=$1", [exam.id]);
+  const examAssignment = await add('learning_assessment_assignments', {
+    assessment_id: exam.id,
+    course_id: course.id,
+    user_id: learner,
+    occurrence_key: 'new-types',
+    opens_at: new Date(Date.now() - 60000),
+    due_at: new Date(Date.now() + 3600000),
+  });
+
+  const attempt = (
+    await call('post', `/assessments/assignments/${examAssignment.id}/attempts`, { clientRequestId: 'start-new-types' }).expect(200)
+  ).body.data;
+  const path = `/assessments/attempts/${attempt.id}`;
+  const content = (await call('get', `${path}/content`).expect(200)).body.data;
+  schema('AssessmentContent', content);
+  const byId = Object.fromEntries(content.sections.flatMap((section) => section.items).map((item) => [item.id, item]));
+  assert.ok(Object.values(byId).every((item) => item.answerable));
+  assert.deepEqual(byId[items.tfng.id].options.map(({ id }) => id), ['true', 'false', 'not_given']);
+  assert.deepEqual(byId[items.matching.id].prompts, [
+    { id: 'l1', text: 'cat' },
+    { id: 'l2', text: 'dog' },
+  ]);
+  assert.deepEqual(byId[items.matching.id].options.map(({ id }) => id), ['r1', 'r2', 'r3']);
+  assert.ok(!JSON.stringify(content).includes('"side"'), 'the authoring column marker stays on the server');
+  assert.deepEqual(byId[items.short.id].options, []);
+
+  const save = (item, value, key) =>
+    call('put', `${path}/responses/${item.id}`, { value, expectedVersion: 0, clientRequestId: key });
+  await save(items.tfng, 'maybe', 'tfng-bad').expect(422);
+  await save(items.matching, { l1: 'r1', l2: 'r1' }, 'matching-bad').expect(422);
+  await save(items.short, '   ', 'short-bad').expect(422);
+  await save(items.tfng, 'false', 'tfng-ok').expect(200);
+  await save(items.matching, { l1: 'r1', l2: 'r2' }, 'matching-ok').expect(200);
+  await save(items.short, '  paris! ', 'short-ok').expect(200);
+  const reopened = (await call('get', `${path}/content`).expect(200)).body.data;
+  const savedMatching = reopened.sections[0].items.find((item) => item.id === items.matching.id).response;
+  assert.deepEqual(savedMatching.value, { l1: 'r1', l2: 'r2' });
+
+  // The essay is left blank: its section scores 0 at once instead of waiting for a reviewer forever.
+  const submitted = (await call('post', `${path}/submit`, { clientRequestId: 'submit-new-types' }).expect(200)).body.data;
+  assert.equal(submitted.status, 'graded');
+  const result = (await call('get', `${path}/result`).expect(200)).body.data;
+  schema('AssessmentResult', result);
+  assert.deepEqual(result.sections, [
+    { skill: 'reading', score: 100 },
+    { skill: 'writing', score: 0 },
+  ]);
+  assert.equal(result.passed, false);
+  assert.equal(Number(result.totalScore), 75);
+});
+
+test('planner schedules assigned tests and pronunciation after its lesson, credits both, and follows the reminder lead', async () => {
+  // This file's English language only offers a few features; pronunciation is switched on for this test.
+  await db.query(
+    `UPDATE learning.learning_languages SET capabilities = jsonb_set(capabilities, '{features,pronunciation}', 'true') WHERE code = 'en'`,
+  );
+  try {
+    await plannerScope();
+  } finally {
+    await db.query(`UPDATE learning.learning_languages SET capabilities = capabilities #- '{features,pronunciation}' WHERE code = 'en'`);
+  }
+});
+
+async function plannerScope() {
+  const target = await plannerCourse('planner-scope');
+  const as = (method, path, body) => call(method, path, body, 'other');
+  const plan = async () => (await as('get', target.base).expect(200)).body.data;
+  const imported = (
+    await db.query('SELECT import_id FROM learning.learning_lessons WHERE course_id = $1 LIMIT 1', [target.id])
+  ).rows[0].import_id;
+  const lessons = (
+    await db.query(
+      `SELECT l.id, e.id AS exercise FROM learning.learning_lessons l
+      JOIN learning.learning_exercises e ON e.lesson_id = l.id WHERE l.course_id = $1 ORDER BY l.position`,
+      [target.id],
+    )
+  ).rows;
+  const speech = await add('learning_pronunciation_tasks', {
+    exercise_id: lessons[0].exercise,
+    course_id: target.id,
+    language_code: 'en',
+    reference_text: 'Good morning.',
+    sample_audio: 'https://example.invalid/audio/morning.wav',
+    rubric_version: 'v1',
+    import_id: imported,
+  });
+  const unit = (await db.query('SELECT id FROM learning.learning_units WHERE course_id = $1', [target.id])).rows[0];
+  const bank = await add('learning_lessons', {
+    course_id: target.id,
+    unit_id: unit.id,
+    language_code: 'en',
+    stable_key: randomUUID(),
+    revision: 1,
+    title: 'Scope bank',
+    skill: 'reading',
+    purpose: 'assessment_bank',
+    position: 9,
+    estimated_minutes: 5,
+    import_id: imported,
+    content: '{}',
+  });
+  const question = await add('learning_exercises', {
+    lesson_id: bank.id,
+    course_id: target.id,
+    language_code: 'en',
+    type: 'multiple_choice',
+    skill: 'reading',
+    difficulty: 'basic',
+    prompt: 'Choose',
+    options: JSON.stringify([
+      { id: 'yes', text: 'Yes' },
+      { id: 'no', text: 'No' },
+    ]),
+    guidance: '{}',
+    estimated_minutes: 1,
+    position: 1,
+  });
+  await add('learning_exercise_keys', { exercise_id: question.id, grading: JSON.stringify({ answer: 'yes' }), explanation: 'Key' });
+  await db.query("UPDATE learning.learning_lessons SET status='published', published_at=now() WHERE id=$1", [bank.id]);
+  const exam = await add('learning_assessments', {
+    course_id: target.id,
+    stable_key: 'scope-check',
+    revision: 1,
+    kind: 'periodic',
+    blueprint_key: 'scope',
+    blueprint_version: 1,
+    blueprint: '{}',
+    title: 'Scope check',
+    duration_minutes: 20,
+    import_id: imported,
+  });
+  const section = await add('learning_assessment_sections', {
+    assessment_id: exam.id,
+    course_id: target.id,
+    skill: 'reading',
+    duration_minutes: 20,
+    position: 1,
+  });
+  await add('learning_assessment_items', {
+    assessment_id: exam.id,
+    course_id: target.id,
+    section_id: section.id,
+    exercise_id: question.id,
+    points: 1,
+    position: 1,
+  });
+  await db.query("UPDATE learning.learning_assessments SET status='published', published_at=now() WHERE id=$1", [exam.id]);
+  const assignment = await add('learning_assessment_assignments', {
+    assessment_id: exam.id,
+    course_id: target.id,
+    user_id: other,
+    occurrence_key: 'scope',
+    opens_at: new Date(Date.now() - 60000),
+    due_at: new Date(Date.now() + 4 * 86400000),
+  });
+
+  const day = dateAfter(2);
+  const generate = async () =>
+    (
+      await as('post', `${target.base}/tasks/generate`, { from: day, to: day, expectedVersion: (await plan()).version }).expect(
+        200,
+      )
+    ).body.data;
+  const tasks = await generate();
+  tasks.forEach((task) => schema('PlanTask', task));
+  const byKind = (kind) => tasks.filter((task) => task.kind === kind);
+  assert.equal(byKind('assessment').length, 1);
+  const examTask = byKind('assessment')[0];
+  assert.deepEqual(
+    [examTask.assessmentId, examTask.estimatedMinutes, examTask.title, examTask.pronunciationTaskId],
+    [exam.id, 20, 'Scope check', null],
+  );
+  assert.ok(Date.parse(examTask.endsAt) <= Date.parse(assignment.due_at));
+  const linked = (
+    await db.query('SELECT plan_task_id FROM learning.learning_assessment_assignments WHERE id = $1', [assignment.id])
+  ).rows[0].plan_task_id;
+  assert.equal(linked, examTask.id);
+  const [speechTask] = byKind('pronunciation');
+  assert.deepEqual([speechTask.pronunciationTaskId, speechTask.estimatedMinutes, speechTask.lessonId], [speech.id, 5, null]);
+  const firstLesson = byKind('lesson').find((task) => task.lessonId === lessons[0].id);
+  assert.ok(Date.parse(speechTask.startsAt) >= Date.parse(firstLesson.endsAt), 'pronunciation comes after its lesson');
+  assert.equal(byKind('pronunciation').length, 1, 'only the lesson with a pronunciation task gets one');
+
+  const again = await generate();
+  assert.equal(again.length, tasks.length, 'generating again plans nothing twice');
+
+  // Reminders follow the learner's lead time, and changing it moves the pending ones.
+  const reminders = async () =>
+    (
+      await db.query(
+        `SELECT e.scheduled_at AS at, t.scheduled_at AS starts FROM learning.learning_notification_events e
+        JOIN learning.learning_plan_tasks t ON t.id = e.task_id
+        WHERE e.user_id = $1 AND t.plan_id = $2 AND e.status = 'pending' AND e.type = 'study_reminder'`,
+        [other, examTask.planId],
+      )
+    ).rows.map(({ at, starts }) => (starts - at) / 60000);
+  assert.ok((await reminders()).length >= tasks.length);
+  assert.ok((await reminders()).every((minutes) => minutes === 15));
+  const prefs = (await as('get', '/notifications/preferences').expect(200)).body.data;
+  assert.equal(prefs.reminderLeadMinutes, 15);
+  const body = { enabled: true, timezone: prefs.timezone, quietStart: prefs.quietStart, quietEnd: prefs.quietEnd };
+  await as('put', '/notifications/preferences', { ...body, reminderLeadMinutes: 7 }).expect(422);
+  const updated = (await as('put', '/notifications/preferences', { ...body, reminderLeadMinutes: 30 }).expect(200)).body.data;
+  schema('NotificationPreferences', updated);
+  assert.equal(updated.reminderLeadMinutes, 30);
+  assert.ok((await reminders()).every((minutes) => minutes === 30));
+
+  // Practising the pronunciation task and sitting the test complete their tasks.
+  const media = await add('learning_media_objects', {
+    owner_id: other,
+    purpose: 'pronunciation',
+    storage_key: `${other}/${randomUUID()}.wav`,
+    content_type: 'audio/wav',
+    size_bytes: 4096,
+    duration_ms: 3000,
+    status: 'ready',
+    consented_at: new Date(),
+    expires_at: new Date(Date.now() + 3600000),
+  });
+  await add('learning_pronunciation_attempts', {
+    task_id: speech.id,
+    user_id: other,
+    course_id: target.id,
+    media_id: media.id,
+    client_request_id: randomUUID(),
+    payload_hash: 'b'.repeat(64),
+    status: 'completed',
+    metrics: JSON.stringify({ overall: 80 }),
+    word_feedback: '[]',
+    evaluator_version: 'test',
+    completed_at: new Date(),
+  });
+  const attempt = (
+    await as('post', `/assessments/assignments/${assignment.id}/attempts`, { clientRequestId: 'scope-start' }).expect(200)
+  ).body.data;
+  await as('put', `/assessments/attempts/${attempt.id}/responses/${(await db.query(
+    'SELECT id FROM learning.learning_assessment_items WHERE assessment_id = $1',
+    [exam.id],
+  )).rows[0].id}`, { value: 'yes', expectedVersion: 0, clientRequestId: 'scope-save' }).expect(200);
+  await as('post', `/assessments/attempts/${attempt.id}/submit`, { clientRequestId: 'scope-submit' }).expect(200);
+  const after = (
+    await as('get', `/planner/tasks?courseId=${target.id}&from=${day}&to=${day}`).expect(200)
+  ).body.data;
+  const statusOf = (id) => after.find((task) => task.id === id).status;
+  assert.equal(statusOf(speechTask.id), 'completed');
+  assert.equal(statusOf(examTask.id), 'completed');
+}
+
