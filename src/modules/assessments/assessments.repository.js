@@ -209,7 +209,7 @@ export function createRepository(db = getPool()) {
       const {
         rows: [item],
       } = await db.query(
-        `SELECT i.id, i.section_id AS "sectionId", s.skill, e.type, e.options
+        `SELECT i.id, i.section_id AS "sectionId", s.skill, e.type, e.options, e.language_code AS "languageCode"
         FROM learning.learning_assessment_items i
         JOIN learning.learning_assessment_sections s ON s.id = i.section_id
         JOIN learning.learning_exercises e ON e.id = i.exercise_id
@@ -269,7 +269,8 @@ export function createRepository(db = getPool()) {
       const { attemptId, assessmentId } = params;
       const { rows } = await db.query(
         `SELECT i.id AS "itemId", i.section_id AS "sectionId", s.skill,
-          i.points::text AS points, e.type, k.grading, r.id AS "responseId", r.answer
+          i.points::text AS points, e.type, k.grading, k.normalization_policy AS normalization,
+          r.id AS "responseId", r.answer, r.media_id AS "mediaId"
         FROM learning.learning_assessment_items i
         JOIN learning.learning_assessment_sections s ON s.id = i.section_id
         JOIN learning.learning_exercises e ON e.id = i.exercise_id
@@ -395,6 +396,7 @@ export function createRepository(db = getPool()) {
       const { rows } = await db.query(
         `SELECT s.id AS "sectionId", s.skill AS "sectionSkill", s.duration_minutes AS "sectionMinutes",
           i.id AS "itemId", i.points::float8 AS points, e.type, e.skill, e.prompt, e.options,
+          e.language_code AS "languageCode",
           (SELECT st FROM jsonb_array_elements(
               CASE WHEN jsonb_typeof(l.content->'stimuli') = 'array' THEN l.content->'stimuli' ELSE '[]'::jsonb END
             ) st WHERE e.stimulus_id IS NOT NULL AND st->>'id' = e.stimulus_id::text LIMIT 1) AS stimulus,

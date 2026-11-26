@@ -7002,7 +7002,8 @@ paths:
         writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
 
 
-        Gửi value (multiple_choice: option ID; ordering: mảng option ID;
+        Gửi value (multiple_choice, true_false_not_given: option ID; ordering:
+        mảng option ID; matching: object { promptId: optionId }; short_answer,
         writing: văn bản) hoặc, với câu speaking, mediaId của bản ghi âm đã
         upload qua POST /pronunciation/media (purpose=assessment) và đã
         complete.
@@ -7120,6 +7121,12 @@ paths:
                         minLength: 1
                         maxLength: 100
                       maxItems: 100
+                    - type: object
+                      additionalProperties:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      maxProperties: 100
                 mediaId:
                   type: string
                   format: uuid
@@ -9559,6 +9566,10 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5
+                reminderLeadMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 60
               required:
                 - enabled
                 - timezone
@@ -11573,6 +11584,12 @@ components:
                       minLength: 1
                       maxLength: 100
                     maxItems: 100
+                  - type: object
+                    additionalProperties:
+                      type: string
+                      minLength: 1
+                      maxLength: 100
+                    maxProperties: 100
               mediaId:
                 type: string
                 format: uuid
@@ -11670,6 +11687,28 @@ components:
                           - id
                           - text
                       maxItems: 100
+                    prompts:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          id:
+                            type: string
+                            minLength: 1
+                            maxLength: 100
+                          text:
+                            type: string
+                            minLength: 1
+                            maxLength: 1000
+                          pinyin:
+                            type: string
+                            minLength: 1
+                            maxLength: 200
+                        required:
+                          - id
+                          - text
+                      maxItems: 100
                     stimulus:
                       type: object
                       additionalProperties: false
@@ -11704,6 +11743,12 @@ components:
                                     minLength: 1
                                     maxLength: 100
                                   maxItems: 100
+                                - type: object
+                                  additionalProperties:
+                                    type: string
+                                    minLength: 1
+                                    maxLength: 100
+                                  maxProperties: 100
                             mediaId:
                               type: string
                               format: uuid
@@ -12014,6 +12059,16 @@ components:
             - type: string
               format: uuid
             - type: "null"
+        assessmentId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        pronunciationTaskId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
         estimatedMinutes:
           type: integer
           minimum: 1
@@ -12045,6 +12100,8 @@ components:
         - planId
         - kind
         - lessonId
+        - assessmentId
+        - pronunciationTaskId
         - estimatedMinutes
         - title
         - startsAt
@@ -12069,6 +12126,10 @@ components:
           type: string
           minLength: 1
           maxLength: 5
+        reminderLeadMinutes:
+          type: integer
+          minimum: 0
+          maximum: 60
         version:
           type: integer
           minimum: 1
@@ -12078,6 +12139,7 @@ components:
         - timezone
         - quietStart
         - quietEnd
+        - reminderLeadMinutes
         - version
     NotificationEvent:
       type: object

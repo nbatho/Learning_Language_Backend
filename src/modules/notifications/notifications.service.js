@@ -3,6 +3,10 @@ import { conflict, notFound, unauthorized, validationError } from '../../shared/
 import { logger } from '../../shared/logger.js';
 import * as repository from './notifications.repository.js';
 
+// docs/decisions-pending.md §10 (chốt 26/11/2026): người học chọn nhắc trước giờ học bao lâu; mặc định như planner.
+export const REMINDER_LEADS = [0, 5, 10, 15, 30, 60];
+const DEFAULT_REMINDER_LEAD = 15;
+
 // Tùy chọn, token thiết bị, lịch sử nhắc học và hàng đợi gửi push (worker src/jobs/notification-worker.js).
 // Outbox nhắc học do planner tạo trong transaction đổi lịch (planner.repository.js queueReminders);
 // worker kiểm tra lại lịch, tùy chọn, giờ yên lặng và giới hạn ngày ngay lúc gửi.
@@ -41,13 +45,16 @@ function readPreferences(stored = {}) {
     timezone: validTimezone(stored.timezone) ? stored.timezone : DEFAULT_TIMEZONE,
     quietStart: time(stored.quietStart, '22:00'),
     quietEnd: time(stored.quietEnd, '07:00'),
+    reminderLeadMinutes: REMINDER_LEADS.includes(stored.reminderLeadMinutes)
+      ? stored.reminderLeadMinutes
+      : DEFAULT_REMINDER_LEAD,
     version: Number.isInteger(stored.version) && stored.version > 0 ? stored.version : 1,
   };
 }
 
 function toPreferences(stored) {
-  const { enabled, timezone, quietStart, quietEnd, version } = readPreferences(stored ?? {});
-  return { enabled, timezone, quietStart, quietEnd, version };
+  const { enabled, timezone, quietStart, quietEnd, reminderLeadMinutes, version } = readPreferences(stored ?? {});
+  return { enabled, timezone, quietStart, quietEnd, reminderLeadMinutes, version };
 }
 
 const invalidCursor = () => validationError('Invalid cursor.', [{ field: 'query.cursor', message: 'Invalid cursor' }]);
@@ -81,8 +88,11 @@ export async function getPreferences({ user } = {}) {
 // nên bật lại kịp thì nhắc vẫn đi. Planner chỉ không tạo nhắc mới khi đang tắt.
 export async function updatePreferences({ user, input } = {}) {
   requireUser(user);
-  const { enabled, timezone, quietStart, quietEnd } = input.body;
+  const { enabled, timezone, quietStart, quietEnd, reminderLeadMinutes } = input.body;
   const details = [];
+  if (reminderLeadMinutes !== undefined && !REMINDER_LEADS.includes(reminderLeadMinutes)) {
+    details.push({ field: 'body.reminderLeadMinutes', message: `Expected one of ${REMINDER_LEADS.join(', ')}` });
+  }
   if (!validTimezone(timezone)) details.push({ field: 'body.timezone', message: 'Expected an IANA timezone' });
   if (!TIME.test(quietStart)) details.push({ field: 'body.quietStart', message: 'Expected HH:mm' });
   if (!TIME.test(quietEnd)) details.push({ field: 'body.quietEnd', message: 'Expected HH:mm' });
@@ -93,6 +103,7 @@ export async function updatePreferences({ user, input } = {}) {
     timezone,
     quietStart: `${quietStart}:00`,
     quietEnd: `${quietEnd}:00`,
+    reminderLeadMinutes,
   });
   if (!stored) throw notFound('User was not found.');
   return toPreferences(stored);

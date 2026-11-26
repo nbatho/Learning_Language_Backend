@@ -4,6 +4,7 @@ import { withTransaction } from '../../database/transaction.js';
 import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 import { logger } from '../../shared/logger.js';
+import { answerProblem, isAnswered, isCorrect, itemChoices } from './answer-formats.js';
 
 // Đề, phân công, phiên thi, hạn giờ, tự lưu/nộp bài, rubric, người chấm và yêu cầu xem lại.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
@@ -125,8 +126,7 @@ export function toResult({ attempt, sections }, { learner = false } = {}) {
   };
 }
 
-// Đáp án phải đúng dạng của loại câu; client không gửi điểm hay đáp án chuẩn.
-// Formats follow docs/mobile-practice.md: one option ID for multiple_choice, option IDs in order for ordering.
+// Đáp án phải đúng dạng của loại câu (answer-formats.js); client không gửi điểm hay đáp án chuẩn.
 function validateAnswer(item, value, mediaId) {
   // Speaking answers are a recording (mediaId); every other type answers with value.
   if (item.type === 'speaking') {
@@ -137,83 +137,41 @@ function validateAnswer(item, value, mediaId) {
   }
   if (mediaId !== undefined) throw invalidField('body.mediaId', 'Only speaking answers take a recording');
   if (value === undefined) throw invalidField('body.value', 'Required');
-  const optionIds = new Set(
-    (Array.isArray(item.options) ? item.options : [])
-      .map((option) => option?.id)
-      .filter((id) => typeof id === 'string'),
-  );
-  switch (item.type) {
-    case 'multiple_choice':
-      if (typeof value !== 'string' || !optionIds.has(value))
-        throw invalidField('body.value', 'Must be one option ID of this item');
-      return;
-    case 'ordering':
-      if (
-        !Array.isArray(value) ||
-        !value.length ||
-        new Set(value).size !== value.length ||
-        value.some((id) => !optionIds.has(id))
-      ) {
-        throw invalidField('body.value', 'Must list distinct option IDs of this item');
-      }
-      return;
-    case 'writing':
-      if (typeof value !== 'string' || !value.trim())
-        throw invalidField('body.value', 'Must be the written answer text');
-      return;
-    default:
-      // TODO(content): true_false_not_given, matching, short_answer chưa có hợp đồng định dạng đáp án và
-      // grading key (docs chỉ mô tả multiple_choice/ordering). Cần quyết định trước khi cho lưu/chấm các loại này.
-      throw validationError('This item type cannot be answered through this endpoint yet.');
+  if (!ANSWERABLE_TYPES.has(item.type)) {
+    throw validationError('This item type cannot be answered through this endpoint.');
   }
-}
-
-// true/false for an objective item, null when its key format is not supported (never a guessed score).
-// A blank answer is wrong: docs/database-design.md §6 "câu khách quan chưa trả lời tính sai".
-function isCorrect({ type, grading, answer }) {
-  if (type === 'multiple_choice') {
-    if (typeof grading?.answer !== 'string') return null;
-    return answer === grading.answer;
-  }
-  if (type === 'ordering') {
-    const accepted = grading?.acceptedSequences;
-    if (
-      !Array.isArray(accepted) ||
-      !accepted.length ||
-      !accepted.every((sequence) => Array.isArray(sequence) && sequence.every((id) => typeof id === 'string'))
-    )
-      return null;
-    return (
-      Array.isArray(answer) &&
-      accepted.some(
-        (sequence) => sequence.length === answer.length && sequence.every((id, index) => id === answer[index]),
-      )
-    );
-  }
-  return null;
+  const problem = answerProblem(item.type, value, itemChoices(item.type, item.options, item.languageCode));
+  if (problem) throw invalidField('body.value', problem);
 }
 
 // Đúng được trọn item.points, sai/bỏ trống được 0. Section writing/speaking chờ người chấm.
 // A section with an item that cannot be graded automatically also stays pending.
+// decisions-pending §5 (chốt 26/11/2026): section writing/speaking không có câu trả lời nào được chấm 0 ngay khi
+// nộp, để lượt đó vẫn có kết quả cuối; section có ít nhất một câu trả lời vẫn chờ người chấm.
 function gradeObjective(items) {
   const scores = [];
   const sections = new Map();
+  const essays = new Map();
   for (const item of items) {
     if (RUBRIC_SKILLS.has(item.skill)) {
       sections.set(item.sectionId, false);
+      essays.set(item.sectionId, (essays.get(item.sectionId) ?? false) || isAnswered(item));
       continue;
     }
     const correct = isCorrect(item);
     if (correct === null) {
-      // TODO(content): câu khách quan có loại/khóa chấm chưa hỗ trợ (xem validateAnswer) giữ section ở
-      // pending và attempt ở pending_review; cần bổ sung bộ chấm trước khi kết quả cuối được tạo.
+      // Khóa chấm sai định dạng (answer-formats.js): giữ section ở pending thay vì đoán điểm.
       sections.set(item.sectionId, false);
       continue;
     }
     if (!sections.has(item.sectionId)) sections.set(item.sectionId, true);
     if (item.responseId) scores.push({ responseId: item.responseId, points: correct ? item.points : '0' });
   }
-  return { scores, gradedSectionIds: [...sections].filter(([, gradable]) => gradable).map(([id]) => id) };
+  const blankEssays = [...essays].filter(([, answered]) => !answered).map(([id]) => id);
+  return {
+    scores,
+    gradedSectionIds: [...[...sections].filter(([, gradable]) => gradable).map(([id]) => id), ...blankEssays],
+  };
 }
 
 // Tổng hợp theo đúng trigger: module_final lấy trung bình section, periodic lấy trung bình có
@@ -285,8 +243,16 @@ export async function getAssessment({ user, input } = {}) {
   return assessment;
 }
 
-// Câu trả lời lưu được qua saveResponse (speaking bằng mediaId bản ghi âm); loại khác chưa có định dạng đáp án.
-const ANSWERABLE_TYPES = new Set(['multiple_choice', 'ordering', 'writing', 'speaking']);
+// Mọi loại câu đều trả lời được qua saveResponse (speaking bằng mediaId bản ghi âm).
+const ANSWERABLE_TYPES = new Set([
+  'multiple_choice',
+  'true_false_not_given',
+  'ordering',
+  'matching',
+  'short_answer',
+  'writing',
+  'speaking',
+]);
 
 // Nội dung đề của lượt đang làm: section, câu hỏi (prompt/options/stimulus), đáp án đã lưu kèm version để
 // app tự lưu tiếp sau khi mở lại. Chỉ chủ lượt, chỉ khi in_progress và còn giờ; không bao giờ trả khóa chấm,
@@ -324,7 +290,8 @@ export async function getAttemptContent({ user, input } = {}) {
 }
 
 function savedResponse(row) {
-  const hasValue = typeof row.responseValue === 'string' || Array.isArray(row.responseValue);
+  const value = row.responseValue;
+  const hasValue = typeof value === 'string' || (value !== null && typeof value === 'object');
   if (hasValue) return { value: row.responseValue, version: row.responseVersion };
   if (row.responseMediaId) return { mediaId: row.responseMediaId, version: row.responseVersion };
   return null;
@@ -338,9 +305,8 @@ function contentItem(row) {
     points: row.points,
     answerable: ANSWERABLE_TYPES.has(row.type),
     prompt: row.prompt,
-    options: (Array.isArray(row.options) ? row.options : [])
-      .filter((option) => typeof option?.id === 'string' && typeof option?.text === 'string')
-      .map(({ id, text, pinyin }) => ({ id, text, ...(typeof pinyin === 'string' ? { pinyin } : {}) })),
+    // matching adds prompts (the left column); true_false_not_given without options gets the three standard ones.
+    ...itemChoices(row.type, row.options, row.languageCode),
     response: savedResponse(row),
   };
   // Same public stimulus shape as lessons: text, or a media URL; transcripts stay on the server.

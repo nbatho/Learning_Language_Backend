@@ -6,6 +6,7 @@ import {
   get,
   integer,
   object,
+  optional,
   page,
   pagination,
   post,
@@ -19,9 +20,11 @@ import {
 
 // quietStart/quietEnd "HH:mm" theo timezone; bằng nhau = tắt giờ yên lặng.
 const preferences = { enabled: bool, timezone: str(100), quietStart: str(5), quietEnd: str(5) };
+// Minutes before a planned task its study reminder goes out (decisions-pending §10): 0, 5, 10, 15, 30 or 60.
+const reminderLeadMinutes = integer(0, 60);
 
 export const schemas = {
-  NotificationPreferences: object({ ...preferences, version: integer(1) }),
+  NotificationPreferences: object({ ...preferences, reminderLeadMinutes, version: integer(1) }),
   NotificationEvent: object({ id: uuid, type: str(80), scheduledAt: dateTime, status: str(40) }),
 };
 
@@ -30,7 +33,8 @@ export const routes = [
   put('/preferences', 'updatePreferences', 'Cập nhật thông báo', {
     description:
       'Ghi đè toàn bộ tùy chọn, version tăng 1. quietStart/quietEnd dạng HH:mm (24 giờ) theo timezone IANA; bằng nhau là tắt giờ yên lặng. Nhắc rơi vào giờ yên lặng bị bỏ qua (skipped), không dời.',
-    body: object(preferences),
+    // reminderLeadMinutes left out keeps the stored value, so older apps do not reset it.
+    body: object({ ...preferences, reminderLeadMinutes: optional(reminderLeadMinutes) }),
     data: ref('NotificationPreferences'),
   }),
   post('/devices', 'registerDeviceToken', 'Đăng ký thiết bị', {

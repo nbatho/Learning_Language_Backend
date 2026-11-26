@@ -1,6 +1,7 @@
 import { createRepository } from './planner.repository.js';
 import { withTransaction } from '../../database/transaction.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
+import { MAX_ATTEMPTS } from '../assessments/assessments.service.js';
 
 // Mục tiêu, múi giờ, khung rảnh, lập lịch nhiệm vụ, dời buổi và tạm dừng.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
@@ -26,7 +27,11 @@ const MAX_TASK_MINUTES = 180;
 // TODO: Các tham số dưới đây là giá trị tạm, chưa có quyết định sản phẩm: nhắc trước giờ học bao
 // lâu, mỗi thẻ ôn mất bao lâu, buổi ôn ngắn/dài nhất, bước lưới giờ khi xếp từ thời điểm hiện tại.
 // Đổi giá trị chỉ ảnh hưởng các lần xếp/dời sau, không sửa task hoặc nhắc đã tạo.
+// docs/decisions-pending.md §10 (chốt 26/11/2026): các con số dưới đây là chính thức. Thời gian nhắc là mặc định;
+// người học đổi được qua notification preferences (reminderLeadMinutes).
 export const REMINDER_LEAD_MINUTES = 15;
+// §12: luyện phát âm được xếp ngay sau bài học có bài phát âm, cùng ngày nếu còn chỗ.
+export const PRONUNCIATION_MINUTES = 5;
 const REVIEW_SECONDS_PER_CARD = 30;
 const REVIEW_MINUTES = { min: 5, max: 30 };
 const SLOT_STEP_MINUTES = 5;
@@ -391,12 +396,11 @@ function findSlot(windows, busy, length, notBefore) {
 // - Bài học giữ thứ tự: bài đầu hàng đợi không xếp được thì dừng ngày đó, không nhảy cóc. Bài dài
 //   hơn khung rảnh dài nhất hoặc hơn weeklyMinutes không bao giờ xếp được nên bị bỏ qua, không chặn
 //   các bài sau.
-// TODO: Quy tắc phân bổ trên là tạm thời, cần chính sách sản phẩm cho:
-// - nhịp học theo target_date (hiện target_date chỉ là ngày cuối được xếp, không tăng/giảm nhịp
-//   khi còn nhiều/ít bài trước hạn) và cách chia phút giữa ôn tập với bài học;
-// - bài tiên quyết (learning_lesson_prerequisites) ngoài thứ tự unit/position, bài 'supplementary';
-// - lịch kiểm tra (kind 'assessment', assessment_cycle mới chỉ có 'none') và luyện phát âm
-//   (kind 'pronunciation', module chưa triển khai): hiện không xếp hai loại này.
+// - Bài kiểm tra được giao (§12): xếp trước tiên mỗi ngày, trong [opensAt, dueAt], độ dài = thời lượng đề.
+//   Có hạn nộp nên không bị ngân sách tuần/trần ngày chặn (vẫn chiếm phút của ngày/tuần đó).
+// - Luyện phát âm (§12): PRONUNCIATION_MINUTES ngay sau bài học có bài phát âm, cùng ngày, theo ngân sách
+//   như bài học; không còn chỗ thì bỏ qua, không chặn bài sau.
+// Còn ngoài phạm vi: nhịp học theo target_date và bài tiên quyết ngoài thứ tự unit/position.
 function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context, notBefore, capacity }) {
   const dailyCap = Math.ceil(weeklyMinutes / new Set(availability.map(({ weekday }) => weekday)).size);
   // Longest wall-clock stretch of any weekday; availability is sorted by weekday and start.
@@ -422,6 +426,7 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
     if (task.kind === 'review') reviewDays.add(date);
   }
   const lessons = context.lessons.filter(({ minutes }) => minutes <= Math.min(longest, weeklyMinutes));
+  const assessments = (context.assessments ?? []).filter(({ minutes }) => minutes <= longest);
   const created = [];
   let allotted = 0;
   days.forEach((date, index) => {
@@ -430,14 +435,16 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
     if (reviewDays.has(date)) allotted = Math.max(allotted, dueCards);
     if (!windows.length) return;
     const week = mondayOf(date);
-    const place = (kind, minutes, lessonId = null) => {
+    // budget: false for tasks with their own deadline (assessments); after/until bound the slot.
+    const place = (kind, minutes, ids = {}, { budget = true, after = notBefore, until = dayEnds[index] } = {}) => {
       if (created.length >= capacity) return false;
       const usedToday = dayUsed.get(date) ?? 0;
       const fits =
-        minutes <= weeklyMinutes - (weekUsed.get(week) ?? 0) && (usedToday === 0 || minutes <= dailyCap - usedToday);
+        !budget ||
+        (minutes <= weeklyMinutes - (weekUsed.get(week) ?? 0) && (usedToday === 0 || minutes <= dailyCap - usedToday));
       if (!fits) return false;
-      const start = findSlot(windows, busy, minutes * MINUTE_MS, notBefore);
-      if (start === null || start + minutes * MINUTE_MS > dayEnds[index]) return false;
+      const start = findSlot(windows, busy, minutes * MINUTE_MS, Math.max(notBefore, after));
+      if (start === null || start + minutes * MINUTE_MS > Math.min(dayEnds[index], until)) return false;
       const end = start + minutes * MINUTE_MS;
       const at = busy.findIndex(([busyStart]) => busyStart > start);
       busy.splice(at === -1 ? busy.length : at, 0, [start, end]);
@@ -445,13 +452,26 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
       add(weekUsed, week, minutes);
       created.push({
         kind,
-        lesson_id: lessonId,
+        lesson_id: ids.lessonId ?? null,
+        assessment_id: ids.assessmentId ?? null,
+        assignment_id: ids.assignmentId ?? null,
+        pronunciation_task_id: ids.pronunciationTaskId ?? null,
         estimated_minutes: minutes,
         scheduled_at: new Date(start).toISOString(),
         due_at: new Date(end).toISOString(),
       });
       return true;
     };
+    for (let i = 0; i < assessments.length; ) {
+      const { assignmentId, assessmentId, minutes, opensAt, dueAt } = assessments[i];
+      const placed = place('assessment', minutes, { assessmentId, assignmentId }, {
+        budget: false,
+        after: new Date(opensAt).getTime(),
+        until: new Date(dueAt).getTime(),
+      });
+      if (placed) assessments.splice(i, 1);
+      else i += 1;
+    }
     const newlyDue = dueCards - allotted;
     if (newlyDue > 0) {
       const minutes = Math.min(
@@ -460,7 +480,10 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
       );
       if (place('review', minutes)) allotted = dueCards;
     }
-    while (lessons.length && place('lesson', lessons[0].minutes, lessons[0].id)) lessons.shift();
+    while (lessons.length && place('lesson', lessons[0].minutes, { lessonId: lessons[0].id })) {
+      const { pronunciationTaskId } = lessons.shift();
+      if (pronunciationTaskId) place('pronunciation', PRONUNCIATION_MINUTES, { pronunciationTaskId });
+    }
   });
   return created;
 }
@@ -501,6 +524,9 @@ export async function generateTasks({ user, input, pool } = {}) {
       planId: plan.id,
       languageCode: access.languageCode,
       srsEnabled: access.srsEnabled,
+      assessmentEnabled: access.assessmentEnabled,
+      pronunciationEnabled: access.pronunciationEnabled,
+      maxAttempts: MAX_ATTEMPTS,
       lo,
       hi: new Date(dayEnds.at(-1)),
       weekLo: new Date(zone.instant(mondayOf(from))),

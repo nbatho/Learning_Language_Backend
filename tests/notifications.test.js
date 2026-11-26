@@ -186,11 +186,12 @@ test('preferences default, validate HH:mm and IANA zones, and bump version', asy
     timezone: 'Asia/Ho_Chi_Minh',
     quietStart: '22:00',
     quietEnd: '07:00',
+    reminderLeadMinutes: 15,
     version: 1,
   });
   const body = { enabled: false, timezone: 'Europe/London', quietStart: '23:30', quietEnd: '06:15' };
   const updated = (await call('put', '/preferences', body).expect(200)).body.data;
-  assert.deepEqual(updated, { ...body, version: 2 });
+  assert.deepEqual(updated, { ...body, reminderLeadMinutes: 15, version: 2 }, 'an older app keeps the lead time');
   assert.deepEqual((await call('get', '/preferences').expect(200)).body.data, updated);
   const stored = (
     await db.query('SELECT notification_preferences AS p FROM learning.learning_users WHERE id=$1', [identities.learner.id])

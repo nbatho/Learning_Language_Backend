@@ -22,6 +22,7 @@ const PLAN_ORDER = `CASE p.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN
 const OPEN_STATUSES = ['draft', 'active', 'paused'];
 // Titles come only from approved, non-draft content; otherwise a neutral label is shown.
 const TASK_COLUMNS = `t.id, t.plan_id AS "planId", t.kind, t.lesson_id AS "lessonId",
+  t.assessment_id AS "assessmentId", t.pronunciation_task_id AS "pronunciationTaskId",
   t.estimated_minutes AS "estimatedMinutes",
   left(CASE t.kind WHEN 'lesson' THEN coalesce(l.title, 'Bài học')
 WHEN 'assessment' THEN coalesce(a.title, 'Bài kiểm tra')
@@ -90,18 +91,22 @@ FROM stale WHERE d.event_id = stale.id AND d.user_id = $1 AND d.status = 'pendin
 // Existing events are never revived: a conflicting row is left as it is.
 // Giờ yên lặng, giới hạn ≤3 nhắc/ngày và tùy chọn hiện tại được worker áp dụng lúc gửi
 // (notifications.dispatchEvents): nhắc vi phạm bị 'skipped', không dời.
+// leadMinutes is the default; the learner's notification_preferences.reminderLeadMinutes wins (§10).
 async function queueReminders(db, { userId, taskIds, leadMinutes }) {
   await db.query(
     `INSERT INTO learning.learning_notification_events
   (user_id, task_id, type, schedule_version, event_key, scheduled_at, expires_at, next_attempt_at)
 SELECT t.user_id, t.id, 'study_reminder', t.schedule_version,
   t.user_id::text || '/' || t.id::text || '/study_reminder/' || t.schedule_version::text,
-  t.scheduled_at - make_interval(mins => $3), t.due_at, t.scheduled_at - make_interval(mins => $3)
+  t.scheduled_at - lead.span, t.due_at, t.scheduled_at - lead.span
 FROM learning.learning_plan_tasks t
 JOIN learning.learning_study_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status = 'active'
 JOIN learning.learning_users u ON u.id = t.user_id
+CROSS JOIN LATERAL (SELECT make_interval(mins => CASE
+  WHEN jsonb_typeof(u.notification_preferences->'reminderLeadMinutes') = 'number'
+  THEN (u.notification_preferences->>'reminderLeadMinutes')::int ELSE $3 END) AS span) lead
 WHERE t.user_id = $1 AND t.id = ANY($2::uuid[]) AND t.status = 'scheduled'
-  AND t.scheduled_at - make_interval(mins => $3) > now()
+  AND t.scheduled_at - lead.span > now()
   AND u.notification_preferences->'enabled' IS DISTINCT FROM 'false'::jsonb
   AND coalesce(u.notification_preferences->'enabledTypes', '["study_reminder"]'::jsonb) ? 'study_reminder'
 ON CONFLICT DO NOTHING`,
@@ -158,6 +163,17 @@ export function createRepository(db = getPool()) {
                         AND later.reviewed_at > least(t.due_at, now()))
                       THEN due.created_at ELSE due.due_at END) <= t.due_at
                   AND l.course_id = t.course_id AND l.status = 'published' AND l.purpose <> 'assessment_bank')
+          ) WHEN t.kind = 'assessment' THEN (
+            -- Sitting the test: an attempt of the linked assignment started after the task was planned
+            -- and submitted. Its grading completes the assignment separately (assessments recordResult).
+            SELECT min(a.submitted_at) FROM learning.learning_assessment_assignments asg
+            JOIN learning.learning_assessment_attempts a ON a.assignment_id = asg.id
+            WHERE asg.plan_task_id = t.id AND a.user_id = t.user_id AND a.started_at >= t.created_at
+              AND a.submitted_at IS NOT NULL AND a.submitted_at <= now()
+          ) WHEN t.kind = 'pronunciation' THEN (
+            SELECT min(pa.completed_at) FROM learning.learning_pronunciation_attempts pa
+            WHERE pa.task_id = t.pronunciation_task_id AND pa.user_id = t.user_id AND pa.status = 'completed'
+              AND pa.created_at >= t.created_at AND pa.completed_at <= now()
           ) END AS completed_at
           FROM learning.learning_plan_tasks t
           WHERE t.user_id = $1 AND t.status IN ('scheduled', 'missed')
@@ -187,6 +203,10 @@ export function createRepository(db = getPool()) {
             AND COALESCE(c.feature_flags->>'planner', 'true') = 'true') AS "plannerEnabled",
           (lang.enabled AND lang.capabilities->'features'->>'srs' = 'true'
             AND COALESCE(c.feature_flags->>'srs', 'true') = 'true') AS "srsEnabled",
+          (lang.enabled AND lang.capabilities->'features'->>'assessment' = 'true'
+            AND COALESCE(c.feature_flags->>'assessment', 'true') = 'true') AS "assessmentEnabled",
+          (lang.enabled AND lang.capabilities->'features'->>'pronunciation' = 'true'
+            AND COALESCE(c.feature_flags->>'pronunciation', 'true') = 'true') AS "pronunciationEnabled",
           (SELECT u.timezone FROM learning.learning_users u WHERE u.id = $1) AS "userTimezone", now() AS now
         FROM learning.learning_courses c
         JOIN learning.learning_languages lang ON lang.code = c.language_code
@@ -260,7 +280,22 @@ export function createRepository(db = getPool()) {
     // Inputs for the scheduler. lo/hi bound the requested days, weekLo/weekHi the ISO weeks around
     // them (weekly budget); dayEnds are the end instants of each requested day (SRS load).
     async getGenerationContext(params = {}) {
-      const { userId, courseId, planId, languageCode, srsEnabled, lo, hi, weekLo, weekHi, dayEnds, limit } = params;
+      const {
+        userId,
+        courseId,
+        planId,
+        languageCode,
+        srsEnabled,
+        assessmentEnabled = false,
+        pronunciationEnabled = false,
+        maxAttempts = 1,
+        lo,
+        hi,
+        weekLo,
+        weekHi,
+        dayEnds,
+        limit,
+      } = params;
       const { rows: busy } = await db.query(
         `SELECT t.scheduled_at AS "startsAt", t.due_at AS "endsAt"
         FROM learning.learning_plan_tasks t
@@ -277,8 +312,18 @@ export function createRepository(db = getPool()) {
         [planId, userId, weekLo, weekHi],
       );
       // Published lessons in curriculum order, skipping ones completed (any revision) or already planned.
+      // pronunciationTaskId: the lesson's first pronunciation task not planned yet and never completed (§12).
       const { rows: lessons } = await db.query(
-        `SELECT l.id, l.estimated_minutes AS minutes
+        `SELECT l.id, l.estimated_minutes AS minutes,
+          CASE WHEN $5::boolean THEN (SELECT pt.id FROM learning.learning_pronunciation_tasks pt
+            JOIN learning.learning_exercises pe ON pe.id = pt.exercise_id
+            JOIN learning.learning_content_imports pi ON pi.id = pt.import_id AND pi.status = 'approved'
+            WHERE pe.lesson_id = l.id
+              AND NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks pt2
+                WHERE pt2.plan_id = $3 AND pt2.pronunciation_task_id = pt.id AND pt2.status IN ('scheduled', 'completed'))
+              AND NOT EXISTS (SELECT 1 FROM learning.learning_pronunciation_attempts pa
+                WHERE pa.task_id = pt.id AND pa.user_id = $1 AND pa.status = 'completed')
+            ORDER BY pe.position, pt.id LIMIT 1) END AS "pronunciationTaskId"
         FROM learning.learning_lessons l
         JOIN learning.learning_units u ON u.id = l.unit_id
         JOIN learning.learning_content_imports i ON i.id = l.import_id AND i.status = 'approved'
@@ -291,8 +336,30 @@ export function createRepository(db = getPool()) {
             WHERE t.plan_id = $3 AND t.user_id = $1 AND t.status IN ('scheduled', 'completed')
               AND planned.stable_key = l.stable_key)
         ORDER BY u.position, l.position, l.id LIMIT $4`,
-        [userId, courseId, planId, limit],
+        [userId, courseId, planId, limit, pronunciationEnabled],
       );
+      // Open assignments to sit before their due time (§12): not already holding a scheduled task, nothing in
+      // progress or waiting for grading, and either never attempted or failed with an attempt left.
+      let assessments = [];
+      if (assessmentEnabled) {
+        ({ rows: assessments } = await db.query(
+          `SELECT asg.id AS "assignmentId", asg.assessment_id AS "assessmentId", a.duration_minutes AS minutes,
+            asg.opens_at AS "opensAt", asg.due_at AS "dueAt"
+          FROM learning.learning_assessment_assignments asg
+          JOIN learning.learning_assessments a ON a.id = asg.assessment_id AND a.status = 'published'
+            AND EXISTS (SELECT 1 FROM learning.learning_content_imports ci WHERE ci.id = a.import_id AND ci.status = 'approved')
+          LEFT JOIN LATERAL (SELECT x.status, x.passed FROM learning.learning_assessment_attempts x
+            WHERE x.assignment_id = asg.id ORDER BY x.attempt_no DESC LIMIT 1) latest ON true
+          WHERE asg.user_id = $1 AND asg.course_id = $2 AND asg.status = 'assigned'
+            AND asg.due_at > $3 AND asg.opens_at < $4
+            AND NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks lt WHERE lt.id = asg.plan_task_id AND lt.status = 'scheduled')
+            AND (latest.status IS NULL OR (latest.status = 'graded' AND latest.passed = false
+              AND (SELECT count(*) FROM learning.learning_assessment_attempts n
+                WHERE n.assignment_id = asg.id AND n.status <> 'cancelled') < $5))
+          ORDER BY asg.due_at, asg.id LIMIT $6`,
+          [userId, courseId, lo, hi, maxAttempts, limit],
+        ));
+      }
       let dueByDay = dayEnds.map(() => 0);
       if (srsEnabled) {
         // Cumulative: cards of this course due before the end of each day.
@@ -306,7 +373,7 @@ export function createRepository(db = getPool()) {
         );
         dueByDay = rows.map(({ due }) => due);
       }
-      return { busy, planTasks, lessons, dueByDay };
+      return { busy, planTasks, lessons, assessments, dueByDay };
     },
 
     // Undefined when no other scheduled task of an active plan of the learner overlaps [startsAt, endsAt).
@@ -346,19 +413,39 @@ export function createRepository(db = getPool()) {
       const { userId, courseId, planId, expectedVersion, tasks, reminderLeadMinutes } = params;
       const { rows: inserted } = await db.query(
         `INSERT INTO learning.learning_plan_tasks
-          (plan_id, user_id, course_id, kind, lesson_id, scheduled_at, due_at, estimated_minutes)
-        SELECT $3, $1, $2, n.kind, n.lesson_id, n.scheduled_at, n.due_at, n.estimated_minutes
-        FROM jsonb_to_recordset($4::jsonb) AS n(kind text, lesson_id uuid, scheduled_at timestamptz,
-          due_at timestamptz, estimated_minutes integer)
+          (plan_id, user_id, course_id, kind, lesson_id, assessment_id, pronunciation_task_id, scheduled_at, due_at,
+            estimated_minutes)
+        SELECT $3, $1, $2, n.kind, n.lesson_id, n.assessment_id, n.pronunciation_task_id, n.scheduled_at, n.due_at,
+          n.estimated_minutes
+        FROM jsonb_to_recordset($4::jsonb) AS n(kind text, lesson_id uuid, assessment_id uuid, pronunciation_task_id uuid,
+          assignment_id uuid, scheduled_at timestamptz, due_at timestamptz, estimated_minutes integer)
         WHERE NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t
             WHERE t.user_id = $1 AND t.status = 'scheduled' AND t.scheduled_at < n.due_at AND t.due_at > n.scheduled_at
               AND ${HOLDS_SLOT})
           AND (n.lesson_id IS NULL OR NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t
             WHERE t.plan_id = $3 AND t.lesson_id = n.lesson_id AND t.status IN ('scheduled', 'completed')))
+          AND (n.pronunciation_task_id IS NULL OR NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks t
+            WHERE t.plan_id = $3 AND t.pronunciation_task_id = n.pronunciation_task_id
+              AND t.status IN ('scheduled', 'completed')))
+          AND (n.assignment_id IS NULL OR NOT EXISTS (SELECT 1 FROM learning.learning_assessment_assignments asg
+            JOIN learning.learning_plan_tasks t ON t.id = asg.plan_task_id
+            WHERE asg.id = n.assignment_id AND t.status = 'scheduled'))
         RETURNING id`,
         [userId, courseId, planId, JSON.stringify(tasks)],
       );
       if (inserted.length !== tasks.length) return { conflict: 'overlap' };
+      // An assignment points at the task that plans it; a retake task replaces the finished one.
+      const links = tasks.filter((task) => task.assignment_id);
+      if (links.length) {
+        await db.query(
+          `UPDATE learning.learning_assessment_assignments asg SET plan_task_id = t.id
+          FROM jsonb_to_recordset($3::jsonb) AS n(assignment_id uuid, assessment_id uuid, scheduled_at timestamptz)
+          JOIN learning.learning_plan_tasks t ON t.plan_id = $2 AND t.user_id = $1 AND t.kind = 'assessment'
+            AND t.assessment_id = n.assessment_id AND t.scheduled_at = n.scheduled_at AND t.status = 'scheduled'
+          WHERE asg.id = n.assignment_id AND asg.user_id = $1`,
+          [userId, planId, JSON.stringify(links)],
+        );
+      }
       // Confirming a schedule activates a draft plan. Throws 23505 if another plan of the course is active.
       const {
         rows: [plan],
@@ -411,7 +498,7 @@ export function createRepository(db = getPool()) {
           WHERE t.id = $1 AND t.user_id = $2 AND t.schedule_version = $3 AND t.status = 'scheduled'
             AND EXISTS (SELECT 1 FROM learning.learning_study_plans p
               WHERE p.id = t.plan_id AND p.user_id = t.user_id AND p.status = 'active')
-          RETURNING t.id, t.plan_id, t.kind, t.lesson_id, t.assessment_id, t.scheduled_at, t.due_at, t.status,
+          RETURNING t.id, t.plan_id, t.kind, t.lesson_id, t.assessment_id, t.pronunciation_task_id, t.scheduled_at, t.due_at, t.status,
             t.schedule_version, t.estimated_minutes
         )
         SELECT ${TASK_COLUMNS} FROM moved t ${TASK_TITLES}`,

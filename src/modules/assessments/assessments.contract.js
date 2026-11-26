@@ -21,7 +21,10 @@ import {
   values,
 } from '../../shared/contract.js';
 
-const responseValue = { oneOf: [str(50000), array(str(100), 100)] };
+// Text (option ID, short or written answer), option IDs in order (ordering) or { promptId: optionId } (matching).
+const matchingValue = { type: 'object', additionalProperties: str(100), maxProperties: 100 };
+const responseValue = { oneOf: [str(50000), array(str(100), 100), matchingValue] };
+const option = object({ id: str(100), text: str(1000), pinyin: optional(str(200)) });
 // A saved answer: value for text/option answers, mediaId of the recording for speaking items.
 const response = object({ itemId: uuid, value: optional(responseValue), mediaId: optional(uuid) });
 const contentItem = object({
@@ -31,7 +34,9 @@ const contentItem = object({
   points: number(0, 1000000),
   answerable: bool,
   prompt: str(5000),
-  options: array(object({ id: str(100), text: str(1000), pinyin: optional(str(200)) })),
+  options: array(option),
+  // matching only: the left column; each prompt is matched to one option.
+  prompts: optional(array(option)),
   stimulus: optional(object({ type: str(40), text: optional(str(50000)), mediaUrl: optional(str(2048)) })),
   response: nullable(object({ value: optional(responseValue), mediaId: optional(uuid), version: integer() })),
 });
@@ -114,7 +119,7 @@ export const routes = [
   }),
   put('/attempts/:attemptId/responses/:itemId', 'saveResponse', 'Tự lưu đáp án', {
     description:
-      'Gửi value (multiple_choice: option ID; ordering: mảng option ID; writing: văn bản) hoặc, với câu speaking, mediaId của bản ghi âm đã upload qua POST /pronunciation/media (purpose=assessment) và đã complete.',
+      'Gửi value (multiple_choice, true_false_not_given: option ID; ordering: mảng option ID; matching: object { promptId: optionId }; short_answer, writing: văn bản) hoặc, với câu speaking, mediaId của bản ghi âm đã upload qua POST /pronunciation/media (purpose=assessment) và đã complete.',
     body: object({
       value: optional(responseValue),
       mediaId: optional(uuid),

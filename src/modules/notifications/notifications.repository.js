@@ -22,18 +22,32 @@ export async function getPreferences(params = {}, db = getPool()) {
 }
 
 // Ghi đè các trường của contract, giữ enabledTypes; version tăng trong cùng câu lệnh (khóa hàng).
+// reminderLeadMinutes undefined giữ giá trị cũ. Đổi giá trị thì dời luôn các nhắc học chưa gửi; nhắc mà mốc mới
+// đã qua được gửi ngay (vẫn trước giờ học).
 export async function updatePreferences(params = {}, db = getPool()) {
-  const { userId, enabled, timezone, quietStart, quietEnd } = params;
+  const { userId, enabled, timezone, quietStart, quietEnd, reminderLeadMinutes = null } = params;
   const {
     rows: [row],
   } = await db.query(
     `UPDATE learning.learning_users SET notification_preferences = notification_preferences || jsonb_build_object(
       'enabled', $2::boolean, 'timezone', $3::text, 'quietStart', $4::text, 'quietEnd', $5::text,
       'version', coalesce((notification_preferences->>'version')::integer, 1) + 1, 'updatedAt', now())
+      || CASE WHEN $6::int IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('reminderLeadMinutes', $6::int) END
     WHERE id = $1
     RETURNING notification_preferences AS preferences`,
-    [userId, enabled, timezone, quietStart, quietEnd],
+    [userId, enabled, timezone, quietStart, quietEnd, reminderLeadMinutes],
   );
+  if (row && reminderLeadMinutes !== null) {
+    await db.query(
+      `UPDATE learning.learning_notification_events e
+      SET scheduled_at = greatest(now(), t.scheduled_at - make_interval(mins => $2)),
+        next_attempt_at = greatest(now(), t.scheduled_at - make_interval(mins => $2))
+      FROM learning.learning_plan_tasks t
+      WHERE e.user_id = $1 AND e.type = 'study_reminder' AND e.status = 'pending'
+        AND t.id = e.task_id AND t.user_id = e.user_id AND t.status = 'scheduled' AND t.scheduled_at > now()`,
+      [userId, reminderLeadMinutes],
+    );
+  }
   return row?.preferences ?? null;
 }
 
