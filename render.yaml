@@ -1,0 +1,180 @@
+# Render Blueprint: API, two workers and two cron jobs.
+# Secrets use `sync: false`: Render asks for them once, when the Blueprint is first created, for each service.
+# Later edits go through the Dashboard. Workers and cron jobs are not available on the free plan.
+# Spec: https://render.com/docs/blueprint-spec
+
+envVarGroups:
+  # Non-secret settings shared by every service.
+  - name: learning-backend-shared
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DB_SSL
+        value: 'true'
+      - key: PRONUNCIATION_BUCKET
+        value: pronunciation-audio
+
+services:
+  - type: web
+    name: learning-language-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    # Liveness only: a database blip must not restart the API. /health/ready checks the database.
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: learning-backend-shared
+      - key: HOST
+        value: 0.0.0.0
+      # One Render load balancer hop; verify with the procedure in README.md before relying on it.
+      - key: TRUST_PROXY
+        value: '1'
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA_PATH
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+      - key: PASSWORD_RESET_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+  # Grades pronunciation recordings (Azure). With PRONUNCIATION_GRADER=none it only cleans up.
+  - type: worker
+    name: learning-pronunciation-worker
+    runtime: node
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run worker:pronunciation
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: learning-backend-shared
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA_PATH
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: PRONUNCIATION_GRADER
+        sync: false
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: AZURE_SPEECH_REGION
+        sync: false
+
+  # Sends study reminders through FCM. With PUSH_PROVIDER=none it only closes due events.
+  - type: worker
+    name: learning-notification-worker
+    runtime: node
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run worker:notifications
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: learning-backend-shared
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA_PATH
+        sync: false
+      - key: PUSH_PROVIDER
+        sync: false
+      - key: FCM_PROJECT_ID
+        sync: false
+      - key: FCM_CLIENT_EMAIL
+        sync: false
+      - key: FCM_PRIVATE_KEY
+        sync: false
+
+  # Closes abandoned games and submits timed-out assessments every 5 minutes.
+  - type: cron
+    name: learning-expiry-jobs
+    runtime: node
+    region: singapore
+    schedule: '*/5 * * * *'
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run job:games-expiry; npm run job:assessment-expiry
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: learning-backend-shared
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA_PATH
+        sync: false
+
+  # Deletes expired, unused recordings and every recording of deleted accounts from Storage, hourly.
+  - type: cron
+    name: learning-media-cleanup
+    runtime: node
+    region: singapore
+    schedule: '17 * * * *'
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run job:media-cleanup
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: learning-backend-shared
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA_PATH
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

@@ -1,6 +1,6 @@
 # Đưa schema `learning` lên Supabase
 
-Hướng dẫn này áp dụng cho [7 migration](../migrations/README.md) và cấu hình backend hiện tại. Năm file đầu tạo schema cũ; file 006 chuyển dữ liệu về **51 bảng nghiệp vụ, 1 view tiến độ**, thêm một bảng `schema_migrations`. Seed riêng thêm ngôn ngữ zh/en và 13 tính năng trong JSON, chưa thêm khóa học, học liệu hoặc tài khoản. Project Supabase hiện kết nối đã áp dụng đủ sáu migration và seed ngày 23/09/2026; ngày 29/09/2026 đã bổ sung 007, đạt 53 bảng và 7 migration, tắt community cho en/zh. Xem [luyện tập mobile](mobile-practice.md). Các bước dưới đây dùng để tái lập trên database mới hoặc vận hành về sau.
+Hướng dẫn này áp dụng cho [7 migration](../migrations/) và cấu hình backend hiện tại. Năm file đầu tạo schema cũ; file 006 chuyển dữ liệu về **51 bảng nghiệp vụ, 1 view tiến độ**, thêm một bảng `schema_migrations`. Seed riêng thêm ngôn ngữ zh/en và 13 tính năng trong JSON, chưa thêm khóa học, học liệu hoặc tài khoản. Project Supabase hiện kết nối đã áp dụng đủ sáu migration và seed ngày 23/09/2026; ngày 29/09/2026 đã bổ sung 007, đạt 53 bảng và 7 migration, tắt community cho en/zh. Xem [luyện tập mobile](mobile-practice.md). Các bước dưới đây dùng để tái lập trên database mới hoặc vận hành về sau.
 
 ## 1. Lấy thông số kết nối
 

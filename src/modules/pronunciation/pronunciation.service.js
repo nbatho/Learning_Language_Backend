@@ -23,10 +23,20 @@ import * as repository from './pronunciation.repository.js';
 
 // Giới hạn số audio đang chờ upload của một người dùng, tránh tạo object rác hàng loạt.
 const MAX_PENDING_MEDIA = 10;
+const MAX_PRONUNCIATION_MS = 30000;
 const FILE_EXTENSIONS = { 'audio/wav': 'wav' };
 
-function toMedia({ id, status, contentType, sizeBytes, durationMs, expiresAt }, uploadUrl = null) {
-  return { id, status, contentType, sizeBytes, durationMs, uploadUrl, expiresAt: new Date(expiresAt).toISOString() };
+function toMedia({ id, purpose, status, contentType, sizeBytes, durationMs, expiresAt }, uploadUrl = null) {
+  return {
+    id,
+    purpose,
+    status,
+    contentType,
+    sizeBytes,
+    durationMs,
+    uploadUrl,
+    expiresAt: new Date(expiresAt).toISOString(),
+  };
 }
 
 // A fresh signed URL while the upload is still possible; retries never reuse an old one.
@@ -118,14 +128,26 @@ export async function createMedia({ user, input, pool, storage = getStorage() } 
   if (!user?.id) throw unauthorized('Authentication is required.');
   // Fail before writing a row that could never be uploaded.
   storage.requireConfigured();
-  const { contentType, sizeBytes, durationMs, clientRequestId } = input.body;
+  const { contentType, sizeBytes, durationMs, clientRequestId, purpose = 'pronunciation' } = input.body;
+  // Azure grades at most 30 s; recordings for assessment speaking answers may be longer (reviewers listen).
+  if (purpose === 'pronunciation' && durationMs > MAX_PRONUNCIATION_MS) {
+    throw validationError('Invalid request data.', [
+      { field: 'body.durationMs', message: 'Pronunciation recordings are at most 30 seconds' },
+    ]);
+  }
   const scope = 'pronunciation.media';
   const requestId = requestUuid(`pronunciation:${scope}:${clientRequestId}`);
-  const payloadHash = hashPayload({ contentType, sizeBytes, durationMs });
+  // Purpose joins the hash only for assessment uploads, so existing pronunciation retries keep matching.
+  const payloadHash = hashPayload({
+    contentType,
+    sizeBytes,
+    durationMs,
+    ...(purpose === 'assessment' ? { purpose } : {}),
+  });
   const media = await withTransaction(async (client) => {
     const requests = createRequestLog(client);
     const previous = await requests.claim({ userId: user.id, scope, requestId, payloadHash });
-    if (previous !== null) return repository.getMedia({ userId: user.id, mediaId: previous.id }, client);
+    if (previous !== null) return repository.getMedia({ userId: user.id, mediaId: previous.id, purpose: null }, client);
     const pending = await repository.countPendingMedia({ userId: user.id }, client);
     if (pending >= MAX_PENDING_MEDIA)
       throw new AppError(429, 'Too many audio uploads are waiting. Finish or wait for them to expire.');
@@ -138,6 +160,7 @@ export async function createMedia({ user, input, pool, storage = getStorage() } 
         contentType,
         sizeBytes,
         durationMs,
+        purpose,
       },
       client,
     );
@@ -157,7 +180,10 @@ export async function completeMedia({ user, input, pool, storage = getStorage() 
   let rejected = false;
   const media = await withTransaction(async (client) => {
     // The row lock serializes concurrent completes of the same upload.
-    const current = await repository.getMedia({ userId: user.id, mediaId: input.params.mediaId, lock: true }, client);
+    const current = await repository.getMedia(
+      { userId: user.id, mediaId: input.params.mediaId, lock: true, purpose: null },
+      client,
+    );
     if (!current) throw notFound('Audio upload was not found.');
     if (current.status === 'ready' || current.status === 'rejected') return current;
     if (current.status === 'deleted' || current.expired) throw conflict('Audio upload has expired.');
@@ -286,6 +312,18 @@ export async function recordEvaluationFailure({ input, pool } = {}) {
     : await repository.failAttempt({ attemptId, lease, errorCode }, pool);
   if (!attempt) logger.error('pronunciation_lease_lost', { attemptId });
   return attempt;
+}
+
+// Job dọn media (src/jobs/media-cleanup.js): xóa file ghi âm hết hạn không còn dùng và mọi file của tài khoản
+// đã xóa. Xóa trên Storage lỗi thì giữ row để lần chạy sau thử lại. Trả { deleted, failed, full }.
+export async function cleanupMedia({ limit = 100, storage = getStorage(), pool } = {}) {
+  storage.requireConfigured();
+  const media = await repository.listCleanupMedia({ limit }, pool);
+  let deleted = 0;
+  for (const { id, storageKey } of media) {
+    if (await releaseMedia({ mediaId: id, storageKey, storage, pool })) deleted += 1;
+  }
+  return { deleted, failed: media.length - deleted, full: media.length === limit };
 }
 
 // Lượt đã kết thúc thì không giữ giọng nói: xóa object trước, thành công mới đánh dấu media 'deleted'.

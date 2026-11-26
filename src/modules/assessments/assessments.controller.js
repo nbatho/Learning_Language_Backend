@@ -16,6 +16,12 @@ export async function listAssessments(req, res) {
   return sendData(res, result);
 }
 
+// GET /api/v2/assessments/attempts/:attemptId/content — Nội dung đề của lượt đang làm
+export async function getAttemptContent(req, res) {
+  const result = await service.getAttemptContent({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}
+
 // GET /api/v2/assessments/:assessmentId — Chi tiết đề kiểm tra
 export async function getAssessment(req, res) {
   const result = await service.getAssessment({ user: req.user, input: req.validated });

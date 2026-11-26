@@ -3,7 +3,7 @@ import { getPool } from '../../database/pool.js';
 // Every function takes `db` last: the transaction client from a service, or the shared pool by default.
 // Add explicit columns and parameterized SQL ($1, $2, ...); never interpolate user input.
 
-const MEDIA_COLUMNS = `id, status, storage_key AS "storageKey", content_type AS "contentType",
+const MEDIA_COLUMNS = `id, purpose, status, storage_key AS "storageKey", content_type AS "contentType",
   size_bytes::integer AS "sizeBytes", duration_ms AS "durationMs", expires_at AS "expiresAt",
   expires_at <= clock_timestamp() AS expired`;
 
@@ -138,7 +138,7 @@ export async function countPendingMedia(params = {}, db = getPool()) {
     rows: [row],
   } = await db.query(
     `SELECT count(*)::integer AS count FROM learning.learning_media_objects
-    WHERE owner_id = $1 AND purpose = 'pronunciation' AND status = 'pending' AND expires_at > clock_timestamp()`,
+    WHERE owner_id = $1 AND status = 'pending' AND expires_at > clock_timestamp()`,
     [userId],
   );
   return row.count;
@@ -146,27 +146,28 @@ export async function countPendingMedia(params = {}, db = getPool()) {
 
 // Audio phát âm hết hạn sau 24 giờ; consent đã được contract bắt buộc trước khi tới đây.
 export async function insertMedia(params = {}, db = getPool()) {
-  const { id, userId, storageKey, contentType, sizeBytes, durationMs } = params;
+  const { id, userId, storageKey, contentType, sizeBytes, durationMs, purpose = 'pronunciation' } = params;
   const {
     rows: [media],
   } = await db.query(
     `INSERT INTO learning.learning_media_objects
       (id, owner_id, purpose, storage_key, content_type, size_bytes, duration_ms, consented_at, expires_at)
-    VALUES ($1, $2, 'pronunciation', $3, $4, $5, $6, now(), now() + interval '24 hours')
+    VALUES ($1, $2, $7, $3, $4, $5, $6, now(), now() + interval '24 hours')
     RETURNING ${MEDIA_COLUMNS}`,
-    [id, userId, storageKey, contentType, sizeBytes, durationMs],
+    [id, userId, storageKey, contentType, sizeBytes, durationMs, purpose],
   );
   return media;
 }
 
 export async function getMedia(params = {}, db = getPool()) {
-  const { userId, mediaId, lock = false } = params;
+  // purpose null: any purpose (upload/complete). Pronunciation attempts only accept 'pronunciation' media.
+  const { userId, mediaId, lock = false, purpose = 'pronunciation' } = params;
   const {
     rows: [media],
   } = await db.query(
     `SELECT ${MEDIA_COLUMNS} FROM learning.learning_media_objects
-    WHERE id = $1 AND owner_id = $2 AND purpose = 'pronunciation'${lock ? ' FOR UPDATE' : ''}`,
-    [mediaId, userId],
+    WHERE id = $1 AND owner_id = $2 AND ($3::text IS NULL OR purpose = $3)${lock ? ' FOR UPDATE' : ''}`,
+    [mediaId, userId, purpose],
   );
   return media ?? null;
 }
@@ -296,6 +297,28 @@ export async function failAttempt(params = {}, db = getPool()) {
     [attemptId, lease, errorCode],
   );
   return attempt ?? null;
+}
+
+// Media whose file can go (job:media-cleanup), both purposes: every live file of a deleted account, and expired
+// files nothing still needs. Still needed: an assessment answer not purged yet (reviewers listen to it) or a
+// pronunciation attempt the worker has not finished (the worker releases those itself).
+// Expired media can no longer be completed or attached, so nothing races with the deletion.
+export async function listCleanupMedia(params = {}, db = getPool()) {
+  const { limit } = params;
+  const { rows } = await db.query(
+    `SELECT m.id, m.storage_key AS "storageKey"
+    FROM learning.learning_media_objects m JOIN learning.learning_users u ON u.id = m.owner_id
+    WHERE m.status <> 'deleted' AND (
+      u.status = 'deleted' OR (
+        m.expires_at <= clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM learning.learning_assessment_responses r
+          WHERE r.media_id = m.id AND r.purged_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM learning.learning_pronunciation_attempts a
+          WHERE a.media_id = m.id AND a.status IN ('pending', 'processing'))))
+    ORDER BY m.expires_at, m.id LIMIT $1`,
+    [limit],
+  );
+  return rows;
 }
 
 // Gọi sau khi đã xóa object trên Storage; row media giữ lại cho khóa ngoại của lượt phát âm.

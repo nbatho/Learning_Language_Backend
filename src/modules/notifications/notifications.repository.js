@@ -114,6 +114,13 @@ export async function revokeSessionDevices(params = {}, db = getPool()) {
   return revokeWhere(db, 'd.user_id = $1 AND d.session_id = $2', [userId, sessionId]);
 }
 
+// Every device of the user, or every device not registered by `exceptSessionId` (devices registered before
+// sessions were tracked have no session and are always revoked).
+export async function revokeUserDevices(params = {}, db = getPool()) {
+  const { userId, exceptSessionId = null } = params;
+  return revokeWhere(db, 'd.user_id = $1 AND d.session_id IS DISTINCT FROM $2::uuid', [userId, exceptSessionId]);
+}
+
 // Newest first (index learning_notification_history). Undefined when `afterId` is not this user's event.
 export async function listEvents(params = {}, db = getPool()) {
   const { userId, afterId = null, limit } = params;

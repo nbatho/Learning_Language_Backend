@@ -21,7 +21,19 @@ import {
 } from '../../shared/contract.js';
 
 const responseValue = { oneOf: [str(50000), array(str(100), 100)] };
-const response = object({ itemId: uuid, value: responseValue });
+// A saved answer: value for text/option answers, mediaId of the recording for speaking items.
+const response = object({ itemId: uuid, value: optional(responseValue), mediaId: optional(uuid) });
+const contentItem = object({
+  id: uuid,
+  type: str(40),
+  skill: str(40),
+  points: number(0, 1000000),
+  answerable: bool,
+  prompt: str(5000),
+  options: array(object({ id: str(100), text: str(1000), pinyin: optional(str(200)) })),
+  stimulus: optional(object({ type: str(40), text: optional(str(50000)), mediaUrl: optional(str(2048)) })),
+  response: nullable(object({ value: optional(responseValue), mediaId: optional(uuid), version: integer() })),
+});
 
 export const schemas = {
   Assessment: object({
@@ -48,6 +60,16 @@ export const schemas = {
     version: integer(),
     responses: optional(array(response)),
   }),
+  AssessmentContent: object({
+    attemptId: uuid,
+    assessmentId: uuid,
+    expiresAt: dateTime,
+    listeningMaxPlays: nullable(integer(0, 100)),
+    sections: array(
+      object({ id: uuid, skill: str(40), durationMinutes: integer(1), items: array(contentItem, 500) }),
+      10,
+    ),
+  }),
   AssessmentResult: object({
     attemptId: uuid,
     status: str(40),
@@ -72,9 +94,17 @@ export const routes = [
     body: object({ clientRequestId: requestId }),
     data: ref('AssessmentAttempt'),
   }),
+  get('/attempts/:attemptId/content', 'getAttemptContent', 'Nội dung đề của lượt đang làm', {
+    description:
+      'Chỉ chủ lượt làm, khi lượt còn in_progress và chưa hết giờ. Trả section, câu hỏi (prompt, options, stimulus) và đáp án đã lưu kèm version để dùng làm expectedVersion khi tự lưu tiếp. Không có khóa chấm, transcript hay guidance. Câu speaking trả mediaId thay cho value. answerable=false: loại câu chưa có định dạng đáp án (true_false_not_given, matching, short_answer). listeningMaxPlays: số lần nghe tối đa do app áp dụng.',
+    data: ref('AssessmentContent'),
+  }),
   put('/attempts/:attemptId/responses/:itemId', 'saveResponse', 'Tự lưu đáp án', {
+    description:
+      'Gửi value (multiple_choice: option ID; ordering: mảng option ID; writing: văn bản) hoặc, với câu speaking, mediaId của bản ghi âm đã upload qua POST /pronunciation/media (purpose=assessment) và đã complete.',
     body: object({
-      value: responseValue,
+      value: optional(responseValue),
+      mediaId: optional(uuid),
       expectedVersion: integer(),
       clientRequestId: requestId,
     }),

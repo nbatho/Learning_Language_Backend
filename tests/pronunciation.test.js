@@ -9,6 +9,7 @@ import { parseEnv } from '../src/config/env.js';
 import { createStorage } from '../src/integrations/storage.js';
 import { createPronunciationGrader, GraderError } from '../src/integrations/pronunciation-grader.js';
 import { runPronunciationWorkerOnce } from '../src/jobs/pronunciation-worker.js';
+import { runMediaCleanupOnce } from '../src/jobs/media-cleanup.js';
 import * as pronunciation from '../src/modules/pronunciation/pronunciation.service.js';
 import { dataSchemas } from '../src/routes/contracts.js';
 import { requestUuid } from '../src/shared/idempotency.js';
@@ -862,4 +863,96 @@ test('Supabase Storage adapter downloads recordings for the worker', async () =>
   assert.equal(await adapter.download('u1/missing.wav'), null);
   reply = () => new Response('{}', { status: 500 });
   await assert.rejects(adapter.download('u1/m1.wav'), { status: 503 });
+});
+
+test('assessment recordings use the same upload flow, may last longer and never feed pronunciation attempts', async () => {
+  const body = upload({ purpose: 'assessment', durationMs: 120000, clientRequestId: 'assessment-upload' });
+  const media = (await call('post', '/media', body, 'other').expect(201)).body.data;
+  schema(media);
+  assert.equal(media.purpose, 'assessment');
+  // A retry matches; the same request ID for a pronunciation upload is a different payload.
+  assert.equal((await call('post', '/media', body, 'other').expect(201)).body.data.id, media.id);
+  await call('post', '/media', { ...body, purpose: undefined, durationMs: 3200 }, 'other').expect(409);
+  assert.equal((await call('post', '/media', upload()).expect(201)).body.data.purpose, 'pronunciation');
+  await call('post', '/media', upload({ durationMs: 30001 })).expect(422);
+
+  objects.set((await storedRow(media.id)).storageKey, { sizeBytes: 4096, contentType: 'audio/wav' });
+  assert.equal(
+    (await call('post', `/media/${media.id}/complete`, undefined, 'other').expect(200)).body.data.status,
+    'ready',
+  );
+  const misuse = await call('post', '/attempts', attemptBody(fixture.main.tasks[0].id, media.id), 'other').expect(404);
+  assert.match(misuse.body.error.message, /Audio upload was not found/);
+});
+
+test('media cleanup deletes expired unused files and every file of deleted accounts, keeping files still needed', async () => {
+  const gone = (await db.query("INSERT INTO learning.learning_users (display_name) VALUES ('gone') RETURNING id"))
+    .rows[0].id;
+  const row = async (owner, { expired = true, purpose = 'pronunciation', status = 'ready' } = {}) =>
+    add('learning_media_objects', {
+      owner_id: owner,
+      purpose,
+      storage_key: `${owner}/${randomUUID()}.wav`,
+      content_type: 'audio/wav',
+      size_bytes: 4096,
+      duration_ms: 3000,
+      status,
+      // Pronunciation uploads must expire within 24 hours of creation.
+      consented_at: new Date(Date.now() - (expired ? 2 * 86400000 : 0)),
+      created_at: new Date(Date.now() - (expired ? 2 * 86400000 : 0)),
+      expires_at: new Date(Date.now() + (expired ? -86400000 : 3600000)),
+    });
+  const expiredUnused = await row(users.learner, { status: 'pending' });
+  const live = await row(users.learner, { expired: false });
+  const ofDeletedAccount = await row(gone, { expired: false, purpose: 'assessment' });
+  const failing = await row(users.learner);
+  // A pronunciation attempt still waiting for the grader keeps its recording, even past the upload window.
+  const queuedId = await readyMedia();
+  await call('post', '/attempts', attemptBody(fixture.main.tasks[0].id, queuedId)).expect(202);
+  await db.query(
+    `UPDATE learning.learning_media_objects SET created_at = now() - interval '2 days',
+    expires_at = now() - interval '1 day' WHERE id = $1`,
+    [queuedId],
+  );
+  await db.query("UPDATE learning.learning_users SET status = 'deleted', email = NULL WHERE id = $1", [gone]);
+
+  const deletedKeys = [];
+  const fake = {
+    requireConfigured() {},
+    async remove(key) {
+      if (key === failing.storage_key) throw new Error('storage down');
+      deletedKeys.push(key);
+    },
+  };
+  const result = await runMediaCleanupOnce({ storage: fake, pool });
+  assert.ok(result.deleted >= 2);
+  assert.ok(result.failed >= 1);
+  const status = async (id) =>
+    (
+      await db.query(
+        'SELECT status, deleted_at IS NOT NULL AS "hasDeletedAt" FROM learning.learning_media_objects WHERE id = $1',
+        [id],
+      )
+    ).rows[0];
+  assert.deepEqual(await status(expiredUnused.id), { status: 'deleted', hasDeletedAt: true });
+  assert.deepEqual(await status(ofDeletedAccount.id), { status: 'deleted', hasDeletedAt: true });
+  assert.ok(deletedKeys.includes(expiredUnused.storage_key));
+  assert.ok(deletedKeys.includes(ofDeletedAccount.storage_key));
+  assert.equal((await status(live.id)).status, 'ready');
+  assert.equal((await status(queuedId)).status, 'ready');
+  // A failed Storage delete keeps the row so the next run retries it.
+  assert.equal((await status(failing.id)).status, 'ready');
+
+  // Unconfigured Storage fails before touching any row.
+  await assert.rejects(
+    runMediaCleanupOnce({
+      storage: {
+        requireConfigured() {
+          throw new Error('not configured');
+        },
+      },
+      pool,
+    }),
+    /not configured/,
+  );
 });

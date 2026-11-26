@@ -49,6 +49,10 @@ export const routes = [
     body: object(preferences),
     data: ref('UserProfile'),
   }),
+  del('/me', 'deleteAccount', 'Xóa tài khoản', {
+    body: object({ password: optional(str(128)), idToken: optional(str(10000)) }),
+    data: confirmation,
+  }),
   get('/roles', 'listRoles', 'Danh sách vai trò', {
     roles: ['content_admin'],
     query: object({ userId: uuid }),

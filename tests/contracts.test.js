@@ -33,7 +33,7 @@ test('every documented route has a controller, service function, validation sche
       operationCount++;
     }
   }
-  assert.equal(operationCount, 103);
+  assert.equal(operationCount, 106);
 });
 
 test('pronunciation media upload requires consent and an allowed audio file', () => {
@@ -44,7 +44,10 @@ test('pronunciation media upload requires consent and an allowed audio file', ()
   assert.equal(parse({}).success, true);
   assert.equal(parse({ consent: false }).success, false);
   assert.equal(parse({ contentType: 'audio/mp4' }).success, false);
-  assert.equal(parse({ durationMs: 30001 }).success, false);
+  // 30 s is the pronunciation limit, checked by the service; assessment recordings may last up to 5 minutes.
+  assert.equal(parse({ durationMs: 300001 }).success, false);
+  assert.equal(parse({ durationMs: 120000, purpose: 'assessment' }).success, true);
+  assert.equal(parse({ purpose: 'other' }).success, false);
   assert.equal(parse({ sizeBytes: 10485761 }).success, false);
   assert.equal(parse({ durationMs: 0 }).success, false);
 });

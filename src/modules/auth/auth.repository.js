@@ -201,3 +201,74 @@ export async function findActiveIdentity({ userId, sessionId }, db = getPool()) 
   );
   return rows[0];
 }
+
+// Password hash of an active local account, locked until the transaction ends. Undefined for Google-only accounts.
+export async function lockCredentials({ userId }, db = getPool()) {
+  const { rows } = await db.query(
+    `SELECT c.password_hash AS "passwordHash"
+    FROM learning.learning_local_credentials c JOIN learning.learning_users u ON u.id = c.user_id
+    WHERE c.user_id = $1 AND u.status = 'active' FOR UPDATE OF c`,
+    [userId],
+  );
+  return rows[0];
+}
+
+// Changes the password of a signed-in user. Pending reset links stop working and every other session is revoked;
+// the session that made the change stays signed in.
+export async function changePassword({ userId, passwordHash, keepSessionId }, db = getPool()) {
+  await db.query(
+    `UPDATE learning.learning_local_credentials SET password_hash = $2, updated_at = now() WHERE user_id = $1`,
+    [userId, passwordHash],
+  );
+  await db.query(
+    `UPDATE learning.learning_auth_challenges SET consumed_at = now()
+    WHERE user_id = $1 AND kind = 'password_reset' AND consumed_at IS NULL`,
+    [userId],
+  );
+  await revokeUserSessions({ userId, exceptSessionId: keepSessionId }, db);
+}
+
+// Revokes every session of the user, or every session but `exceptSessionId`.
+export async function revokeUserSessions({ userId, exceptSessionId = null }, db = getPool()) {
+  await db.query(
+    `UPDATE learning.learning_auth_sessions SET revoked_at = now()
+    WHERE user_id = $1 AND revoked_at IS NULL AND id IS DISTINCT FROM $2::uuid`,
+    [userId, exceptSessionId],
+  );
+}
+
+// The active account row, locked so deletion cannot race with sign-in, linking or profile changes.
+export async function lockActiveUser({ userId }, db = getPool()) {
+  const { rows } = await db.query(
+    `SELECT u.id,
+      (SELECT i.subject FROM learning.learning_user_identities i
+        WHERE i.user_id = u.id AND i.provider = 'google') AS "googleSubject"
+    FROM learning.learning_users u WHERE u.id = $1 AND u.status = 'active' FOR UPDATE OF u`,
+    [userId],
+  );
+  return rows[0];
+}
+
+// Account deletion: the profile row stays (learning records reference its id) but loses every personal field.
+// Sign-in methods, pending codes and roles are removed and all sessions revoked; email and Google account
+// can register again as a new, unrelated account.
+export async function anonymizeUser({ userId }, db = getPool()) {
+  await db.query(
+    `UPDATE learning.learning_users SET status = 'deleted', email = NULL, display_name = 'Deleted user',
+      preferred_language = NULL,
+      notification_preferences = notification_preferences || '{"enabled": false}'::jsonb,
+      updated_at = now()
+    WHERE id = $1`,
+    [userId],
+  );
+  await db.query('DELETE FROM learning.learning_local_credentials WHERE user_id = $1', [userId]);
+  await db.query('DELETE FROM learning.learning_user_identities WHERE user_id = $1', [userId]);
+  await db.query('DELETE FROM learning.learning_auth_challenges WHERE user_id = $1', [userId]);
+  await db.query('DELETE FROM learning.learning_user_roles WHERE user_id = $1', [userId]);
+  await revokeUserSessions({ userId }, db);
+  await db.query(
+    `INSERT INTO learning.learning_audit_events (actor_id, action, entity_type, entity_id)
+    VALUES ($1, 'user.deleted', 'user', $1)`,
+    [userId],
+  );
+}

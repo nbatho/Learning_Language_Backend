@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { withTransaction } from '../../database/transaction.js';
-import { forbidden, notFound, unauthorized, validationError } from '../../shared/errors/app-error.js';
-import { revokeSessionDevices } from '../notifications/notifications.service.js';
+import { conflict, forbidden, notFound, unauthorized, validationError } from '../../shared/errors/app-error.js';
+import { revokeSessionDevices, revokeUserDevices } from '../notifications/notifications.service.js';
 import { findProfile } from '../users/users.service.js';
 import * as repository from './auth.repository.js';
 import {
@@ -231,6 +231,69 @@ export async function resetPassword({ input }) {
     const challenge = await repository.consumePasswordReset({ secretHash: challengeHash(input.body.token) }, client);
     if (!challenge) throw unauthorized('Password reset token is invalid or expired.');
     await repository.updatePassword({ userId: challenge.userId, passwordHash }, client);
+  });
+  return { success: true };
+}
+
+// Đổi mật khẩu khi đang đăng nhập: cần mật khẩu hiện tại. Giữ phiên hiện tại, thu hồi mọi phiên/thiết bị khác
+// và vô hiệu link đặt lại mật khẩu còn hạn. Sai mật khẩu trả 403 (không phải 401) để app không hiểu nhầm là token hết hạn.
+export async function changePassword({ user, input }) {
+  if (!user.sessionId) throw unauthorized('A session access token is required.');
+  const { currentPassword, newPassword } = input.body;
+  if (currentPassword === newPassword) {
+    throw validationError('Invalid request data.', [
+      { field: 'body.newPassword', message: 'Must differ from the current password' },
+    ]);
+  }
+  const passwordHash = await hashPassword(newPassword);
+  await withTransaction(async (client) => {
+    const credentials = await repository.lockCredentials({ userId: user.id }, client);
+    if (!credentials) throw conflict('This account signs in with Google and has no password.');
+    if (!(await verifyPassword(currentPassword, credentials.passwordHash))) {
+      throw forbidden('Current password is incorrect.');
+    }
+    await repository.changePassword({ userId: user.id, passwordHash, keepSessionId: user.sessionId }, client);
+    await revokeUserDevices({ userId: user.id, exceptSessionId: user.sessionId, db: client });
+  });
+  return { success: true };
+}
+
+// Đăng xuất khỏi mọi thiết bị: thu hồi tất cả phiên (kể cả phiên hiện tại) và token push.
+export async function logoutAll({ user }) {
+  await withTransaction(async (client) => {
+    await repository.revokeUserSessions({ userId: user.id }, client);
+    await revokeUserDevices({ userId: user.id, db: client });
+  });
+  return { success: true };
+}
+
+// Xóa tài khoản (yêu cầu của Google Play cho app có đăng ký tài khoản).
+// Xác nhận lại danh tính: mật khẩu hiện tại, hoặc Google ID token mới của chính tài khoản Google đã liên kết.
+// Hồ sơ bị ẩn danh hóa, phương thức đăng nhập/vai trò bị xóa, mọi phiên và thiết bị bị thu hồi ngay.
+export async function deleteAccount({ user, input }) {
+  const { password, idToken } = input.body ?? {};
+  if (!password && !idToken) {
+    throw validationError('Invalid request data.', [
+      { field: 'body', message: 'Provide password or idToken to confirm' },
+    ]);
+  }
+  // Verify the Google token before opening the transaction: it is a network call.
+  let googleSubject;
+  if (idToken) {
+    const { google } = getAuthContext();
+    googleSubject = (await google.verifyIdToken(idToken)).subject;
+  }
+  await withTransaction(async (client) => {
+    const account = await repository.lockActiveUser({ userId: user.id }, client);
+    if (!account) throw notFound('Active user was not found.');
+    let confirmed = Boolean(googleSubject) && googleSubject === account.googleSubject;
+    if (!confirmed && password) {
+      const credentials = await repository.lockCredentials({ userId: user.id }, client);
+      confirmed = Boolean(credentials) && (await verifyPassword(password, credentials.passwordHash));
+    }
+    if (!confirmed) throw forbidden('Could not confirm this account. Check the password or Google account.');
+    await revokeUserDevices({ userId: user.id, db: client });
+    await repository.anonymizeUser({ userId: user.id }, client);
   });
   return { success: true };
 }

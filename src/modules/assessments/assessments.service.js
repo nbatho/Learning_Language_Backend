@@ -3,6 +3,7 @@ import { createRepository } from './assessments.repository.js';
 import { withTransaction } from '../../database/transaction.js';
 import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
+import { logger } from '../../shared/logger.js';
 
 // Đề, phân công, phiên thi, hạn giờ, tự lưu/nộp bài, rubric, người chấm và yêu cầu xem lại.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
@@ -89,7 +90,16 @@ function toResult({ attempt, sections }) {
 
 // Đáp án phải đúng dạng của loại câu; client không gửi điểm hay đáp án chuẩn.
 // Formats follow docs/mobile-practice.md: one option ID for multiple_choice, option IDs in order for ordering.
-function validateAnswer(item, value) {
+function validateAnswer(item, value, mediaId) {
+  // Speaking answers are a recording (mediaId); every other type answers with value.
+  if (item.type === 'speaking') {
+    if (value !== undefined || !mediaId) {
+      throw invalidField('body.mediaId', 'Speaking answers need the mediaId of an uploaded recording, not value');
+    }
+    return;
+  }
+  if (mediaId !== undefined) throw invalidField('body.mediaId', 'Only speaking answers take a recording');
+  if (value === undefined) throw invalidField('body.value', 'Required');
   const optionIds = new Set(
     (Array.isArray(item.options) ? item.options : [])
       .map((option) => option?.id)
@@ -114,11 +124,6 @@ function validateAnswer(item, value) {
       if (typeof value !== 'string' || !value.trim())
         throw invalidField('body.value', 'Must be the written answer text');
       return;
-    case 'speaking':
-      // TODO(contract): Speaking cần mediaId của learning_media_objects (owner = user, purpose = 'assessment',
-      // status = 'ready', chưa hết hạn). Contract saveResponse chưa nhận mediaId nên chưa lưu được bài nói;
-      // section speaking sẽ không có response để chấm cho tới khi mở rộng API và luồng upload media.
-      throw validationError('Speaking answers need an uploaded recording, which this endpoint does not accept yet.');
     default:
       // TODO(content): true_false_not_given, matching, short_answer chưa có hợp đồng định dạng đáp án và
       // grading key (docs chỉ mô tả multiple_choice/ordering). Cần quyết định trước khi cho lưu/chấm các loại này.
@@ -233,10 +238,77 @@ export async function getAssessment({ user, input } = {}) {
   const assessment = await repository.getAssessment({ assessmentId });
   if (!assessment) throw notFound('Assessment was not found.');
   await requireCourseAccess({ userId: user.id, courseId: assessment.courseId });
-  // TODO(contract): Assessment chỉ có metadata. Người học chưa có API lấy nội dung làm bài (sections, items,
-  // prompt/options/stimuli của exercise, chính sách nghe lại listening_policy) nên chưa làm bài được qua API.
-  // Khi mở rộng contract: chỉ trả nội dung lúc attempt in_progress, không bao giờ trả learning_exercise_keys.
+  // Chỉ metadata: nội dung đề chỉ mở qua getAttemptContent khi đã bắt đầu lượt làm.
   return assessment;
+}
+
+// Câu trả lời lưu được qua saveResponse (speaking bằng mediaId bản ghi âm); loại khác chưa có định dạng đáp án.
+const ANSWERABLE_TYPES = new Set(['multiple_choice', 'ordering', 'writing', 'speaking']);
+
+// Nội dung đề của lượt đang làm: section, câu hỏi (prompt/options/stimulus), đáp án đã lưu kèm version để
+// app tự lưu tiếp sau khi mở lại. Chỉ chủ lượt, chỉ khi in_progress và còn giờ; không bao giờ trả khóa chấm,
+// transcript hay guidance. Nộp bài xong thì đề đóng lại.
+export async function getAttemptContent({ user, input } = {}) {
+  const { attemptId } = input.params;
+  return withTransaction(async (client) => {
+    const repository = createRepository(client);
+    const attempt = await repository.lockAttempt({ attemptId, userId: user.id });
+    if (!attempt) throw attemptNotFound();
+    if (attempt.assignmentStatus === 'cancelled') throw assignmentClosed();
+    if (attempt.status !== 'in_progress') throw conflict('The exam content closes once the attempt is submitted.');
+    if (attempt.timedOut) throw conflict('Time is up. Submit the attempt to record the saved answers.');
+    await requireCourseAccess({ userId: user.id, courseId: attempt.courseId }, client);
+
+    const rows = await repository.listAttemptContent({ attemptId, assessmentId: attempt.assessmentId });
+    const policy = await repository.getListeningPolicy({ assessmentId: attempt.assessmentId });
+    const sections = [];
+    for (const row of rows) {
+      let section = sections.at(-1);
+      if (section?.id !== row.sectionId) {
+        section = { id: row.sectionId, skill: row.sectionSkill, durationMinutes: row.sectionMinutes, items: [] };
+        sections.push(section);
+      }
+      section.items.push(contentItem(row));
+    }
+    return {
+      attemptId: attempt.id,
+      assessmentId: attempt.assessmentId,
+      expiresAt: attempt.expiresAt,
+      listeningMaxPlays: Number.isInteger(policy.maxPlays) && policy.maxPlays >= 0 ? policy.maxPlays : null,
+      sections,
+    };
+  });
+}
+
+function savedResponse(row) {
+  const hasValue = typeof row.responseValue === 'string' || Array.isArray(row.responseValue);
+  if (hasValue) return { value: row.responseValue, version: row.responseVersion };
+  if (row.responseMediaId) return { mediaId: row.responseMediaId, version: row.responseVersion };
+  return null;
+}
+
+function contentItem(row) {
+  const item = {
+    id: row.itemId,
+    type: row.type,
+    skill: row.skill,
+    points: row.points,
+    answerable: ANSWERABLE_TYPES.has(row.type),
+    prompt: row.prompt,
+    options: (Array.isArray(row.options) ? row.options : [])
+      .filter((option) => typeof option?.id === 'string' && typeof option?.text === 'string')
+      .map(({ id, text, pinyin }) => ({ id, text, ...(typeof pinyin === 'string' ? { pinyin } : {}) })),
+    response: savedResponse(row),
+  };
+  // Same public stimulus shape as lessons: text, or a media URL; transcripts stay on the server.
+  const stimulus = row.stimulus;
+  if (stimulus?.type === 'text' && typeof stimulus.text === 'string') {
+    item.stimulus = { type: 'text', text: stimulus.text };
+  } else if (['audio', 'image'].includes(stimulus?.type)) {
+    const mediaUrl = stimulus.mediaUrl ?? stimulus.mediaPath;
+    if (typeof mediaUrl === 'string' && mediaUrl) item.stimulus = { type: stimulus.type, mediaUrl };
+  }
+  return item;
 }
 
 // Liệt kê bài kiểm tra được giao.
@@ -300,8 +372,14 @@ export async function startAttempt({ user, input } = {}) {
 export async function saveResponse({ user, input } = {}) {
   const { attemptId, itemId } = input.params;
   const { value, expectedVersion } = input.body;
+  const mediaId = input.body.mediaId?.toLowerCase();
   const clientRequestId = requestUuid(input.body.clientRequestId);
-  const payloadHash = hashPayload({ attemptId, itemId, value, expectedVersion });
+  // mediaId joins the hash only for recordings, so receipts of text/option answers keep matching.
+  const payloadHash = hashPayload(
+    mediaId === undefined
+      ? { attemptId, itemId, value, expectedVersion }
+      : { attemptId, itemId, mediaId, expectedVersion },
+  );
   return withTransaction(async (client) => {
     const repository = createRepository(client);
     // Locking the attempt serializes autosave with submit and with other devices.
@@ -322,13 +400,22 @@ export async function saveResponse({ user, input } = {}) {
     if (attempt.timedOut) throw conflict('Time is up; answers can no longer change.');
     const item = await repository.getItem({ assessmentId: attempt.assessmentId, itemId });
     if (!item) throw notFound('Item is not part of this assessment.');
-    validateAnswer(item, value);
+    validateAnswer(item, value, mediaId);
+    if (mediaId !== undefined) {
+      // Checked here for clear errors; the response trigger and foreign key enforce the same rules.
+      const media = await repository.getAnswerMedia({ userId: user.id, mediaId, attemptId, itemId });
+      if (!media) throw notFound('Recording was not found.');
+      if (media.status !== 'ready') throw conflict('Recording upload is not complete.');
+      if (media.expired) throw conflict('Recording upload has expired.');
+      if (media.usedElsewhere) throw conflict('This recording was already used for another answer.');
+    }
     const saved = await repository.saveResponse({
       attemptId,
       assessmentId: attempt.assessmentId,
       userId: user.id,
       itemId,
       value,
+      mediaId,
       expectedVersion,
     });
     if (!saved) throw versionConflict();
@@ -363,18 +450,16 @@ export async function submitAttempt({ user, input } = {}) {
       if (attempt.status !== 'in_progress') throw conflict('This attempt can no longer be submitted.');
       if (attempt.assignmentStatus === 'cancelled') throw assignmentClosed();
 
-      const { scores, gradedSectionIds } = gradeObjective(
-        await repository.listGradingItems({ attemptId, assessmentId: attempt.assessmentId }),
+      const submitted = await finalizeAttempt(
+        { attemptId, assessmentId: attempt.assessmentId, clientRequestId },
+        client,
       );
-      await repository.submitAttempt({ attemptId, assessmentId: attempt.assessmentId, scores, gradedSectionIds });
       // TODO(policy): docs nói submit "tạo phân công phần tự luận" nhưng chưa có quy tắc chọn người chấm;
       // section writing/speaking chờ content_admin gọi assignReviewer.
-      // TODO(policy): section writing/speaking không có response (bỏ trống, hoặc speaking chưa lưu được) chưa có
+      // TODO(policy): section writing/speaking không có response (bỏ trống) chưa có
       // cách ghi nhận "không nộp bài" để chấm (rubric_scores cần response_id) nên section đó giữ pending.
       // TODO(policy): chưa định nghĩa khi nào assignment chuyển 'completed' (khi nộp, khi graded hay khi hết
       // lượt thi lại) và có đồng bộ plan_task không; assignment giữ nguyên trạng thái.
-      const submitted = await recordResult({ attemptId, submit: true }, client);
-      await repository.recordActivity({ attemptId, clientRequestId });
       return toAttempt(submitted, await repository.listResponses({ attemptId }));
     });
   } catch (error) {
@@ -382,6 +467,47 @@ export async function submitAttempt({ user, input } = {}) {
     if (isUniqueViolation(error, 'client_request_id')) throw idempotencyConflict();
     throw error;
   }
+}
+
+// Chấm phần khách quan, ghi kết quả và activity của một lượt đã khóa trong transaction `db`.
+// Dùng chung cho nộp tay và job hết giờ để hai đường chấm không bao giờ lệch nhau.
+async function finalizeAttempt({ attemptId, assessmentId, clientRequestId }, db) {
+  const repository = createRepository(db);
+  const { scores, gradedSectionIds } = gradeObjective(await repository.listGradingItems({ attemptId, assessmentId }));
+  await repository.submitAttempt({ attemptId, assessmentId, scores, gradedSectionIds });
+  const submitted = await recordResult({ attemptId, submit: true }, db);
+  await repository.recordActivity({ attemptId, clientRequestId });
+  return submitted;
+}
+
+// Job hết giờ (src/jobs/assessment-expiry.js): nộp thay các lượt in_progress đã quá expires_at mà người học
+// không nộp. Chỉ chốt đáp án đã lưu (lưu sau expires_at đã bị chặn), submitted_at = expires_at, giống nộp tay
+// sau khi hết giờ. Mỗi lượt một transaction; lượt lỗi được ghi log và bỏ qua để không chặn các lượt khác.
+// Assignment đã hủy không được nộp thay (giống submitAttempt). Trả { submitted, failed }.
+export async function expireOverdueAttempts({ limit = 100, pool } = {}) {
+  const candidates = await createRepository(pool).listOverdueAttempts({ limit });
+  let submitted = 0;
+  let failed = 0;
+  for (const attemptId of candidates) {
+    try {
+      const done = await withTransaction(async (client) => {
+        const repository = createRepository(client);
+        // Re-check under the row lock: the learner or another job run may have submitted it meanwhile.
+        const attempt = await repository.lockAttempt({ attemptId });
+        if (!attempt || attempt.status !== 'in_progress' || !attempt.timedOut) return false;
+        if (attempt.assignmentStatus === 'cancelled') return false;
+        // Stable per attempt, so the learning activity is never recorded twice.
+        const clientRequestId = requestUuid(`assessment.expiry:${attemptId}`);
+        await finalizeAttempt({ attemptId, assessmentId: attempt.assessmentId, clientRequestId }, client);
+        return true;
+      }, pool);
+      if (done) submitted += 1;
+    } catch (error) {
+      failed += 1;
+      logger.error('assessment_expiry_failed', { attemptId, error: error?.code ?? error?.name });
+    }
+  }
+  return { submitted, failed };
 }
 
 // Lấy kết quả chỉ khi đủ điều kiện công bố.

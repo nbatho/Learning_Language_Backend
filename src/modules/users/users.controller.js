@@ -39,3 +39,9 @@ export async function revokeRole(req, res) {
   const result = await service.revokeRole({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
+
+// DELETE /api/v2/users/me — Xóa tài khoản (xác nhận bằng mật khẩu hoặc Google ID token)
+export async function deleteAccount(req, res) {
+  const result = await service.deleteAccount({ user: req.user, input: req.validated });
+  return sendData(res, result);
+}

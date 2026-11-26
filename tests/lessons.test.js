@@ -198,13 +198,14 @@ test('language and course flags apply to lesson and exercise skills, including m
   finally { await db.query("UPDATE learning.learning_courses SET feature_flags='{}' WHERE id=$1", [en.id]); }
 });
 
-test('the lessons progress alias returns the same personal history as the progress module', async () => {
+test('lesson progress is served only by the lessons route with the personal history', async () => {
   const row = await lesson();
   await complete(row);
   const data = (await get(`/${row.id}/progress`).expect(200)).body.data;
-  const canonical = (await request(app).get(`/api/v2/progress/lessons/${row.id}`)
-    .set('Authorization', 'Bearer learner').expect(200)).body.data;
-  assert.deepEqual(data, canonical);
+  // The duplicate progress route was removed; only /lessons/:lessonId/progress serves this data.
+  await request(app).get(`/api/v2/progress/lessons/${row.id}`).set('Authorization', 'Bearer learner').expect(404);
+  assert.deepEqual(Object.keys(data).sort(), ['attemptCount', 'bestScore', 'completedAt', 'lessonId', 'status']);
+  assert.equal(data.lessonId, row.id);
   assert.equal(data.status, 'completed');
   assert.equal(data.bestScore, 100);
   assert.equal(data.attemptCount, 1);
