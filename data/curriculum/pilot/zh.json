@@ -1,0 +1,57 @@
+{
+  "language": "zh",
+  "framework": "hsk",
+  "courseTitle": "HSK 3.0 nền tảng · Học thử",
+  "unitTitle": "Gặp gỡ và giới thiệu",
+  "lesson": {
+    "key": "ZH03",
+    "title": "Giới thiệu bản thân",
+    "objective": "Tự giới thiệu tên, quốc tịch và vai trò bằng 叫 (jiào) và 是 (shì).",
+    "blocks": [
+      { "type": "context", "text": "Khi gặp bạn mới, dùng 我叫… (Wǒ jiào…) để nói tên. Dùng 我是… (Wǒ shì…) trước danh từ chỉ quốc tịch hoặc vai trò." },
+      { "type": "example", "text": "A: 你好！你叫什么名字？\nNǐ hǎo! Nǐ jiào shénme míngzi? — Chào bạn! Bạn tên gì?\nB: 我叫安。我是越南人。我是学生。\nWǒ jiào Ān. Wǒ shì Yuènán rén. Wǒ shì xuésheng. — Mình tên An. Mình là người Việt Nam. Mình là học sinh." },
+      { "type": "strategy", "text": "Xác định thông tin cần nói. Tên riêng đi sau 叫 (jiào). Quốc tịch hoặc vai trò đi sau 是 (shì). Để trả lời phủ định, đặt 不 (bù) trước 是. 不 đọc thành bú trước âm tiết thanh bốn như shì." }
+    ]
+  },
+  "grammar": {
+    "key": "pilot-shi-and-jiao",
+    "title": "Dùng 是 và 叫 khi giới thiệu",
+    "explanation": "Dùng chủ ngữ + 叫 + tên để nói tên và chủ ngữ + 是 + danh từ để nói vai trò hoặc quốc tịch. Dùng 不是 (bú shì) để phủ định. Lỗi thường gặp khi giới thiệu vai trò là nói 我叫学生. Hãy nói 我是学生.",
+    "examples": [
+      "我叫安。Wǒ jiào Ān. — Tôi tên An.",
+      "我是学生。Wǒ shì xuésheng. — Tôi là học sinh.",
+      "我不是老师。Wǒ bú shì lǎoshī. — Tôi không phải giáo viên."
+    ]
+  },
+  "practice": [
+    { "prompt": "Điền từ để nói “Tôi tên An”: 我 ___ 安。", "options": ["是", "叫", "有"], "pinyin": ["shì", "jiào", "yǒu"], "answer": 1, "explanation": "我叫安 (Wǒ jiào Ān) dùng 叫 trước tên riêng." },
+    { "prompt": "Điền từ để nói “Tôi là học sinh”: 我 ___ 学生。", "options": ["叫", "在", "是"], "pinyin": ["jiào", "zài", "shì"], "answer": 2, "explanation": "我是学生 (Wǒ shì xuésheng) dùng 是 trước danh từ chỉ vai trò." },
+    { "prompt": "Chọn câu có nghĩa “Tôi không phải giáo viên”.", "options": ["我不是老师。", "我是老师。", "我叫老师。"], "pinyin": ["Wǒ bú shì lǎoshī.", "Wǒ shì lǎoshī.", "Wǒ jiào lǎoshī."], "answer": 0, "explanation": "Đặt 不 trước 是 để phủ định. 不是 đọc bú shì." },
+    { "prompt": "Chọn câu hỏi tên.", "options": ["你是学生吗？", "你叫什么名字？", "你是越南人吗？"], "pinyin": ["Nǐ shì xuésheng ma?", "Nǐ jiào shénme míngzi?", "Nǐ shì Yuènán rén ma?"], "answer": 1, "explanation": "你叫什么名字？ (Nǐ jiào shénme míngzi?) nghĩa là “Bạn tên gì?”." },
+    { "prompt": "Điền từ để nói “Cô ấy là người Việt Nam”: 她 ___ 越南人。", "options": ["不叫", "叫", "是"], "pinyin": ["bú jiào", "jiào", "shì"], "answer": 2, "explanation": "越南人 chỉ quốc tịch, nên dùng 是: Tā shì Yuènán rén." }
+  ],
+  "assessment": {
+    "title": "Kiểm tra định kỳ · Giới thiệu bản thân",
+    "sections": [
+      { "skill": "grammar", "minutes": 7, "questions": [
+        { "prompt": "Điền từ để nói “Cậu ấy tên Lý Minh”: 他 ___ 李明。", "options": ["是", "叫", "有"], "pinyin": ["shì", "jiào", "yǒu"], "answer": 1, "explanation": "叫 đứng trước tên 李明 (Lǐ Míng)." },
+        { "prompt": "Chọn câu có nghĩa “Cô ấy là giáo viên”.", "options": ["她不是老师。", "她叫老师。", "她是老师。"], "pinyin": ["Tā bú shì lǎoshī.", "Tā jiào lǎoshī.", "Tā shì lǎoshī."], "answer": 2, "explanation": "是 đứng trước vai trò 老师 (lǎoshī)." },
+        { "prompt": "Điền cụm từ để nói “Tôi không phải người Trung Quốc”: 我 ___ 中国人。", "options": ["不是", "是", "不叫"], "pinyin": ["bú shì", "shì", "bú jiào"], "answer": 0, "explanation": "不是 (bú shì) phủ định danh từ 中国人 (Zhōngguó rén)." },
+        { "prompt": "Câu nào dùng để hỏi bạn có phải là học sinh không?", "options": ["你叫什么名字？", "你是学生吗？", "我是学生吗？"], "pinyin": ["Nǐ jiào shénme míngzi?", "Nǐ shì xuésheng ma?", "Wǒ shì xuésheng ma?"], "answer": 1, "explanation": "Với chủ ngữ 你, đặt 吗 cuối câu để hỏi xác nhận." }
+      ] },
+      { "skill": "vocabulary", "minutes": 4, "questions": [
+        { "prompt": "名字 (míngzi) có nghĩa là gì?", "options": ["Tên", "Quốc tịch", "Bạn bè"], "answer": 0, "explanation": "名字 (míngzi) nghĩa là tên." },
+        { "prompt": "Từ nào có nghĩa là “người Việt Nam”?", "options": ["老师", "中国人", "越南人"], "pinyin": ["lǎoshī", "Zhōngguó rén", "Yuènán rén"], "answer": 2, "explanation": "越南 (Yuènán) là Việt Nam, 人 (rén) là người." }
+      ] },
+      { "skill": "reading", "minutes": 9,
+        "text": "你好！我叫林美。我是越南人，我是学生。这是王老师。她是中国人。\nNǐ hǎo! Wǒ jiào Lín Měi. Wǒ shì Yuènán rén, wǒ shì xuésheng. Zhè shì Wáng lǎoshī. Tā shì Zhōngguó rén.",
+        "questions": [
+          { "prompt": "Người đang giới thiệu tên là gì?", "options": ["王老师", "林美", "李明"], "pinyin": ["Wáng lǎoshī", "Lín Měi", "Lǐ Míng"], "answer": 1, "explanation": "我叫林美 (Wǒ jiào Lín Měi) cho biết tên người nói." },
+          { "prompt": "Lâm Mỹ là người nước nào?", "options": ["Việt Nam", "Trung Quốc", "Không nêu"], "answer": 0, "explanation": "Lâm Mỹ nói 我是越南人 (Wǒ shì Yuènán rén)." },
+          { "prompt": "Lâm Mỹ giới thiệu mình là gì?", "options": ["Giáo viên", "Nhân viên", "Học sinh"], "answer": 2, "explanation": "我是学生 (Wǒ shì xuésheng) nghĩa là tôi là học sinh." },
+          { "prompt": "Ai là người Trung Quốc?", "options": ["Cô Vương", "Lâm Mỹ", "Cả hai"], "answer": 0, "explanation": "她是中国人 (Tā shì Zhōngguó rén) nói về cô Vương." }
+        ]
+      }
+    ]
+  }
+}

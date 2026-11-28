@@ -13,12 +13,13 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # Runtime code, migrations/seeds for `npm run db:migrate` / `db:seed`, and the OpenAPI file served at /openapi.yaml.
-# data/ (dictionary imports, ~22 MB) stays out: imports run from a developer machine.
+# Include learner-facing audio only. Imports run from a developer machine.
 COPY src ./src
 COPY scripts ./scripts
 COPY migrations ./migrations
 COPY seeds ./seeds
 COPY docs/openapi.yaml ./docs/openapi.yaml
+COPY data/curriculum/foundation/audio ./data/curriculum/foundation/audio
 
 USER node
 EXPOSE 3000

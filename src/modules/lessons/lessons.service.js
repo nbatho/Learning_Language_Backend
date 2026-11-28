@@ -5,6 +5,8 @@ import { isFeatureEnabled } from '../features/feature-catalog.js';
 import * as progress from '../progress/progress.service.js';
 import * as repository from './lessons.repository.js';
 
+const LEARNER_BLOCK_TYPES = new Set(['text', 'vocabulary_intro', 'context', 'example', 'strategy']);
+
 // Nội dung bài học, học liệu nghe/đọc, điều kiện mở bài và revision.
 
 // Liệt kê bài học theo khóa hoặc mô-đun.
@@ -148,6 +150,7 @@ function validatePublication(lesson) {
 
 function lessonResponse(lesson) {
   // Only these fields are public; answer keys, transcript and arbitrary metadata stay on the server.
+  const { objective, blocks } = lesson.content;
   const stimuli = Array.isArray(lesson.content.stimuli) ? lesson.content.stimuli : [];
   return {
     id: lesson.id,
@@ -157,6 +160,13 @@ function lessonResponse(lesson) {
     contentVersion: lesson.contentVersion,
     status: lesson.status,
     content: {
+      ...(typeof objective === 'string' && objective.trim() && objective.length <= 2000 ? { objective } : {}),
+      ...(Array.isArray(blocks) ? {
+        blocks: blocks
+          .filter((block) => LEARNER_BLOCK_TYPES.has(block?.type) &&
+            typeof block.text === 'string' && block.text.trim() && block.text.length <= 10000)
+          .map(({ type, text }) => ({ type, text })),
+      } : {}),
       stimuli: stimuli
         .filter((stimulus) => stimulus && ['text', 'audio', 'image'].includes(stimulus.type))
         .map((stimulus) =>

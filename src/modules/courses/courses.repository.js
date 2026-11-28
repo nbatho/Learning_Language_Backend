@@ -48,7 +48,9 @@ export async function listUnits(params = {}, db = getPool()) {
     FROM learning.learning_units u
     JOIN learning.learning_courses c ON c.id = u.course_id
     JOIN learning.learning_languages l ON l.code = c.language_code
+    LEFT JOIN learning.learning_content_imports i ON i.id = u.import_id
     WHERE u.course_id = $1 AND ${VISIBLE_COURSE}
+      AND (u.import_id IS NULL OR i.status = 'approved')
     ORDER BY u.position`,
     [params.courseId],
   );

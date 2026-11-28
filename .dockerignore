@@ -9,7 +9,12 @@ node_modules
 certificates
 *.pem
 *.crt
-data
+data/*
+!data/curriculum/
+data/curriculum/*
+!data/curriculum/foundation/
+data/curriculum/foundation/*
+!data/curriculum/foundation/audio/
 tests
 coverage
 logs

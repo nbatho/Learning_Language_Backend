@@ -130,16 +130,20 @@ test('listing follows unit and lesson positions, paginates without gaps and only
   assert.deepEqual((await get(`?courseId=${empty.id}`).expect(200)).body.data, { items: [], nextCursor: null });
 });
 
-test('lesson content whitelists public stimuli and hides keys, metadata and audio text/transcripts', async () => {
+test('lesson content whitelists public blocks and stimuli and hides keys, metadata and audio text/transcripts', async () => {
   for (const owner of [en, zh]) {
-    const row = await lesson(owner, { content: { answer: 'private', grading: { answer: 'private' }, stimuli: [
+    const row = await lesson(owner, { content: { answer: 'private', grading: { answer: 'private' },
+      objective: 'Public objective', blocks: [
+        { type: 'text', text: 'Public block', solution: 'private' },
+        { type: 'answer', text: 'private' },
+      ], stimuli: [
       { id: randomUUID(), type: 'text', text: 'Public reading', transcript: 'private', metadata: { answer: 'private' } },
       { type: 'audio', mediaPath: '/audio/lesson.mp3', text: 'private', transcript: 'private', metadata: { answer: 'private' } },
       { type: 'image', mediaUrl: 'https://example.invalid/lesson.png', transcript: 'private' },
     ] } });
     const data = (await get(`/${row.id}`).expect(200)).body.data;
     assert.ok(z.fromJSONSchema(dataSchemas.Lesson).safeParse(data).success);
-    assert.deepEqual(data.content, { stimuli: [
+    assert.deepEqual(data.content, { objective: 'Public objective', blocks: [{ type: 'text', text: 'Public block' }], stimuli: [
       { type: 'text', text: 'Public reading' }, { type: 'audio', mediaUrl: '/audio/lesson.mp3' },
       { type: 'image', mediaUrl: 'https://example.invalid/lesson.png' },
     ] });

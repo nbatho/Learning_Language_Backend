@@ -1,0 +1,55 @@
+[
+  {
+    "unit": 1, "key": "en-periodic-1", "kind": "periodic", "title": "Định kỳ 1 · Đặt chỗ và thói quen học tập",
+    "listening": {
+      "lines": ["Hello. I'd like to reserve a study room for Thursday morning.", "The West Room is free at eleven. It is on the third floor.", "That's fine. Should I bring my student card?", "Yes, please show it at the desk. You can use the room for thirty minutes."],
+      "questions": [["Which day does the learner want?", "Thursday", "Tuesday", "Friday"], ["What time is the room available?", "Eleven", "Ten", "Twelve"], ["How long can the learner use the room?", "Thirty minutes", "Twenty minutes", "One hour"]]
+    },
+    "reading": {
+      "text": "Jules and Imani meet in the college café after Tuesday's lab. They compare their notes for twenty minutes. Imani writes down anything they cannot explain, and on Wednesday Jules takes the list to their tutor.",
+      "questions": [["Where do they meet?", "The college café", "The library", "The lab"], ["How long do they compare notes?", "Twenty minutes", "Thirty minutes", "One hour"], ["Who takes the list to the tutor?", "Jules", "Imani", "Both students"]]
+    },
+    "grammar": [["Imani ___ her notes after each lab.", "checks", "check", "checking"], ["I booked a room. ___ room has two desks.", "The", "An", "Some"]],
+    "vocabulary": [["What is a person doing when they reserve a room?", "Booking it for later", "Leaving it", "Cleaning it"], ["What does a tutor do?", "Helps learners study", "Delivers parcels", "Repairs furniture"]]
+  },
+  {
+    "unit": 1, "key": "en-final-1", "kind": "module_final", "title": "Cuối mô-đun 1 · Học tập trong khuôn viên",
+    "listening": {
+      "lines": ["Welcome to the campus resource centre. We're on the ground floor of the Hall Building. Bring your student card if you want to borrow a laptop. Laptops are free to borrow for two hours. The printing desk opens at eight thirty. This week, the centre closes at four on Wednesday for a staff meeting. Please return all equipment before we close."],
+      "questions": [["On which floor is the centre?", "The ground floor", "The first floor", "The third floor"], ["What do laptop borrowers need?", "A student card", "A tutor's note", "A printed ticket"], ["How long can a laptop be borrowed for free?", "Two hours", "One hour", "Three hours"], ["When does the printing desk open?", "Eight thirty", "Eight", "Nine thirty"], ["Why does the centre close early on Wednesday?", "A staff meeting", "A power cut", "A training class"]]
+    },
+    "reading": {
+      "text": "In February, a class started a weekly study table in the East Library. It runs on Mondays from twelve to one. Each week, a volunteer brings a short reading and two questions. The first session attracted nine students. The team records attendance, but it does not collect names. Students who want to volunteer can email the library by Friday.",
+      "questions": [["In which month did the study table start?", "February", "January", "March"], ["On which day does the table meet?", "Monday", "Tuesday", "Friday"], ["How many questions does the volunteer bring?", "Two", "One", "Nine"], ["How many students came to the first session?", "Nine", "Two", "Twelve"], ["Which information does the team record?", "Attendance", "Names", "Home addresses"]]
+    },
+    "writing": "Write 45–70 words to a classmate about a weekly study meeting. Say where and when you meet, what the group does, and why you find it useful.",
+    "speaking": "Speak in English for 45–75 seconds. Describe a place where you like to study. Say where it is, when you go there, and give a reason and an example."
+  },
+  {
+    "unit": 2, "key": "en-periodic-2", "kind": "periodic", "title": "Định kỳ 2 · Nhiệm vụ nhóm và dữ kiện",
+    "listening": {
+      "lines": ["Can we finish our display on Friday?", "We need to hand it in on Friday, so let's meet on Thursday at two in the library.", "I'll bring the photographs. Could you print the chart?", "Yes. I've already uploaded the text. We only need to check the title together."],
+      "questions": [["When will the group meet?", "Thursday", "Friday", "Wednesday"], ["What will the first speaker bring?", "Photographs", "A chart", "The title"], ["What has already been uploaded?", "The text", "The photographs", "The chart"]]
+    },
+    "reading": {
+      "text": "Forty volunteers tried a new route to campus. Twenty-four chose the bus and sixteen walked. The study lasted two weeks. The researchers collected travel times, but did not ask participants about ticket prices.",
+      "questions": [["How many volunteers chose the bus?", "Twenty-four", "Sixteen", "Forty"], ["How long was the study?", "Two weeks", "Two days", "Two months"], ["Which information was not collected?", "Ticket prices", "Travel times", "Transport choices"]]
+    },
+    "grammar": [["Did the group ___ the poster on time?", "finish", "finished", "finishes"], ["___ the weather was poor, the survey went ahead.", "Although", "Despite", "Because of"]],
+    "vocabulary": [["Which word means the last time something can be submitted?", "Deadline", "Outline", "Survey"], ["Which word describes a survey that does not ask for your name?", "Anonymous", "Compulsory", "Annual"]]
+  },
+  {
+    "unit": 2, "key": "en-final-2", "kind": "module_final", "title": "Cuối mô-đun 2 · Dự án và thuyết trình",
+    "listening": {
+      "lines": ["Have we decided how to present the water project?", "Yes. I'll explain the method, and you'll show the results.", "All right. The tutor moved our rehearsal from Tuesday to Wednesday. We still meet at ten in Room Six.", "Please bring the printed table. The laptop in Room Six cannot connect to the internet.", "I'll do that. The final presentation is on Friday, and we have eight minutes altogether."],
+      "questions": [["What will the first speaker show?", "The results", "The method", "The questions"], ["When is the rehearsal now?", "Wednesday", "Tuesday", "Friday"], ["Where is the rehearsal?", "Room Six", "Room Ten", "The main hall"], ["Why should they bring a printed table?", "There is no internet connection on the laptop.", "The tutor wants two copies.", "The laptop is missing."], ["How long is the final presentation?", "Eight minutes", "Six minutes", "Ten minutes"]]
+    },
+    "reading": {
+      "text": "A. Last spring, students measured noise in two college courtyards. A team took readings every morning for ten days.\nB. The courtyard near the road was louder on seven of the ten days. However, the report did not name the vehicles using the road.\nC. In July, the team shared the findings at a campus meeting. The college will repeat the project next spring, when more students can take part.",
+      "questions": [["Which heading fits paragraph A?", "How the measurements were taken", "Publishing the results", "The cost of road repairs"], ["For how many days did the team take readings?", "Ten", "Seven", "Two"], ["The road-side courtyard was louder every day.", "False", "True", "Not Given"], ["The report counted the number of buses.", "Not Given", "True", "False"], ["When were the findings shared?", "In July", "Last spring", "Next spring"]]
+    },
+    "writing": "Write 60–90 words summarising the noise study. Compare the two courtyards and explain one limitation of the report. Finish with one practical recommendation.",
+    "writingUsesReading": true,
+    "speaking": "Speak in English for 60–90 seconds. Describe a skill you learned for a group task. Say what happened first, what difficulty you faced, and what you would do differently."
+  }
+]

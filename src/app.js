@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
+import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { AppError } from './shared/errors/app-error.js';
 import { requestContext } from './middlewares/request-context.js';
@@ -54,6 +55,9 @@ export function createApp({
     handler(req, res, next) { next(new AppError(429, 'Too many authentication requests. Please try again later.')); },
   }));
   app.use('/health', createHealthRouter(healthRepository));
+  app.use('/media/curriculum', express.static(fileURLToPath(new URL('../data/curriculum/foundation/audio/', import.meta.url)), {
+    index: false, redirect: false, immutable: true, maxAge: '1y',
+  }));
   mountSwagger(app);
   app.use('/api/v2', (req, res, next) =>
     runWithAuthContext(authContext, () => runWithPool(pool, () => runWithStorage(storage, next))));

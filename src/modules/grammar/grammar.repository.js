@@ -3,7 +3,7 @@ import { getPool } from '../../database/pool.js';
 const VISIBLE_LANGUAGE = `l.enabled = true AND l.code IN ('en', 'zh')
   AND l.capabilities->'features'->'grammar' = 'true'::jsonb`;
 
-const POINT_COLUMNS = `g.id, g.language_code AS "languageCode", g.title, g.difficulty AS level, g.explanation`;
+const POINT_COLUMNS = `g.id, g.language_code AS "languageCode", g.title, g.difficulty AS level, g.explanation, g.examples`;
 
 const EXERCISE_COLUMNS = `e.id, e.lesson_id AS "lessonId", e.type, e.skill, e.prompt, e.options, e.guidance`;
 
@@ -34,6 +34,7 @@ export async function listGrammarPoints({ languageCode, level, cursor, limit }, 
   const { rows } = await db.query(
     `SELECT ${POINT_COLUMNS}
     FROM learning.learning_grammar_points g JOIN learning.learning_languages l ON l.code = g.language_code
+    JOIN learning.learning_content_imports ci ON ci.id = g.import_id AND ci.status = 'approved'
     WHERE g.language_code = $1 AND ${VISIBLE_LANGUAGE}
       AND ($2::text IS NULL OR g.difficulty = $2)
       AND ($3::uuid IS NULL OR g.id > $3::uuid)
@@ -47,6 +48,7 @@ export async function getGrammarPoint({ grammarPointId }, db = getPool()) {
   const { rows } = await db.query(
     `SELECT ${POINT_COLUMNS}
     FROM learning.learning_grammar_points g JOIN learning.learning_languages l ON l.code = g.language_code
+    JOIN learning.learning_content_imports ci ON ci.id = g.import_id AND ci.status = 'approved'
     WHERE g.id = $1 AND ${VISIBLE_LANGUAGE}`,
     [grammarPointId],
   );
@@ -84,5 +86,5 @@ export async function listIncorrectGrammarExercises({ userId, languageCode, curs
 }
 
 function toGrammarPoint(row) {
-  return { ...row, examples: [] };
+  return { ...row, examples: row.examples.filter((example) => typeof example === 'string' && example.trim() && example.length <= 2000) };
 }

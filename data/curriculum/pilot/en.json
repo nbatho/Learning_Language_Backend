@@ -1,0 +1,56 @@
+{
+  "language": "en",
+  "framework": "ielts_academic",
+  "courseTitle": "IELTS Academic nền tảng · Học thử",
+  "unitTitle": "Viết câu đơn trong bối cảnh học thuật",
+  "lesson": {
+    "key": "EN-W01",
+    "title": "Viết: sắp xếp câu",
+    "objective": "Viết câu đơn mô tả thói quen học tập bằng trật tự chủ ngữ – động từ – tân ngữ và chia động từ ở hiện tại đơn.",
+    "blocks": [
+      { "type": "context", "text": "Khi mô tả thói quen học tập, hãy bắt đầu bằng người thực hiện, rồi đến hành động và đối tượng. Cụm chỉ thời gian như every Friday thường đứng cuối câu." },
+      { "type": "example", "text": "The students read journal articles every Friday. — Các sinh viên đọc bài báo khoa học mỗi thứ Sáu.\nMaya reads a journal article every Friday. — Maya đọc một bài báo khoa học mỗi thứ Sáu." },
+      { "type": "strategy", "text": "Tìm chủ ngữ trước. Với I, you, we, they hoặc danh từ số nhiều, dùng động từ nguyên mẫu. Với he, she, it hoặc danh từ số ít, thêm -s/-es theo quy tắc. Sau đó kiểm tra tân ngữ và dấu chấm." }
+    ]
+  },
+  "grammar": {
+    "key": "pilot-present-simple-agreement",
+    "title": "Hiện tại đơn: chủ ngữ và động từ",
+    "explanation": "Dùng hiện tại đơn để nói về thói quen. Mẫu câu là chủ ngữ + động từ + tân ngữ. Với he, she, it hoặc danh từ số ít, động từ thường thêm -s/-es. Lỗi thường gặp là viết “Maya read articles every Friday”. Với chủ ngữ Maya, hãy dùng reads.",
+    "examples": [
+      "Maya reads a journal article every Friday. — Maya đọc một bài báo khoa học mỗi thứ Sáu.",
+      "The students review their notes after class. — Các sinh viên ôn lại ghi chú sau giờ học."
+    ]
+  },
+  "practice": [
+    { "prompt": "Maya ___ a journal article every Friday.", "options": ["read", "reads", "reading"], "answer": 1, "explanation": "Maya là chủ ngữ số ít. Ở hiện tại đơn, read → reads." },
+    { "prompt": "The students ___ their notes after class.", "options": ["review", "reviews", "reviewing"], "answer": 0, "explanation": "The students là chủ ngữ số nhiều nên dùng review." },
+    { "prompt": "Sắp xếp các cụm để viết câu về thói quen đọc của Maya.", "options": ["reads", "every Friday.", "Maya", "the article"], "answer": [2, 0, 3, 1], "explanation": "Maya là chủ ngữ, reads là động từ, the article là tân ngữ và every Friday là cụm chỉ thời gian." },
+    { "prompt": "Our tutor ___ the schedule every Monday.", "options": ["checks", "check", "checking"], "answer": 0, "explanation": "Our tutor là số ít nên dùng checks." },
+    { "prompt": "Chọn câu đúng với nghĩa “Chúng tôi thảo luận kết quả mỗi tuần”.", "options": ["Discuss we the results every week.", "We discuss the results every week.", "We discusses the results every week."], "answer": 1, "explanation": "Với we, dùng discuss. The results đứng sau động từ và every week đứng cuối câu." }
+  ],
+  "assessment": {
+    "title": "Kiểm tra định kỳ · Thói quen học tập",
+    "sections": [
+      { "skill": "grammar", "minutes": 7, "questions": [
+        { "prompt": "The researcher ___ the data every morning.", "options": ["checks", "check", "checking"], "answer": 0, "explanation": "The researcher là chủ ngữ số ít nên dùng checks." },
+        { "prompt": "The participants ___ their answers after the session.", "options": ["reviews", "reviewing", "review"], "answer": 2, "explanation": "The participants là số nhiều nên dùng review." },
+        { "prompt": "Chọn câu mô tả một thói quen có trật tự từ đúng.", "options": ["A report Lin writes every week.", "Lin writes a report every week.", "Writes Lin a report every week."], "answer": 1, "explanation": "Thứ tự là Lin + writes + a report + every week." },
+        { "prompt": "I ___ the lab results with my partner every Tuesday.", "options": ["compare", "compares", "comparing"], "answer": 0, "explanation": "Với chủ ngữ I, dùng compare." }
+      ] },
+      { "skill": "vocabulary", "minutes": 4, "questions": [
+        { "prompt": "Trong “review the notes”, từ “review” có nghĩa gì?", "options": ["Nộp", "Xem lại", "Xóa"], "answer": 1, "explanation": "Review the notes nghĩa là xem lại ghi chú." },
+        { "prompt": "Cụm nào có nghĩa là “bài báo khoa học đăng trên tạp chí”?", "options": ["Lab schedule", "Class notes", "Journal article"], "answer": 2, "explanation": "Journal article là bài báo đăng trên tạp chí chuyên ngành." }
+      ] },
+      { "skill": "reading", "minutes": 9,
+        "text": "On Tuesdays, Lin meets a study group in Room 12 at four o’clock. Before each meeting, everyone reads one journal article. At the meeting, one student explains the main idea. The group writes three questions and sends them to their tutor on Wednesday.",
+        "questions": [
+          { "prompt": "When does the group meet?", "options": ["Monday", "Tuesday", "Wednesday"], "answer": 1, "explanation": "On Tuesdays cho biết nhóm gặp nhau vào thứ Ba." },
+          { "prompt": "Where does the group meet?", "options": ["Room 12", "Room 4", "The tutor’s office"], "answer": 0, "explanation": "Địa điểm ghi trong bài là Room 12." },
+          { "prompt": "What does each person read before the meeting?", "options": ["Three questions", "A lab schedule", "One journal article"], "answer": 2, "explanation": "Bài đọc cho biết mỗi người đọc một journal article trước buổi gặp." },
+          { "prompt": "Who receives the questions on Wednesday?", "options": ["The tutor", "Lin", "A librarian"], "answer": 0, "explanation": "Nhóm gửi câu hỏi cho their tutor vào thứ Tư." }
+        ]
+      }
+    ]
+  }
+}

@@ -55,7 +55,7 @@ src/
   jobs/                     # Worker phát âm, worker thông báo, job hết hạn trò chơi
   shared/                   # AppError, response, logger, builder contract, idempotency
 docs/                       # Phạm vi module, hướng dẫn FE và OpenAPI hợp đồng dự kiến
-migrations/                 # 16 migration PostgreSQL, có checksum và transaction
+migrations/                 # 19 migration PostgreSQL, có checksum và transaction
 seeds/                      # Ngôn ngữ và feature; không có tài khoản/học liệu giả
 scripts/                    # Kiểm tra cú pháp và kết nối DB
 tests/                      # Kiểm tra nền tảng HTTP và transaction
@@ -101,6 +101,51 @@ sau đó `npm run db:seed -- --apply`. Không chạy các lệnh apply trên DB 
 
 HTTP/transaction tests dùng dependency giả có kiểm soát; database tests chạy SQL trên PGlite trong bộ nhớ.
 Không test nào kết nối Supabase thật. db:check cần DATABASE_URL hoặc đủ năm DB_* và môi trường mạng phù hợp.
+
+### Nạp hai bài học thử trên staging
+
+Hai gói trong `data/curriculum/pilot` gồm EN-W01 (sắp xếp câu) và ZH03 (giới thiệu bản thân). Mỗi gói có một bài chi tiết, một điểm ngữ pháp, năm câu luyện và một đề định kỳ 10 câu về ngữ pháp, từ vựng và đọc hiểu.
+
+Chạy `node scripts/import-curriculum-pilot.js --validate` để kiểm tra hai tệp học liệu. Trên staging đã chạy migration và nạp dữ liệu tham chiếu, đặt các biến sau trong `.env.staging-pilot` hoặc tệp môi trường riêng tương đương.
+
+- `PILOT_DATABASE_URL` và `PILOT_DATABASE_NAME` trỏ đúng database staging. TLS mặc định bật. Dùng `PILOT_DB_SSL_CA_PATH` khi database dùng CA riêng.
+- `PILOT_AUTHOR_ID` là UUID của tài khoản `content_admin` đang hoạt động.
+- Sau khi duyệt học liệu, thêm `PILOT_REVIEWER_ID` của một `content_admin` khác để phát hành. Có thể thêm `PILOT_LEARNER_ID` để ghi danh và giao cả hai đề cho tài khoản thử nghiệm đó.
+
+```powershell
+node --env-file=.env.staging-pilot scripts/import-curriculum-pilot.js --dry-run
+node --env-file=.env.staging-pilot scripts/import-curriculum-pilot.js --apply
+```
+
+`--dry-run` thử toàn bộ thao tác trong transaction rồi rollback. `--apply` giữ bản nháp khi chỉ có tài khoản biên soạn. Khi có người duyệt, script phát hành khóa, bài và đề. Một tài khoản thử nghiệm được giao đề có bảy ngày để bắt đầu. Nhập lại cùng gói giữ các ID và lượt làm hiện có.
+
+Kiểm thử API cục bộ bằng `node --test tests/curriculum-pilot.test.js`. Trên Android, chạy `CurriculumPilotApiTest` với các tham số instrumentation `pilotApiUrl`, `pilotEmail` và `pilotPassword`. Dùng tài khoản thử nghiệm đã được giao cả hai đề và chưa làm hai đề này.
+
+### Học liệu nền tảng và đề kiểm tra có nghe
+
+Gói `data/curriculum/foundation` gồm hai mô-đun tiếng Anh và ba mô-đun tiếng Trung. Mỗi ngôn ngữ có chín điểm ngữ pháp chia ba mức. Mỗi mô-đun có một bài ngữ pháp bổ trợ và một đề cuối mô-đun. Hai mô-đun đầu của mỗi nhánh có thêm một đề định kỳ.
+
+- Đề định kỳ dài 20 phút, gồm 3 câu nghe, 3 câu đọc, 2 câu ngữ pháp và 2 câu từ vựng. Đề cuối mô-đun dài 40 phút, gồm 5 câu nghe, 5 câu đọc, 1 bài viết và 1 bài nói. Phần viết và nói dùng rubric nội bộ với bốn tiêu chí, mỗi tiêu chí từ 0 đến 5.
+- Các tệp WAV là giọng tổng hợp cho kịch bản tự soạn. API phát audio theo URL tệp có mã băm và hỗ trợ tải từng đoạn. `audio-index.json` dùng mã băm để đối chiếu tệp với kịch bản. Nguồn công cụ tổng hợp là [eSpeak NG](https://github.com/espeak-ng/espeak-ng/releases).
+- Các tệp `*-source.json` lưu phần bài tập, từ vựng và bài nghe/đọc của hai bộ nháp trong repo Android. Khi nguồn đổi, chạy `node scripts/build-foundation-source.js`, sau đó chạy `python scripts/build-foundation-audio.py` với eSpeak NG rồi kiểm tra lại gói. Với bản portable, truyền `--engine` và `--data-parent` để trỏ tới executable và thư mục chứa `espeak-ng-data`.
+
+Kiểm tra học liệu và chạy đủ năm đợt qua API local với PostgreSQL trong bộ nhớ.
+
+```powershell
+node scripts/import-curriculum-foundation.js --validate
+node --test tests/curriculum-foundation.test.js
+```
+
+Để nhập staging, triển khai backend đã chứa WAV, áp dụng migration đến `019` và nạp dữ liệu tham chiếu. Đặt `FOUNDATION_DATABASE_URL`, `FOUNDATION_DATABASE_NAME` và `FOUNDATION_AUTHOR_ID` trong `.env.staging-foundation`. TLS mặc định bật. Hai người biên soạn và duyệt dùng tài khoản `content_admin` khác nhau.
+
+```powershell
+node --env-file=.env.staging-foundation scripts/import-curriculum-foundation.js --dry-run en 1
+node --env-file=.env.staging-foundation scripts/import-curriculum-foundation.js --apply en 1
+```
+
+Lặp theo thứ tự `en 2`, `zh 1`, `zh 2`, `zh 3`. Chỉ có tác giả thì lưu nháp. Thêm `FOUNDATION_REVIEWER_ID` sau khi duyệt nội dung để mở mô-đun cho người học. Chỉ đặt `FOUNDATION_TEST_LEARNER_ID` khi cần ghi danh và giao đề ngay cho một tài khoản thử nghiệm trên staging. Chạy lại cùng gói giữ các ID và lượt làm đã có.
+
+Để nghiệm thu bằng Android, chạy lớp `FoundationStagingApiTest` với URL HTTPS của API staging kết thúc bằng `/api/v2/` trong tham số `foundationApiUrl`. Truyền email và mật khẩu của tài khoản thử nghiệm qua `foundationEmail` và `foundationPassword`. Tài khoản cần có đủ 9 đề được giao và chưa bắt đầu đề nào. Test phát tệp nghe bằng Android MediaPlayer, tải WAV mẫu lên Supabase Storage qua URL ký và nộp cả 9 đề. Năm đề cuối mô-đun chờ chấm. Backend staging cần cấu hình `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` và bucket riêng tư `PRONUNCIATION_BUCKET` để nhận bài nói.
 Triển khai container có thể đặt HOST=0.0.0.0. Khi chạy sau reverse proxy (Render, Nginx...) phải đặt `TRUST_PROXY` (số hop, ví dụ `1`, hoặc địa chỉ proxy tin cậy); nếu không, rate limit tính mọi người dùng là một IP. Không chấp nhận `true` vì client có thể giả IP.
 Rate limit hiện lưu trong bộ nhớ; khi chạy nhiều instance cần shared store. Không tự chạy migration ở startup.
 

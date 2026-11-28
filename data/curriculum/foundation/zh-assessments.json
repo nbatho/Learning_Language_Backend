@@ -1,0 +1,67 @@
+[
+  {
+    "unit": 1, "key": "zh-periodic-1", "kind": "periodic", "title": "Định kỳ 1 · Chào hỏi và thông tin cá nhân",
+    "listening": {
+      "lines": ["你好！你叫什么名字？", "我叫林安。我是学生。", "你住在哪儿？", "我住在河内。很高兴认识你。"],
+      "questions": [["Người trả lời tên gì?", "Lâm An", "Lý Mỹ", "Vương Minh"], ["Người trả lời làm gì?", "Là học sinh", "Là giáo viên", "Là bác sĩ"], ["Người trả lời sống ở đâu?", "Hà Nội", "Bắc Kinh", "Thượng Hải"]]
+    },
+    "reading": {
+      "text": "你好！我叫周美。我是越南人。我住在岘港。这是我的朋友，他叫王明。",
+      "questions": [["Ai đang giới thiệu?", "周美", "王明", "林安"], ["Người đang giới thiệu sống ở đâu?", "岘港", "河内", "北京"], ["Vương Minh là ai?", "Bạn của người giới thiệu", "Giáo viên", "Anh trai"]]
+    },
+    "grammar": [["Điền từ để nói “Tôi tên Mỹ”: 我___美。", "叫", "在", "有"], ["Thêm trợ từ để hỏi có phải học sinh không: 你是学生___？", "吗", "的", "很"]],
+    "vocabulary": [["再见 có nghĩa là gì?", "Tạm biệt", "Cảm ơn", "Xin lỗi"], ["Từ nào có nghĩa là “tên”?", "名字", "老师", "朋友"]]
+  },
+  {
+    "unit": 1, "key": "zh-final-1", "kind": "module_final", "title": "Cuối mô-đun 1 · Gặp gỡ và giới thiệu",
+    "listening": {
+      "lines": ["你好，我叫吴美，我是越南人。你是老师吗？", "是，我叫王明，在北京工作。你住在哪儿？", "我住在河内。我是学生。我学习汉语。", "很高兴认识你。", "我也很高兴。再见，王老师！"],
+      "questions": [["Họ của người đầu tiên là gì?", "Ngô", "Vương", "Lý"], ["Người đầu tiên mang quốc tịch nào?", "Việt Nam", "Trung Quốc", "Nhật Bản"], ["Vương Minh làm nghề gì?", "Giáo viên", "Học sinh", "Bác sĩ"], ["Vương Minh làm việc ở đâu?", "Bắc Kinh", "Hà Nội", "Đà Nẵng"], ["Ngô Mỹ học ngôn ngữ nào?", "Tiếng Trung", "Tiếng Anh", "Tiếng Nhật"]]
+    },
+    "reading": {
+      "text": "我叫李文。我是越南人，住在胡志明市。我是学生。我的朋友叫陈安，他是中国人。他也学习汉语。",
+      "questions": [["Người viết tên gì?", "李文", "陈安", "王明"], ["Người viết mang quốc tịch nào?", "越南人", "中国人", "日本人"], ["Người viết sống ở thành phố nào?", "胡志明市", "河内", "北京"], ["Người viết là ai?", "学生", "老师", "医生"], ["Trần An là người nước nào?", "中国人", "越南人", "日本人"]]
+    },
+    "writing": "Viết bằng chữ Hán 3–5 câu giới thiệu một nhân vật. Nêu lời chào, tên, quốc tịch và nơi sống hoặc vai trò. Có thể dùng 叫, 是 và 住在.",
+    "speaking": "Nói tiếng Trung 20–45 giây để giới thiệu bản thân hoặc một nhân vật. Chào người nghe, nói tên, quốc tịch và vai trò hoặc nơi sống."
+  },
+  {
+    "unit": 2, "key": "zh-periodic-2", "kind": "periodic", "title": "Định kỳ 2 · Số lượng và lịch học",
+    "listening": {
+      "lines": ["你有几本汉语书？", "我有两本。我每天晚上看书。", "我们明天几点学习？", "明天七点，我们在学校一起学习。"],
+      "questions": [["Người trả lời có bao nhiêu quyển sách tiếng Trung?", "Hai", "Ba", "Bảy"], ["Người trả lời thường đọc sách khi nào?", "Buổi tối", "Buổi sáng", "Buổi trưa"], ["Hai người hẹn học lúc mấy giờ ngày mai?", "Bảy giờ", "Tám giờ", "Chín giờ"]]
+    },
+    "reading": {
+      "text": "我的家有三个人。爸爸早上八点工作，妈妈每天晚上看书。明天我和妈妈一起学习汉语。",
+      "questions": [["Nhà người viết có mấy người?", "Ba người", "Hai người", "Bốn người"], ["Bố làm việc lúc mấy giờ sáng?", "Tám giờ", "Bảy giờ", "Chín giờ"], ["Ngày mai ai học với người viết?", "Mẹ", "Bố", "Bạn"]]
+    },
+    "grammar": [["Chọn cụm “hai học sinh”.", "两个学生", "两本书", "三个学生"], ["Chọn cụm “sách của tôi”.", "我的书", "你的书", "这本书"]],
+    "vocabulary": [["早上 nghĩa là gì?", "Buổi sáng", "Buổi tối", "Ngày mai"], ["哥哥 chỉ ai?", "Anh trai", "Em trai", "Chị gái"]]
+  },
+  {
+    "unit": 2, "key": "zh-final-2", "kind": "module_final", "title": "Cuối mô-đun 2 · Gia đình và hoạt động hằng ngày",
+    "listening": {
+      "lines": ["我叫刘雨。我们家有四个人：爸爸、妈妈、哥哥和我。我每天早上七点喝水，八点去学校。哥哥在家学习。他有六本书。今天晚上，我们一起看书。明天妈妈和我去学校。"],
+      "questions": [["Nhà Lưu Vũ có mấy người?", "Bốn", "Ba", "Sáu"], ["Lưu Vũ uống nước lúc mấy giờ sáng?", "Bảy giờ", "Sáu giờ", "Tám giờ"], ["Anh trai học ở đâu?", "Ở nhà", "Ở trường", "Ở thư viện"], ["Anh trai có mấy quyển sách?", "Sáu", "Bốn", "Tám"], ["Ngày mai ai đến trường cùng Lưu Vũ?", "Mẹ", "Bố", "Anh trai"]]
+    },
+    "reading": {
+      "text": "赵安的妈妈是老师。她每天六点起床，七点去学校。赵安的爸爸在家工作。赵安有两本汉语书。他今天晚上八点和朋友一起学习。",
+      "questions": [["Mẹ Triệu An làm nghề gì?", "老师", "学生", "医生"], ["Mẹ dậy lúc mấy giờ?", "六点", "七点", "八点"], ["Bố làm việc ở đâu?", "Ở nhà", "Ở trường", "Ở thư viện"], ["Triệu An có mấy quyển sách tiếng Trung?", "两本", "三本", "一本"], ["Tối nay Triệu An học với ai?", "Bạn", "Mẹ", "Bố"]]
+    },
+    "writing": "Viết bằng chữ Hán 4–6 câu về gia đình và một ngày của bạn. Nêu số người, một người thân và hai hoạt động có thời gian.",
+    "speaking": "Nói tiếng Trung 25–50 giây. Giới thiệu một người trong gia đình rồi nói bạn thường làm gì vào buổi sáng và buổi tối."
+  },
+  {
+    "unit": 3, "key": "zh-final-3", "kind": "module_final", "title": "Cuối mô-đun 3 · Đồ vật, sở thích và lớp học",
+    "listening": {
+      "lines": ["同学们，请听。今天桌子上有三本书，还有一杯茶。椅子下面有一个书包。请打开第一本书，读这句话。小林喜欢喝茶，但是现在想喝水。下课以后，我们一起吃米饭。"],
+      "questions": [["Có mấy quyển sách trên bàn?", "Ba", "Hai", "Một"], ["Cặp sách ở đâu?", "Dưới ghế", "Trên bàn", "Sau cửa"], ["Giáo viên yêu cầu mở quyển nào?", "Quyển thứ nhất", "Quyển thứ hai", "Quyển thứ ba"], ["Tiểu Lâm hiện muốn uống gì?", "Nước", "Trà", "Sữa"], ["Sau giờ học, cả nhóm sẽ ăn gì?", "Cơm", "Mì", "Bánh mì"]]
+    },
+    "reading": {
+      "text": "今天我们在教室学习。门旁边有两把椅子。我的汉语书在桌子上，朋友的书在书包里。老师说：“请再读一遍。” 下课以后，朋友想喝茶，我想喝水。",
+      "questions": [["Mọi người học ở đâu?", "Trong lớp học", "Ở nhà", "Ở quán trà"], ["Có mấy ghế cạnh cửa?", "Hai chiếc", "Ba chiếc", "Một chiếc"], ["Sách của người bạn ở đâu?", "Trong cặp", "Trên bàn", "Dưới ghế"], ["Giáo viên yêu cầu làm gì?", "Đọc lại một lần", "Nói tên", "Mở cửa"], ["Người viết muốn uống gì?", "Nước", "Trà", "Sữa"]]
+    },
+    "writing": "Viết bằng chữ Hán 4–6 câu về một lớp học. Nêu vị trí của hai đồ vật và điều bạn muốn ăn hoặc uống sau giờ học.",
+    "speaking": "Nói tiếng Trung 25–50 giây. Chỉ vị trí của hai đồ vật và nói bạn thích đồ uống nào, hiện muốn uống gì. Kết thúc bằng một lời đề nghị lịch sự."
+  }
+]

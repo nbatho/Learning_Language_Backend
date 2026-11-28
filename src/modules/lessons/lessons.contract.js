@@ -13,6 +13,7 @@ import {
 } from '../../shared/contract.js';
 
 const stimulus = object({ type: str(40), text: optional(str(50000)), mediaUrl: optional(str(2048)) });
+const block = object({ type: str(40), text: str(10000) });
 
 export const schemas = {
   Lesson: object({
@@ -22,7 +23,11 @@ export const schemas = {
     title: str(200),
     contentVersion: integer(1),
     status: str(40),
-    content: optional(object({ stimuli: optional(array(stimulus)) })),
+    content: optional(object({
+      objective: optional(str(2000)),
+      blocks: optional(array(block)),
+      stimuli: optional(array(stimulus)),
+    })),
   }),
 };
 

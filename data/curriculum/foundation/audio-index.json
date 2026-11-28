@@ -1,0 +1,97 @@
+{
+  "EN-L01-1": {
+    "file": "dfc9db8a768a82bfef273179e1e98182a531dac1560014992eea7d12d005eb5d.wav",
+    "transcriptSha256": "9a5601541ad8d5ad29d10d9370c6ae68bfac73858d659e7e526db77bcc578dc8",
+    "durationSeconds": 22.98
+  },
+  "EN-L02-1": {
+    "file": "6ed9da169f5fc6033bca8d82ff476f2413d5dc6fe34b04e623d2d33ad1efbdb3.wav",
+    "transcriptSha256": "a41861709e5546fe165128506935507fa845ea4a1bfac8b4977f24238c6ebb82",
+    "durationSeconds": 27.87
+  },
+  "EN-L03-1": {
+    "file": "0a948616a3a6b60c03fbc4cf2f1963637320a14b09900c6a9026584b8876dd9a.wav",
+    "transcriptSha256": "51f188b9618171824072af6c5434c273362d78f5ca4b7ebaeecd4d821f3d7594",
+    "durationSeconds": 30.33
+  },
+  "en-periodic-1": {
+    "file": "11b0009a62820bf08465bd8084182bafb2a9e213a5c81ada062a268dff1ffd2d.wav",
+    "transcriptSha256": "65d3eac22c72bcd61ad975ebd493f11d6069a74d699f9ece0840aeef13cff897",
+    "durationSeconds": 20.25
+  },
+  "en-final-1": {
+    "file": "37bcb66f47e87da89d43b667079590e5469dedbe0bfa000c5a0eacf2e748cddc.wav",
+    "transcriptSha256": "3d76cd86062bbe07d910c33cd45fa2bc614f392ad1d6e364617ab4d9b19e1868",
+    "durationSeconds": 25.93
+  },
+  "en-periodic-2": {
+    "file": "884022e777b0edb15cb1f87cc82b905c7e063c897a7d9d4557ad995f16878acf.wav",
+    "transcriptSha256": "193221b1a4c93e4ca86234e492b81f60ec5a09ba6b2b8f14da0f27a3ba4417b5",
+    "durationSeconds": 20.6
+  },
+  "en-final-2": {
+    "file": "c2a151425ce846016eea621fe6162a550be7b81d596706fc2118109ee529ccb8.wav",
+    "transcriptSha256": "b6de7dc8179f736b208a413e963db71779499c8b7ae8ae14227ba54d5909407e",
+    "durationSeconds": 31.74
+  },
+  "ZH01-1": {
+    "file": "04793d3940c2f91148e2d981f37fd929ebb3d1ba643dfdd0dfbd87c45a93aca3.wav",
+    "transcriptSha256": "eaefca9529cc4281694c559b8695308d98711ac072c3a3cf73cdcfa6b24450ad",
+    "durationSeconds": 4.62
+  },
+  "ZH02-1": {
+    "file": "871f97cc9bc1feb5b911b8a02ad7b4535396165e9d59b05bb813f1cacebaff50.wav",
+    "transcriptSha256": "c5fae59e9b830f946fc0bfa6254a76a0c7594e0c05b787647bef65a1b7224706",
+    "durationSeconds": 8.92
+  },
+  "ZH04-1": {
+    "file": "b1dc960e9c73f727d49cae60d238d5cf1c6f95015472c0569dbe8cb59c4f4c1b.wav",
+    "transcriptSha256": "170cdb67f2ad81ef371b0aa84856c34d8999e9d785d11b2fabc05904814d9df7",
+    "durationSeconds": 8.57
+  },
+  "ZH05-1": {
+    "file": "d63c07a50ecbd366b3afaf65a66398601c2bbe1198950522b8a709e01e479cd9.wav",
+    "transcriptSha256": "b589be8fcac9afe848dd65f793932ad559ea177130353e97425c0b4873a48521",
+    "durationSeconds": 9.52
+  },
+  "ZH07-1": {
+    "file": "48901fa5ee6ce3fab309703516148c3f4845a6ce47722ebcd837d6e72353acb8.wav",
+    "transcriptSha256": "de94e9714b71825b7070827cc4ca2525ee36fcd86022652b5b204cd7dc6c1271",
+    "durationSeconds": 10.0
+  },
+  "ZH10-1": {
+    "file": "ff9eb63d65eb7d421dee9259f3ec42ddffee8aa1882abaa748c92c3ddfe92162.wav",
+    "transcriptSha256": "6c442700d63a7421db48ebc27bb2afa42105b998ce9250653c4aa3b598bdf6ca",
+    "durationSeconds": 9.62
+  },
+  "ZH11-1": {
+    "file": "1eb66d145ce2a605992a3a4ee8659b22346d0944e366f347d4473c83e46af9d4.wav",
+    "transcriptSha256": "ac7a72e0565e96468e3b642698cea20220ddb708e67a2e8bc1abf5b40bc3460f",
+    "durationSeconds": 8.8
+  },
+  "zh-periodic-1": {
+    "file": "db561c1f813cf42d2420841bad7fbcaaebad16182855e4f81c188bb96809124f.wav",
+    "transcriptSha256": "b6e4c32b4e12910746248c258dea7a43f0cd6b3369349e4eaac7974392fd9c76",
+    "durationSeconds": 16.46
+  },
+  "zh-final-1": {
+    "file": "62301b6fb2631fe35396250461ea269a401cf63116cd6d63aa1dbebcf8b7c464.wav",
+    "transcriptSha256": "8f2bd143e3087c58f779460da07496a6ea378032690ac4af5b76b47d3513b6e0",
+    "durationSeconds": 31.02
+  },
+  "zh-periodic-2": {
+    "file": "d17556268eee649e7190de68dca72b967e148cb6b24b46f0f46b98b363fb9c56.wav",
+    "transcriptSha256": "cddebdd18b0fb48226edeba8df2489e8befd9c1a53935842ce2af2b447cfbe45",
+    "durationSeconds": 18.27
+  },
+  "zh-final-2": {
+    "file": "a04c9b61259f3c13326fa37e2f8615ccec7ca6d10c437d9d1c69979b0570e1b0.wav",
+    "transcriptSha256": "d07a31a16a6df93dc31491505c35b002d9d2cad564c40b9b691607019ead369e",
+    "durationSeconds": 27.45
+  },
+  "zh-final-3": {
+    "file": "7c24793a59ed5c3071975f3ddcfb3d2cf08e65fdba8e4cf62e47dd7cca607a74.wav",
+    "transcriptSha256": "0adf2899e023271fe1e97dd9e86529960e5566ee18035593df49bf43604bec62",
+    "durationSeconds": 28.25
+  }
+}
