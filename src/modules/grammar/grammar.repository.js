@@ -86,5 +86,8 @@ export async function listIncorrectGrammarExercises({ userId, languageCode, curs
 }
 
 function toGrammarPoint(row) {
-  return { ...row, examples: row.examples.filter((example) => typeof example === 'string' && example.trim() && example.length <= 2000) };
+  return {
+    ...row,
+    examples: row.examples.filter((example) => typeof example === 'string' && example.trim() && example.length <= 2000),
+  };
 }

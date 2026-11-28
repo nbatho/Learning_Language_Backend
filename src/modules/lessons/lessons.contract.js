@@ -23,11 +23,13 @@ export const schemas = {
     title: str(200),
     contentVersion: integer(1),
     status: str(40),
-    content: optional(object({
-      objective: optional(str(2000)),
-      blocks: optional(array(block)),
-      stimuli: optional(array(stimulus)),
-    })),
+    content: optional(
+      object({
+        objective: optional(str(2000)),
+        blocks: optional(array(block)),
+        stimuli: optional(array(stimulus)),
+      }),
+    ),
   }),
 };
 

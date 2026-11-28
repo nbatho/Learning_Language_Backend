@@ -161,12 +161,19 @@ function lessonResponse(lesson) {
     status: lesson.status,
     content: {
       ...(typeof objective === 'string' && objective.trim() && objective.length <= 2000 ? { objective } : {}),
-      ...(Array.isArray(blocks) ? {
-        blocks: blocks
-          .filter((block) => LEARNER_BLOCK_TYPES.has(block?.type) &&
-            typeof block.text === 'string' && block.text.trim() && block.text.length <= 10000)
-          .map(({ type, text }) => ({ type, text })),
-      } : {}),
+      ...(Array.isArray(blocks)
+        ? {
+            blocks: blocks
+              .filter(
+                (block) =>
+                  LEARNER_BLOCK_TYPES.has(block?.type) &&
+                  typeof block.text === 'string' &&
+                  block.text.trim() &&
+                  block.text.length <= 10000,
+              )
+              .map(({ type, text }) => ({ type, text })),
+          }
+        : {}),
       stimuli: stimuli
         .filter((stimulus) => stimulus && ['text', 'audio', 'image'].includes(stimulus.type))
         .map((stimulus) =>
