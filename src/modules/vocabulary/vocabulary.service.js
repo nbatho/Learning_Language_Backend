@@ -9,7 +9,10 @@ const featureDisabled = () => forbidden('Vocabulary is not enabled for this lang
 
 export async function scanImage({ languageCode, courseId = null, image }, recognize) {
   const flags = await repository.getLookupFeatures({ languageCode, courseId });
-  if (!flags || !['vocabulary', 'ocr'].every((code) => isFeatureEnabled(code, flags.capabilities, flags.featureFlags ?? {}))) {
+  if (
+    !flags ||
+    !['vocabulary', 'ocr'].every((code) => isFeatureEnabled(code, flags.capabilities, flags.featureFlags ?? {}))
+  ) {
     throw forbidden('OCR is not enabled for this language or course.');
   }
   return recognize(image);
