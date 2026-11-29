@@ -86,13 +86,23 @@ function canRetake({ assignmentStatus, attemptCount, latestAttemptStatus, latest
   );
 }
 
-function toAssignment({ attemptCount, latestAttemptId, latestAttemptStatus, latestPassed, pastDue, ...assignment }) {
+function toAssignment({
+  attemptCount,
+  latestAttemptId,
+  latestAttemptStatus,
+  latestPassed,
+  pastDue,
+  latestScore,
+  comparisonKey,
+  ...assignment
+}) {
   return {
     ...assignment,
     attemptCount,
     maxAttempts: MAX_ATTEMPTS,
     latestAttemptId,
     latestAttemptStatus,
+    ...(latestScore != null && comparisonKey ? { latestScore: Number(latestScore), comparisonKey } : {}),
     canRetake: canRetake({
       assignmentStatus: assignment.status,
       attemptCount,
