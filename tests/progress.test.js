@@ -126,11 +126,24 @@ test('weekly and monthly stats count time, completions and first answers in the 
   // Attempt 1/2 plus the first mobile answer 0/1 (the retry is ignored) = 1/3.
   assert.deepEqual({ ...weekly, to: undefined }, { from: yesterday, to: undefined, timezone: 'Asia/Ho_Chi_Minh',
     activeSeconds: 30, completedLessons: 1, reviewedLexemes: 0, accuracy: 33.3 });
+  const detailed = await call(getWeeklyStats, {
+    query: { from: yesterday, timezone: 'Asia/Ho_Chi_Minh', breakdown: 'true' },
+  });
+  assert.equal(detailed.breakdown.days.length, 7);
+  assert.equal(detailed.breakdown.days[0].date, yesterday);
+  assert.equal(detailed.breakdown.days.reduce((sum, day) => sum + day.activeSeconds, 0), 30);
+  assert.equal(detailed.breakdown.gradedAssessments, 0);
+  assert.equal(detailed.breakdown.averageAssessmentScore, null);
   const filtered = await call(getMonthlyStats, { query: { from: yesterday, timezone: 'UTC', courseId: course.id } });
   assert.equal(filtered.completedLessons, 1);
   const past = await call(getWeeklyStats, { query: { from: '2020-01-01', timezone: 'UTC' } });
   assert.deepEqual([past.to, past.activeSeconds, past.completedLessons, past.accuracy], ['2020-01-08', 0, 0, null]);
   assert.equal((await call(getMonthlyStats, { query: { from: '2026-01-31', timezone: 'UTC' } })).to, '2026-02-28');
+  const month = await call(getMonthlyStats, {
+    query: { from: '2026-01-31', timezone: 'UTC', breakdown: 'true', courseId: course.id },
+  });
+  assert.equal(month.breakdown.days.length, 28);
+  assert.deepEqual(month.breakdown.days.at(-1), { date: '2026-02-27', activeSeconds: 0 });
   await rejectsWith(call(getWeeklyStats, { query: { from: today, timezone: 'Mars/Olympus' } }), 422, 'VALIDATION_ERROR');
 });
 

@@ -16,6 +16,10 @@ export async function getReviewSchedule(req, res) {
   return sendData(res, result);
 }
 
+export async function getFilterOptions(req, res) {
+  return sendData(res, await service.getFilterOptions({ user: req.user, input: req.validated }));
+}
+
 // POST /api/v2/reviews — Gửi kết quả ôn thẻ
 export async function submitReview(req, res) {
   const result = await service.submitReview({ user: req.user, input: req.validated });

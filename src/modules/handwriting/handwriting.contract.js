@@ -36,6 +36,29 @@ const stroke = object({
 });
 
 export const schemas = {
+  HanziStudyContent: object({
+    defaultCharacter: str(10),
+    commonRadicals: array(object({ symbol: str(10), strokeCount: integer(1, 30), guide: str(10) })),
+    characters: array(
+      object({
+        character: str(10),
+        pinyin: str(80),
+        meaning: str(255),
+        tone: integer(0, 4),
+        radicals: array(str(10), 10),
+        strokes: {
+          ...array(
+            object({
+              outline: str(5000),
+              median: { ...array(drawingPoint, 500), minItems: 2 },
+            }),
+            30,
+          ),
+          minItems: 1,
+        },
+      }),
+    ),
+  }),
   RadicalSummary: object(radicalFields),
   RadicalGuide: object({
     ...radicalFields,
@@ -46,6 +69,10 @@ export const schemas = {
 };
 
 export const routes = [
+  get('/study-content', 'getStudyContent', 'Chữ Hán nhập môn và bộ thủ thường gặp', {
+    query: object({ languageCode: zh }),
+    data: ref('HanziStudyContent'),
+  }),
   get('/guides', 'listStrokeGuides', 'Danh sách 214 bộ thủ tiếng Trung', {
     query: object({ languageCode: zh, ...pageFields }),
     data: page(ref('RadicalSummary')),

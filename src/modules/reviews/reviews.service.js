@@ -67,10 +67,24 @@ async function withLexemes(userId, cards, db) {
 
 // Lấy thẻ đến hạn theo ngôn ngữ hoặc khóa học.
 export async function listDueCards({ user, input, pool } = {}) {
-  const { languageCode, courseId = null, limit = 20 } = input.query;
-  await requireAccess({ userId: user.id, languageCode, courseId }, pool);
-  const cards = await repository.listDueCards({ userId: user.id, languageCode, courseId, limit }, pool);
+  const filters = await reviewFilters(user.id, input.query, pool);
+  const cards = await repository.listDueCards({ ...filters, limit: input.query.limit ?? 20 }, pool);
   return withLexemes(user.id, cards, pool);
+}
+
+async function reviewFilters(userId, { languageCode, courseId = null, topicId = null, state }, db) {
+  await requireAccess({ userId, languageCode, courseId }, db);
+  if (topicId) {
+    const topic = await repository.getTopic({ topicId }, db);
+    if (topic?.languageCode !== languageCode) throw notFound('Topic was not found for this language.');
+  }
+  return { userId, languageCode, courseId, topicId, state };
+}
+
+export async function getFilterOptions({ user, input, pool } = {}) {
+  const { languageCode } = input.query;
+  await requireAccess({ userId: user.id, languageCode }, pool);
+  return repository.getFilterOptions({ userId: user.id, languageCode }, pool);
 }
 
 // Lưu mức nhớ và cập nhật lịch SRS trong transaction.
@@ -122,9 +136,9 @@ function idempotencyConflict() {
 
 // Lấy lịch và thống kê ôn tập của người dùng.
 export async function getReviewSchedule({ user, input, pool } = {}) {
-  const { languageCode, courseId = null } = input.query;
-  await requireAccess({ userId: user.id, languageCode, courseId }, pool);
-  const schedule = await repository.getReviewSchedule({ userId: user.id, languageCode, courseId, limit: 50 }, pool);
+  const filters = await reviewFilters(user.id, input.query, pool);
+  const limit = input.query.summaryOnly === 'true' ? 0 : 50;
+  const schedule = await repository.getReviewSchedule({ ...filters, limit }, pool);
   return { ...schedule, cards: await withLexemes(user.id, schedule.cards, pool) };
 }
 

@@ -583,6 +583,16 @@ export function createRepository(db = getPool()) {
       return rubric;
     },
 
+    async listRubrics(assessmentId) {
+      const { rows } = await db.query(
+        `SELECT s.skill, r.criteria FROM learning.learning_assessment_sections s
+        JOIN learning.learning_rubrics r ON r.id = s.rubric_id
+        WHERE s.assessment_id = $1 ORDER BY s.position`,
+        [assessmentId],
+      );
+      return rows;
+    },
+
     // Items of the section with this attempt's response, if any.
     async listSectionResponses(params = {}) {
       const { attemptId, sectionId } = params;

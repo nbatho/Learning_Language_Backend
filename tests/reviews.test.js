@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
-import { addCard, addCardsFromTopic, deleteCard, getReviewSchedule, listCards, listDueCards, nextSchedule, submitReview } from '../src/modules/reviews/reviews.service.js';
+import { addCard, addCardsFromTopic, deleteCard, getFilterOptions, getReviewSchedule, listCards, listDueCards, nextSchedule, submitReview } from '../src/modules/reviews/reviews.service.js';
 
 let db, pool, user, topic, draftTopic;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -86,6 +86,23 @@ test('a review updates the schedule, replays on retry and rejects stale or reuse
   assert.equal(schedule.dueCount, 0);
   assert.equal(new Date(schedule.nextDueAt).getTime(), new Date(lapsed.dueAt).getTime());
   assert.deepEqual(schedule.cards.map(({ id }) => id), [second.id, first.id]);
+});
+
+test('review filters respect owned cards and published topics, with totals beyond the returned queue', async () => {
+  const query = { languageCode: 'zh', topicId: topic.id };
+  const options = await call(getFilterOptions, { query: { languageCode: 'zh' } });
+  assert.deepEqual(options.topics, [{ id: topic.id, title: 'Gia đình' }]);
+  const all = await call(listDueCards, { query: { ...query, state: 'all', limit: 1 } });
+  const summary = await call(getReviewSchedule, { query: { ...query, state: 'all', summaryOnly: 'true' } });
+  assert.equal(all.length, 1);
+  assert.equal(summary.matchingCount, 2);
+  assert.equal(summary.savedCount, 2);
+  assert.deepEqual(summary.cards, []);
+  assert.equal(summary.dailyCounts.length, 7);
+  const fresh = await call(listDueCards, { query: { ...query, state: 'new' } });
+  assert.ok(fresh.length < summary.matchingCount);
+  assert.ok(fresh.every((card) => card.version === 1));
+  await rejectsWith(call(listDueCards, { query: { ...query, topicId: draftTopic.id } }), 404, 'NOT_FOUND');
 });
 
 test('course filters require an enrolled course and SRS can be switched off', async () => {

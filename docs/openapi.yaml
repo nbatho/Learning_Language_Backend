@@ -4293,6 +4293,21 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: topicId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - due
+              - new
+              - all
         - name: limit
           in: query
           required: false
@@ -4382,6 +4397,28 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: topicId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - due
+              - new
+              - all
+        - name: summaryOnly
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "true"
       responses:
         "200":
           description: Thành công
@@ -4401,11 +4438,37 @@ paths:
                         type: integer
                         minimum: 0
                         maximum: 2147483647
+                      matchingCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 2147483647
+                      savedCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 2147483647
                       nextDueAt:
                         anyOf:
                           - type: string
                             format: date-time
                           - type: "null"
+                      dailyCounts:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            date:
+                              type: string
+                              format: date
+                            count:
+                              type: integer
+                              minimum: 0
+                              maximum: 2147483647
+                          required:
+                            - date
+                            - count
+                        maxItems: 7
+                        minItems: 7
                       cards:
                         type: array
                         items:
@@ -4413,8 +4476,123 @@ paths:
                         maxItems: 100
                     required:
                       - dueCount
+                      - matchingCount
+                      - savedCount
                       - nextDueAt
+                      - dailyCounts
                       - cards
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc flashcard đã tắt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, chủ đề hoặc thẻ ôn tập của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/reviews/filters:
+    get:
+      tags:
+        - reviews
+      operationId: reviews_getFilterOptions
+      summary: Tùy chọn lọc thẻ ôn
+      description: Đã triển khai. Ôn tập SRS theo thẻ của người dùng; cần ghi danh
+        khóa học và bật flashcard. Thẻ trả lời sai quay lại trong cùng phiên.
+        Ghi kết quả kiểm tra version thẻ và clientRequestId.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: languageCode
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - en
+              - zh
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      courses:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            title:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                          required:
+                            - id
+                            - title
+                        maxItems: 100
+                      topics:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            title:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                          required:
+                            - id
+                            - title
+                        maxItems: 100
+                    required:
+                      - courses
+                      - topics
                   requestId:
                     type: string
                     format: uuid
@@ -5290,6 +5468,78 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Không tìm thấy điểm ngữ pháp
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/handwriting/study-content:
+    get:
+      tags:
+        - handwriting
+      operationId: handwriting_getStudyContent
+      summary: Chữ Hán nhập môn và bộ thủ thường gặp
+      description: Đọc 214 bộ thủ từ database, chỉ languageCode=zh. Hướng dẫn từng nét
+        theo order, startPoint → median → endPoint, sau đó nextOrder. Xem
+        docs/handwriting.md.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: languageCode
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - zh
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/HanziStudyContent"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy hướng dẫn bộ thủ hoặc ngôn ngữ đã tắt
           content:
             application/json:
               schema:
@@ -8551,6 +8801,12 @@ paths:
                   type: integer
                   minimum: 1
                   maximum: 10080
+                assessmentCycle:
+                  type: string
+                  enum:
+                    - weekly
+                    - monthly
+                    - none
                 targetDate:
                   type: string
                   format: date
@@ -8700,6 +8956,126 @@ paths:
               required:
                 - timezone
                 - windows
+                - expectedVersion
+  /api/v2/planner/plans/{courseId}/tasks/preview:
+    post:
+      tags:
+        - planner
+      operationId: planner_previewTasks
+      summary: Xem trước lịch đề xuất
+      description: >-
+        Đã triển khai. Kế hoạch theo khóa học cần ghi danh và bật tính năng
+        planner. Ngày theo timezone kế hoạch; mỗi khoảng tối đa 31 ngày, ngày hỗ
+        trợ 1970–2099, lập lịch tối đa 365 ngày từ hôm nay. Thao tác ghi kiểm
+        tra version của kế hoạch hoặc scheduleVersion của task;
+        generate/reschedule yêu cầu kế hoạch chưa tạm dừng. Trạng thái task và
+        tiến độ được đồng bộ khi truy cập planner.
+
+
+        Tính nhiệm vụ có thể thêm mà không ghi nhiệm vụ hoặc kích hoạt kế hoạch.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SuggestedPlanTask"
+                    maxItems: 100
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Chưa ghi danh khóa học hoặc tính năng planner bị tắt ở ngôn
+            ngữ/khóa học
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy khóa học, kế hoạch hoặc task của người dùng (gồm
+            khóa học còn nháp)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Version/scheduleVersion đã thay đổi, trạng thái kế hoạch/task không
+            cho phép thao tác, lịch chồng nhau hoặc tuần đích không đủ ngân sách
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
+                to:
+                  type: string
+                  format: date
+                  pattern: ^(?:19[7-9][0-9]|20[0-9]{2})-[0-9]{2}-[0-9]{2}$
+                  description: "Supported dates: 1970-01-01 through 2099-12-31. Scheduling and
+                    target dates must be within 365 days of today in the plan
+                    time zone."
+                expectedVersion:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+              required:
+                - from
+                - to
                 - expectedVersion
   /api/v2/planner/plans/{courseId}/tasks/generate:
     post:
@@ -10102,6 +10478,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: breakdown
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "true"
         - name: from
           in: query
           required: true
@@ -10198,6 +10581,13 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: breakdown
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "true"
         - name: from
           in: query
           required: true
@@ -11139,6 +11529,105 @@ components:
         - level
         - explanation
         - examples
+    HanziStudyContent:
+      type: object
+      additionalProperties: false
+      properties:
+        defaultCharacter:
+          type: string
+          minLength: 1
+          maxLength: 10
+        commonRadicals:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              symbol:
+                type: string
+                minLength: 1
+                maxLength: 10
+              strokeCount:
+                type: integer
+                minimum: 1
+                maximum: 30
+              guide:
+                type: string
+                minLength: 1
+                maxLength: 10
+            required:
+              - symbol
+              - strokeCount
+              - guide
+          maxItems: 100
+        characters:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              character:
+                type: string
+                minLength: 1
+                maxLength: 10
+              pinyin:
+                type: string
+                minLength: 1
+                maxLength: 80
+              meaning:
+                type: string
+                minLength: 1
+                maxLength: 255
+              tone:
+                type: integer
+                minimum: 0
+                maximum: 4
+              radicals:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 10
+                maxItems: 10
+              strokes:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    outline:
+                      type: string
+                      minLength: 1
+                      maxLength: 5000
+                    median:
+                      type: array
+                      items:
+                        type: array
+                        items:
+                          type: number
+                          minimum: -1024
+                          maximum: 2048
+                        minItems: 2
+                        maxItems: 2
+                      maxItems: 500
+                      minItems: 2
+                  required:
+                    - outline
+                    - median
+                maxItems: 30
+                minItems: 1
+            required:
+              - character
+              - pinyin
+              - meaning
+              - tone
+              - radicals
+              - strokes
+          maxItems: 100
+      required:
+        - defaultCharacter
+        - commonRadicals
+        - characters
     RadicalSummary:
       type: object
       additionalProperties: false
@@ -11369,6 +11858,11 @@ components:
             type: string
             format: uuid
           maxItems: 100
+        latestAnswerIds:
+          type: object
+          additionalProperties:
+            type: string
+            format: uuid
         correctCount:
           type: integer
           minimum: 0
@@ -11761,6 +12255,45 @@ components:
               minimum: 0
               maximum: 100
             - type: "null"
+        rubrics:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              skill:
+                type: string
+                enum:
+                  - writing
+                  - speaking
+              criteria:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    description:
+                      type: string
+                      minLength: 1
+                      maxLength: 2000
+                    levels:
+                      type: array
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 2000
+                      maxItems: 6
+                  required:
+                    - title
+                maxItems: 4
+            required:
+              - skill
+              - criteria
+          maxItems: 10
         sections:
           type: array
           items:
@@ -11949,6 +12482,45 @@ components:
           anyOf:
             - type: boolean
             - type: "null"
+        rubrics:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              skill:
+                type: string
+                enum:
+                  - writing
+                  - speaking
+              criteria:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    description:
+                      type: string
+                      minLength: 1
+                      maxLength: 2000
+                    levels:
+                      type: array
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 2000
+                      maxItems: 6
+                  required:
+                    - title
+                maxItems: 4
+            required:
+              - skill
+              - criteria
+          maxItems: 10
         sections:
           type: array
           items:
@@ -12097,6 +12669,12 @@ components:
           type: integer
           minimum: 0
           maximum: 2147483647
+        assessmentCycle:
+          type: string
+          enum:
+            - weekly
+            - monthly
+            - none
         targetDate:
           type: string
           format: date
@@ -12248,6 +12826,33 @@ components:
         - endsAt
         - status
         - scheduleVersion
+    SuggestedPlanTask:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - lesson
+            - review
+            - assessment
+            - pronunciation
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        estimatedMinutes:
+          type: integer
+          minimum: 1
+          maximum: 180
+        startsAt:
+          type: string
+          format: date-time
+      required:
+        - kind
+        - title
+        - estimatedMinutes
+        - startsAt
     NotificationPreferences:
       type: object
       additionalProperties: false
@@ -12392,6 +12997,41 @@ components:
               minimum: 0
               maximum: 100
             - type: "null"
+        breakdown:
+          type: object
+          additionalProperties: false
+          properties:
+            days:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  activeSeconds:
+                    type: integer
+                    minimum: 0
+                    maximum: 2147483647
+                required:
+                  - date
+                  - activeSeconds
+              maxItems: 31
+            gradedAssessments:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            averageAssessmentScore:
+              anyOf:
+                - type: number
+                  minimum: 0
+                  maximum: 100
+                - type: "null"
+          required:
+            - days
+            - gradedAssessments
+            - averageAssessmentScore
       required:
         - from
         - to

@@ -34,6 +34,10 @@ export async function generateTasks(req, res) {
   return sendData(res, result);
 }
 
+export async function previewTasks(req, res) {
+  return sendData(res, await service.previewTasks({ user: req.user, input: req.validated }));
+}
+
 // POST /api/v2/planner/tasks/:taskId/reschedule — Dời nhiệm vụ
 export async function rescheduleTask(req, res) {
   const result = await service.rescheduleTask({ user: req.user, input: req.validated });

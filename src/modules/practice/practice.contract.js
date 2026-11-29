@@ -28,6 +28,7 @@ export const schemas = {
     status: values('in_progress', 'completed', 'abandoned'),
     exerciseIds: array(uuid),
     answeredExerciseIds: array(uuid),
+    latestAnswerIds: optional({ type: 'object', additionalProperties: uuid }),
     correctCount: integer(),
     totalCount: integer(),
   }),

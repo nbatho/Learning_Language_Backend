@@ -66,13 +66,21 @@ test('all 214 radicals have unique identities and complete ordered drawing steps
   assert.match(readFileSync(new URL('../data/handwriting/UNICODE-LICENSE.txt', import.meta.url), 'utf8'), /UNICODE LICENSE V3/);
 });
 
-test('module keeps its original functions while exposing only two read routes', () => {
-  const names = ['listStrokeGuides', 'getStrokeGuide', 'evaluateHandwriting'].sort();
-  assert.deepEqual(Object.keys(service).sort(), names);
-  assert.deepEqual(Object.keys(repository).sort(), names);
+test('handwriting exposes only read routes', () => {
   assert.deepEqual(contracts.handwriting.map((operation) => [operation.method, operation.path]), [
-    ['get', '/guides'], ['get', '/guides/:character'],
+    ['get', '/study-content'], ['get', '/guides'], ['get', '/guides/:character'],
   ]);
+});
+
+test('study content returns published starter characters and their original stroke data', async () => {
+  const { data } = (await get('/study-content?languageCode=zh').expect(200)).body;
+  assert.ok(z.fromJSONSchema(dataSchemas.HanziStudyContent).safeParse(data).success);
+  assert.ok(data.characters.some((entry) => entry.character === data.defaultCharacter));
+  const character = data.characters.find((entry) => entry.character === '你');
+  assert.equal(character.pinyin, 'nǐ');
+  assert.equal(character.strokes.length, 7);
+  assert.ok(data.commonRadicals.some((radical) => radical.symbol === '氵' && radical.guide === '水'));
+  await get('/study-content?languageCode=en').expect(422);
 });
 
 test('pagination visits every radical exactly once and does not put stroke paths into the list', async () => {
@@ -201,6 +209,7 @@ test('turning off Chinese hides both catalog and details, regardless of English 
   try {
     assert.equal((await get('/guides?languageCode=zh').expect(404)).body.error.code, 'NOT_FOUND');
     assert.equal((await get('/guides/%E6%B0%B4').expect(404)).body.error.code, 'NOT_FOUND');
+    await get('/study-content?languageCode=zh').expect(404);
   } finally { await db.query("UPDATE learning.learning_languages SET enabled=true WHERE code='zh'"); }
   await db.query("UPDATE learning.learning_languages SET enabled=false WHERE code='en'");
   try { await get('/guides?languageCode=zh').expect(200); await get('/guides/%E6%B0%B4').expect(200); }
