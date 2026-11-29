@@ -10,11 +10,13 @@ import {
   page,
   pageFields,
   pagination,
+  post,
   ref,
   str,
   uuid,
   values,
 } from '../../shared/contract.js';
+import { OCR_MAX_ENCODED_LENGTH, OCR_MAX_REGIONS, OCR_MAX_TEXT_LENGTH } from '../../integrations/ocr-client.js';
 
 const meaning = object({
   senseIndex: integer(1),
@@ -39,6 +41,13 @@ export const schemas = {
 };
 
 export const routes = [
+  post('/ocr', 'scanImage', 'Nhận dạng chữ trong ảnh', {
+    body: object({ languageCode: language, courseId: optional(uuid), image: str(OCR_MAX_ENCODED_LENGTH) }),
+    data: object({
+      text: { type: 'string', maxLength: OCR_MAX_TEXT_LENGTH },
+      regions: array(object({ text: str(1000) }), OCR_MAX_REGIONS),
+    }),
+  }),
   get('/search', 'searchLexemes', 'Tra từ', {
     query: object({ languageCode: language, q: str(200), ...pageFields }),
     data: page(ref('Lexeme')),

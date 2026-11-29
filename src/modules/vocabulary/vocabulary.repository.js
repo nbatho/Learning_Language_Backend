@@ -6,6 +6,17 @@ import { getPool } from '../../database/pool.js';
 // SQL condition on alias `lang` (learning_languages): language is enabled and offers vocabulary.
 const vocabularyEnabled = `lang.enabled AND lang.capabilities->'features'->>'vocabulary' = 'true'`;
 
+export async function getLookupFeatures({ languageCode, courseId }, db = getPool()) {
+  const { rows } = await db.query(
+    `SELECT lang.capabilities, c.feature_flags AS "featureFlags"
+      FROM learning.learning_languages lang
+      LEFT JOIN learning.learning_courses c ON c.id = $2::uuid AND c.language_code = lang.code AND c.status = 'published'
+      WHERE lang.enabled AND lang.code = $1 AND ($2::uuid IS NULL OR c.id IS NOT NULL)`,
+    [languageCode, courseId],
+  );
+  return rows[0];
+}
+
 async function vocabularyLanguage(languageCode, db) {
   const {
     rows: [language],

@@ -1,10 +1,22 @@
 import { forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 import { getProfile } from '../users/users.service.js';
 import * as repository from './vocabulary.repository.js';
+import { isFeatureEnabled } from '../features/feature-catalog.js';
 
 // Tra từ Trung/Anh/nghĩa Việt, phiên âm, ví dụ, audio, chủ đề và từ theo chủ đề.
 
 const featureDisabled = () => forbidden('Vocabulary is not enabled for this language.');
+
+export async function scanImage({ languageCode, courseId = null, image }, recognize) {
+  const flags = await repository.getLookupFeatures({ languageCode, courseId });
+  if (
+    !flags ||
+    !['vocabulary', 'ocr'].every((code) => isFeatureEnabled(code, flags.capabilities, flags.featureFlags ?? {}))
+  ) {
+    throw forbidden('OCR is not enabled for this language or course.');
+  }
+  return recognize(image);
+}
 
 // Tra từ theo ngôn ngữ, chữ, phiên âm hoặc nghĩa.
 export async function searchLexemes({ user, input }) {

@@ -1,6 +1,12 @@
 import { sendData } from '../../shared/http/respond.js';
 import * as service from './vocabulary.service.js';
 
+export async function scanImage(req, res) {
+  res.set('Cache-Control', 'no-store');
+  const result = await service.scanImage(req.validated.body, req.app.locals.scanOcrImage);
+  return sendData(res, result);
+}
+
 // HTTP layer: read the validated request, call the service, send the response.
 // Route, roles and validation come from vocabulary.contract.js (see src/routes/build-router.js).
 

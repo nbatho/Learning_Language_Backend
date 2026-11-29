@@ -14,12 +14,15 @@ import { mountSwagger } from './routes/swagger.js';
 import { createAuthContext, runWithAuthContext, verifyAccessToken as verifyAuthAccessToken } from './modules/auth/auth.helpers.js';
 import { runWithPool } from './database/pool.js';
 import { createStorage, runWithStorage } from './integrations/storage.js';
+import { createOcrClient } from './integrations/ocr-client.js';
 
 export function createApp({
   config = env, healthRepository, verifyAccessToken, pool, google, mailer, storage = createStorage(config),
+  scanOcrImage = createOcrClient(config),
 } = {}) {
   const authContext = createAuthContext({ config, google, mailer });
   const app = express();
+  app.locals.scanOcrImage = scanOcrImage;
   app.disable('x-powered-by');
   // Behind a reverse proxy (Render, Nginx...) req.ip is the proxy's address unless the proxy is trusted;
   // the per-IP rate limits would then count every user together. TRUST_PROXY must match the real topology.
