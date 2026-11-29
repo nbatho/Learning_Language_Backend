@@ -156,3 +156,9 @@ Rate limit hiện lưu trong bộ nhớ; khi chạy nhiều instance cần share
 - **Kiểm tra TRUST_PROXY sau khi deploy:** tạm thêm route `app.get('/debug/ip', (req, res) => res.json({ ip: req.ip }))`, gọi từ máy mình và so với IP thật (ví dụ trang "what is my IP"). Sai thì tăng/giảm `TRUST_PROXY` một hop rồi thử lại; đúng thì gỡ route.
 
 Tham khảo: https://expressjs.com/en/guide/error-handling/ và https://supabase.com/docs/guides/database/connecting-to-postgres\n
+
+### OCR cho Tra cứu
+
+`POST /api/v2/vocabulary/ocr` nhận yêu cầu đã đăng nhập, kiểm tra cờ `vocabulary` và `ocr` của ngôn ngữ và khóa học, sau đó gửi ảnh sang OCR Space. Endpoint nhận ảnh JPEG hoặc PNG dưới dạng Base64 thuần, tối đa 700 KiB trước khi mã hóa.
+
+Cấu hình trên dịch vụ API. Đặt `OCR_BASE_URL=https://peguiinn-ocr-service.hf.space`, `OCR_PROVIDER=paddle` và `OCR_TIMEOUT_MS=30000`. Đặt `OCR_API_KEY` bằng đúng secret của Space. Chỉ lưu khóa trong môi trường của backend. Khởi động lại API sau khi đổi cấu hình.

@@ -41,6 +41,10 @@ const schema = z.object({
   RESEND_FROM: z.string().trim().default(''),
   PASSWORD_RESET_URL: z.union([z.literal(''), z.url()]).default(''),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
+  OCR_BASE_URL: z.union([z.literal(''), z.url()]).default('https://peguiinn-ocr-service.hf.space'),
+  OCR_API_KEY: z.string().trim().default(''),
+  OCR_PROVIDER: z.enum(['none', 'paddle']).default('paddle'),
+  OCR_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(30000),
   SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
   PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
@@ -90,6 +94,12 @@ export function parseEnv(input) {
     // The adapter appends /storage/v1 itself; a pasted /rest/v1 or dashboard path breaks every Storage call.
     if (url.pathname.replace(/\/+$/, '') || url.search || url.hash) {
       throw new Error('Invalid environment variables: SUPABASE_URL must be the project URL only, e.g. https://<ref>.supabase.co');
+    }
+  }
+  if (result.data.OCR_BASE_URL) {
+    const url = new URL(result.data.OCR_BASE_URL);
+    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('Invalid environment variables: OCR_BASE_URL must be an HTTPS origin.');
     }
   }
   // The Speech key and learners' audio travel in every grading request.

@@ -3701,6 +3701,124 @@ paths:
                 - contentVersion
                 - clientRequestId
                 - answers
+  /api/v2/vocabulary/ocr:
+    post:
+      tags:
+        - vocabulary
+      operationId: vocabulary_scanImage
+      summary: Nhận dạng chữ trong ảnh
+      description: Đã triển khai. Chỉ trả từ, nghĩa và chủ đề thuộc import đã duyệt;
+        nghĩa theo explanationLocale của user (ưu tiên vi). Tra từ khớp chữ,
+        phiên âm (pinyin có dấu, tách âm tiết, số thanh, ü/v) hoặc nghĩa; danh
+        sách phân trang bằng cursor.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      text:
+                        type: string
+                        maxLength: 20000
+                      regions:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          properties:
+                            text:
+                              type: string
+                              minLength: 1
+                              maxLength: 1000
+                          required:
+                            - text
+                        maxItems: 100
+                    required:
+                      - text
+                      - regions
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ngôn ngữ hoặc khóa học đã tắt vocabulary, hoặc chưa ghi danh khóa
+            học của bài
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy từ, chủ đề hoặc bài học (gồm nội dung chưa duyệt
+            hoặc ngôn ngữ đã tắt)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Xung đột version hoặc clientRequestId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                languageCode:
+                  type: string
+                  enum:
+                    - en
+                    - zh
+                courseId:
+                  type: string
+                  format: uuid
+                image:
+                  type: string
+                  minLength: 1
+                  maxLength: 955736
+              required:
+                - languageCode
+                - image
   /api/v2/vocabulary/search:
     get:
       tags:
