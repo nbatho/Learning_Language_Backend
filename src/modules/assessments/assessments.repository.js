@@ -21,7 +21,7 @@ const ATTEMPT_SUMMARY = `
     WHERE n.assignment_id = asg.id AND n.status <> 'cancelled') AS "attemptCount",
   latest.id AS "latestAttemptId", latest.status AS "latestAttemptStatus", latest.passed AS "latestPassed",
   now() >= asg.due_at AS "pastDue"`;
-const LATEST_ATTEMPT = `LEFT JOIN LATERAL (SELECT l.id, l.status, l.passed FROM learning.learning_assessment_attempts l
+const LATEST_ATTEMPT = `LEFT JOIN LATERAL (SELECT l.id, l.status, l.passed, l.total_score FROM learning.learning_assessment_attempts l
   WHERE l.assignment_id = asg.id ORDER BY l.attempt_no DESC LIMIT 1) latest ON true`;
 
 export function createRepository(db = getPool()) {
@@ -90,7 +90,11 @@ export function createRepository(db = getPool()) {
       const { userId } = params;
       const { rows } = await db.query(
         `SELECT asg.id, asg.assessment_id AS "assessmentId",
-          asg.opens_at AS "opensAt", asg.due_at AS "dueAt", asg.status, a.kind, ${ATTEMPT_SUMMARY}
+          asg.opens_at AS "opensAt", asg.due_at AS "dueAt", asg.status, a.kind, ${ATTEMPT_SUMMARY},
+          CASE WHEN a.kind = 'periodic' AND latest.status = 'graded' THEN latest.total_score END AS "latestScore",
+          CASE WHEN a.kind = 'periodic' AND latest.status = 'graded'
+            THEN md5(jsonb_build_array(a.blueprint_key, a.blueprint_version, a.blueprint)::text)
+          END AS "comparisonKey"
         FROM learning.learning_assessment_assignments asg
         JOIN learning.learning_assessments a ON a.id = asg.assessment_id
         ${LATEST_ATTEMPT}

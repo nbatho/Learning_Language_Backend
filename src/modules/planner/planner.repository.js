@@ -288,6 +288,62 @@ export function createRepository(db = getPool()) {
       return plan ? { plan } : planConflict(db, { planId, userId, courseId, statuses: OPEN_STATUSES });
     },
 
+    // The occurrence key is scoped to learner and course, so regenerating or replacing a plan
+    // cannot give another assignment for the same calendar period.
+    async assignPeriodicAssessment({ userId, courseId, key, periodStart, opensAt, dueAt }) {
+      await db.query(
+        `INSERT INTO learning.learning_assessment_assignments
+          (assessment_id, user_id, course_id, occurrence_key, opens_at, due_at)
+        SELECT candidate.id, $1, $2, $3, $5, $6
+        FROM (
+          SELECT DISTINCT ON (a.stable_key) a.id, a.stable_key, a.revision
+          FROM learning.learning_assessments a
+          JOIN learning.learning_content_imports ci ON ci.id = a.import_id AND ci.status = 'approved'
+          WHERE a.course_id = $2 AND a.status = 'published' AND a.kind = 'periodic'
+            AND a.duration_minutes * interval '1 minute' <= $6::timestamptz - greatest($5::timestamptz, now())
+            AND EXISTS (SELECT 1 FROM learning.learning_assessment_items i WHERE i.assessment_id = a.id)
+          ORDER BY a.stable_key, a.revision DESC
+        ) candidate
+        LEFT JOIN LATERAL (
+          SELECT max(previous.opens_at) AS last_assigned
+          FROM learning.learning_assessment_assignments previous
+          JOIN learning.learning_assessments a ON a.id = previous.assessment_id
+          WHERE previous.user_id = $1 AND previous.course_id = $2
+            AND a.stable_key = candidate.stable_key AND previous.status <> 'cancelled'
+        ) usage ON true
+        WHERE NOT EXISTS (
+          SELECT 1 FROM learning.learning_assessment_assignments existing
+          JOIN learning.learning_assessments a ON a.id = existing.assessment_id AND a.kind = 'periodic'
+          WHERE existing.user_id = $1 AND existing.course_id = $2 AND existing.status <> 'cancelled'
+            AND (existing.opens_at >= $4 AND existing.opens_at < $6 OR
+                 existing.occurrence_key LIKE 'periodic:%' AND existing.opens_at < $6 AND existing.due_at > $4)
+        )
+        ORDER BY usage.last_assigned NULLS FIRST, candidate.stable_key, candidate.id
+        LIMIT 1
+        ON CONFLICT (user_id, course_id, occurrence_key) DO NOTHING`,
+        [userId, courseId, key, periodStart, opensAt, dueAt],
+      );
+    },
+
+    async listRecurringPlans({ afterId, limit }) {
+      const { rows } = await db.query(
+        `SELECT p.id, p.user_id AS "userId", p.course_id AS "courseId", p.timezone,
+          p.assessment_cycle AS cycle, p.version, to_char(p.target_date, 'YYYY-MM-DD') AS "targetDate", now() AS now
+        FROM learning.learning_study_plans p
+        JOIN learning.learning_users u ON u.id = p.user_id AND u.status = 'active'
+        JOIN learning.learning_courses c ON c.id = p.course_id AND c.status <> 'draft'
+        JOIN learning.learning_languages l ON l.code = c.language_code AND l.enabled
+        WHERE p.status = 'active' AND p.assessment_cycle IN ('weekly', 'monthly')
+          AND l.capabilities->'features'->>'assessment' = 'true'
+          AND coalesce(c.feature_flags->>'assessment', 'true') = 'true'
+          AND p.target_date >= (now() AT TIME ZONE p.timezone)::date
+          AND ($1::uuid IS NULL OR p.id > $1)
+        ORDER BY p.id LIMIT $2`,
+        [afterId, limit],
+      );
+      return rows;
+    },
+
     // Inputs for the scheduler. lo/hi bound the requested days, weekLo/weekHi the ISO weeks around
     // them (weekly budget); dayEnds are the end instants of each requested day (SRS load).
     async getGenerationContext(params = {}) {
@@ -300,6 +356,7 @@ export function createRepository(db = getPool()) {
         assessmentEnabled = false,
         pronunciationEnabled = false,
         maxAttempts = 1,
+        onlyPeriodic = false,
         lo,
         hi,
         weekLo,
@@ -324,8 +381,11 @@ export function createRepository(db = getPool()) {
       );
       // Published lessons in curriculum order, skipping ones completed (any revision) or already planned.
       // pronunciationTaskId: the lesson's first pronunciation task not planned yet and never completed (§12).
-      const { rows: lessons } = await db.query(
-        `SELECT l.id, l.estimated_minutes AS minutes,
+      const lessons = onlyPeriodic
+        ? []
+        : (
+            await db.query(
+              `SELECT l.id, l.estimated_minutes AS minutes,
           CASE WHEN $5::boolean THEN (SELECT pt.id FROM learning.learning_pronunciation_tasks pt
             JOIN learning.learning_exercises pe ON pe.id = pt.exercise_id
             JOIN learning.learning_content_imports pi ON pi.id = pt.import_id AND pi.status = 'approved'
@@ -347,8 +407,9 @@ export function createRepository(db = getPool()) {
             WHERE t.plan_id = $3 AND t.user_id = $1 AND t.status IN ('scheduled', 'completed')
               AND planned.stable_key = l.stable_key)
         ORDER BY u.position, l.position, l.id LIMIT $4`,
-        [userId, courseId, planId, limit, pronunciationEnabled],
-      );
+              [userId, courseId, planId, limit, pronunciationEnabled],
+            )
+          ).rows;
       // Open assignments to sit before their due time (§12): not already holding a scheduled task, nothing in
       // progress or waiting for grading, and either never attempted or failed with an attempt left.
       let assessments = [];
@@ -363,16 +424,17 @@ export function createRepository(db = getPool()) {
             WHERE x.assignment_id = asg.id ORDER BY x.attempt_no DESC LIMIT 1) latest ON true
           WHERE asg.user_id = $1 AND asg.course_id = $2 AND asg.status = 'assigned'
             AND asg.due_at > $3 AND asg.opens_at < $4
+            AND (NOT $7::boolean OR a.kind = 'periodic')
             AND NOT EXISTS (SELECT 1 FROM learning.learning_plan_tasks lt WHERE lt.id = asg.plan_task_id AND lt.status = 'scheduled')
             AND (latest.status IS NULL OR (latest.status = 'graded' AND latest.passed = false
               AND (SELECT count(*) FROM learning.learning_assessment_attempts n
                 WHERE n.assignment_id = asg.id AND n.status <> 'cancelled') < $5))
           ORDER BY asg.due_at, asg.id LIMIT $6`,
-          [userId, courseId, lo, hi, maxAttempts, limit],
+          [userId, courseId, lo, hi, maxAttempts, limit, onlyPeriodic],
         ));
       }
       let dueByDay = dayEnds.map(() => 0);
-      if (srsEnabled) {
+      if (srsEnabled && !onlyPeriodic) {
         // Cumulative: cards of this course due before the end of each day.
         const { rows } = await db.query(
           `SELECT b.i::int AS day, count(c.id)::int AS due

@@ -2,6 +2,8 @@ import { createRepository } from './planner.repository.js';
 import { withTransaction } from '../../database/transaction.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 import { MAX_ATTEMPTS } from '../assessments/assessments.service.js';
+import { getPool } from '../../database/pool.js';
+import { logger } from '../../shared/logger.js';
 
 // Mục tiêu, múi giờ, khung rảnh, lập lịch nhiệm vụ, dời buổi và tạm dừng.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
@@ -117,6 +119,31 @@ function zoneOf(timezone) {
       return resolve === 'earlier' ? local - after : local - before;
     },
   };
+}
+
+const periodStart = (date, cycle) => (cycle === 'weekly' ? mondayOf(date) : `${date.slice(0, 7)}-01`);
+const nextPeriod = (start, cycle) =>
+  cycle === 'weekly'
+    ? addDays(start, 7)
+    : new Date(Date.UTC(Number(start.slice(0, 4)), Number(start.slice(5, 7)), 1)).toISOString().slice(0, 10);
+
+async function assignPeriodicAssessments({ repository, userId, courseId, plan, zone, from, to, nowMs }) {
+  const cycle = plan.assessmentCycle;
+  if (cycle !== 'weekly' && cycle !== 'monthly') return;
+  const today = zone.dateOf(nowMs);
+  const afterTarget = addDays(plan.targetDate, 1);
+  for (let start = periodStart(from, cycle); start <= to; start = nextPeriod(start, cycle)) {
+    const next = nextPeriod(start, cycle);
+    const end = next < afterTarget ? next : afterTarget;
+    await repository.assignPeriodicAssessment({
+      userId,
+      courseId,
+      key: `periodic:${cycle}:${start}`,
+      periodStart: new Date(zone.instant(start)),
+      opensAt: new Date(zone.instant(start < today ? today : start)),
+      dueAt: new Date(zone.instant(end)),
+    });
+  }
 }
 
 // Instants of one local day's windows. Touching windows (18:00–19:00, 19:00–20:00) form one stretch.
@@ -513,7 +540,7 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
 export const generateTasks = (context = {}) => scheduleTasks(context, false);
 export const previewTasks = (context = {}) => scheduleTasks(context, true);
 
-async function scheduleTasks({ user, input, pool }, preview) {
+async function scheduleTasks({ user, input, pool, recurringPlanId }, preview) {
   const { courseId } = input.params;
   const { from, to, expectedVersion } = input.body;
   checkRange(from, to, 'body');
@@ -524,6 +551,8 @@ async function scheduleTasks({ user, input, pool }, preview) {
     if (preview) await client.query('SAVEPOINT preview_schedule');
     const access = await requirePlan({ userId: user.id, courseId, lock: true }, client);
     const { plan, now } = access;
+    if (recurringPlanId && (!access.assessmentEnabled || plan.id !== recurringPlanId || plan.status !== 'active'))
+      return [];
     assertOpen(plan);
     if (plan.status === 'paused') throw planPaused();
     assertVersion(plan, expectedVersion);
@@ -541,6 +570,9 @@ async function scheduleTasks({ user, input, pool }, preview) {
     const dayEnds = days.map((date) => zone.instant(addDays(date, 1)));
     const lo = new Date(zone.instant(from));
     const hi = new Date(zone.instant(addDays(to, 1)));
+    if (access.assessmentEnabled) {
+      await assignPeriodicAssessments({ repository, userId: user.id, courseId, plan, zone, from, to: last, nowMs });
+    }
     const context = await repository.getGenerationContext({
       userId: user.id,
       courseId,
@@ -550,6 +582,7 @@ async function scheduleTasks({ user, input, pool }, preview) {
       assessmentEnabled: access.assessmentEnabled,
       pronunciationEnabled: access.pronunciationEnabled,
       maxAttempts: MAX_ATTEMPTS,
+      onlyPeriodic: Boolean(recurringPlanId),
       lo,
       hi: new Date(dayEnds.at(-1)),
       weekLo: new Date(zone.instant(mondayOf(from))),
@@ -593,6 +626,40 @@ async function scheduleTasks({ user, input, pool }, preview) {
     }
     return repository.listTasks({ userId: user.id, courseId, planId: plan.id, lo, hi, limit: MAX_TASKS });
   }, pool);
+}
+
+// Refresh active plans at the start of a new local calendar period without requiring the app
+// to generate a schedule. Existing assignments and plan versions protect retries and concurrent edits.
+export async function scheduleRecurringAssessments({ pool = getPool(), batchSize = 100 } = {}) {
+  const repository = createRepository(pool);
+  let afterId = null;
+  let failed = 0;
+  for (;;) {
+    const plans = await repository.listRecurringPlans({ afterId, limit: batchSize });
+    for (const plan of plans) {
+      const from = zoneOf(plan.timezone).dateOf(plan.now.getTime());
+      const last = addDays(nextPeriod(periodStart(from, plan.cycle), plan.cycle), -1);
+      const to = last < plan.targetDate ? last : plan.targetDate;
+      try {
+        await generateTasks({
+          user: { id: plan.userId },
+          input: {
+            params: { courseId: plan.courseId },
+            body: { from, to, expectedVersion: plan.version },
+          },
+          pool,
+          recurringPlanId: plan.id,
+        });
+      } catch (error) {
+        // Concurrent edits will be picked up by the next run.
+        if (error.status === 409 || error.status === 404 || error.status === 403) continue;
+        failed++;
+        logger.error('recurring_assessment_schedule_failed', { planId: plan.id, error: error?.code ?? error?.name });
+      }
+    }
+    if (plans.length < batchSize) return { failed };
+    afterId = plans.at(-1).id;
+  }
 }
 
 // Liệt kê nhiệm vụ theo khoảng ngày.

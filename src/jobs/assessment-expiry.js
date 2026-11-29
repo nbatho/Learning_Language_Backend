@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { closeDatabase } from '../database/pool.js';
 import * as assessments from '../modules/assessments/assessments.service.js';
+import { scheduleRecurringAssessments } from '../modules/planner/planner.service.js';
 import { logger } from '../shared/logger.js';
 
 // Job nộp thay bài kiểm tra hết giờ: chạy một lần rồi thoát (npm run job:assessment-expiry), gọi từ cron.
@@ -23,7 +24,8 @@ export async function runAssessmentExpiryOnce({ batchSize = 100, pool } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const { failed } = await runAssessmentExpiryOnce();
-    if (failed) process.exitCode = 1;
+    const recurring = await scheduleRecurringAssessments();
+    if (failed || recurring.failed) process.exitCode = 1;
   } catch (error) {
     // Metadata only: database errors may carry connection details.
     logger.error('assessment_expiry_job_failed', { error: error?.code ?? error?.name });

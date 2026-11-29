@@ -11,6 +11,7 @@ import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { runGamesExpiryOnce } from '../src/jobs/games-expiry.js';
 import { runAssessmentExpiryOnce } from '../src/jobs/assessment-expiry.js';
 import { runMediaCleanupOnce } from '../src/jobs/media-cleanup.js';
+import { scheduleRecurringAssessments } from '../src/modules/planner/planner.service.js';
 import { MAX_ATTEMPTS, toResult } from '../src/modules/assessments/assessments.service.js';
 
 let db, app, pool, learner, other, course, assessment, assignment, item, teaching;
@@ -1788,3 +1789,148 @@ async function plannerScope() {
   assert.equal(statusOf(examTask.id), 'completed');
 }
 
+test('periodic exams preview without creating assignments, roll over once per cycle and return comparable scores', async () => {
+  async function prepare(cycle) {
+    const target = await plannerCourse(`recurring-${cycle}`);
+    const as = (method, url, body) => call(method, url, body, 'other');
+    const plan = async () => (await as('get', target.base).expect(200)).body.data;
+    const source = (
+      await db.query('SELECT unit_id, import_id FROM learning.learning_lessons WHERE course_id = $1 LIMIT 1', [
+        target.id,
+      ])
+    ).rows[0];
+    const lesson = await add('learning_lessons', {
+      ...source,
+      course_id: target.id,
+      stable_key: randomUUID(),
+      revision: 1,
+      language_code: 'en',
+      title: 'Recurring exam bank',
+      skill: 'reading',
+      purpose: 'assessment_bank',
+      position: 3,
+      estimated_minutes: 10,
+      content: '{}',
+    });
+    const exercise = await add('learning_exercises', {
+      lesson_id: lesson.id,
+      course_id: target.id,
+      language_code: 'en',
+      type: 'multiple_choice',
+      skill: 'reading',
+      difficulty: 'basic',
+      prompt: 'Choose',
+      position: 1,
+      estimated_minutes: 1,
+      options: JSON.stringify([
+        { id: 'yes', text: 'Yes' },
+        { id: 'no', text: 'No' },
+      ]),
+      guidance: '{}',
+    });
+    await add('learning_exercise_keys', { exercise_id: exercise.id, grading: '{"answer":"yes"}', explanation: 'Key' });
+    await db.query("UPDATE learning.learning_lessons SET status = 'published', published_at = now() WHERE id = $1", [
+      lesson.id,
+    ]);
+    const exam = await add('learning_assessments', {
+      course_id: target.id,
+      stable_key: 'periodic',
+      revision: 1,
+      kind: 'periodic',
+      blueprint_key: 'reading',
+      blueprint_version: 1,
+      blueprint: '{}',
+      title: 'Recurring reading',
+      duration_minutes: 10,
+      import_id: lesson.import_id,
+    });
+    const section = await add('learning_assessment_sections', {
+      assessment_id: exam.id,
+      course_id: target.id,
+      skill: 'reading',
+      duration_minutes: 10,
+      position: 1,
+    });
+    const question = await add('learning_assessment_items', {
+      assessment_id: exam.id,
+      course_id: target.id,
+      section_id: section.id,
+      exercise_id: exercise.id,
+      points: 1,
+      position: 1,
+    });
+    await db.query(
+      "UPDATE learning.learning_assessments SET status = 'published', published_at = now() WHERE id = $1",
+      [exam.id],
+    );
+    const current = await plan();
+    await as('put', `${target.base}/goals`, {
+      expectedVersion: current.version,
+      weeklyMinutes: 300,
+      targetDate: dateAfter(40),
+      assessmentCycle: cycle,
+    }).expect(200);
+    const occurrences = () =>
+      db
+        .query(
+          'SELECT occurrence_key, opens_at, due_at FROM learning.learning_assessment_assignments WHERE course_id = $1 ORDER BY opens_at',
+          [target.id],
+        )
+        .then((result) => result.rows);
+    return { target, as, plan, exam, question, occurrences };
+  }
+
+  const weekly = await prepare('weekly');
+  const days = { from: dateAfter(1), to: dateAfter(14), expectedVersion: (await weekly.plan()).version };
+  const preview = (await weekly.as('post', `${weekly.target.base}/tasks/preview`, days).expect(200)).body.data;
+  assert.ok(preview.filter((task) => task.kind === 'assessment').length >= 2);
+  assert.deepEqual(await weekly.occurrences(), []);
+  const generated = (await weekly.as('post', `${weekly.target.base}/tasks/generate`, days).expect(200)).body.data;
+  const first = await weekly.occurrences();
+  assert.ok(first.length >= 2);
+  assert.ok(first.every((a) => a.occurrence_key.startsWith('periodic:weekly:')));
+  assert.ok(generated.filter((task) => task.kind === 'assessment').length >= 2);
+  await weekly
+    .as('post', `${weekly.target.base}/tasks/generate`, {
+      ...days,
+      expectedVersion: (await weekly.plan()).version,
+    })
+    .expect(200);
+  assert.deepEqual(await weekly.occurrences(), first);
+
+  const monthly = await prepare('monthly');
+  const monthPlan = await monthly.plan();
+  await db.query("UPDATE learning.learning_study_plans SET status='active', confirmed_at=now() WHERE id=$1", [
+    monthPlan.id,
+  ]);
+  assert.deepEqual(await scheduleRecurringAssessments({ pool, batchSize: 1 }), { failed: 0 });
+  const month = await monthly.occurrences();
+  assert.equal(month.length, 1);
+  assert.match(month[0].occurrence_key, /^periodic:monthly:\d{4}-\d{2}-01$/);
+  assert.deepEqual(await scheduleRecurringAssessments({ pool, batchSize: 1 }), { failed: 0 });
+  assert.deepEqual(await monthly.occurrences(), month);
+  const assigned = (await monthly.as('get', '/assessments/assignments/me').expect(200)).body.data.find(
+    (a) => a.assessmentId === monthly.exam.id,
+  );
+  const attempt = (
+    await monthly
+      .as('post', `/assessments/assignments/${assigned.id}/attempts`, {
+        clientRequestId: randomUUID(),
+      })
+      .expect(200)
+  ).body.data;
+  await monthly
+    .as('put', `/assessments/attempts/${attempt.id}/responses/${monthly.question.id}`, {
+      value: 'yes',
+      expectedVersion: 0,
+      clientRequestId: randomUUID(),
+    })
+    .expect(200);
+  await monthly.as('post', `/assessments/attempts/${attempt.id}/submit`, { clientRequestId: randomUUID() }).expect(200);
+  const graded = (await monthly.as('get', '/assessments/assignments/me').expect(200)).body.data.find(
+    (a) => a.id === assigned.id,
+  );
+  schema('Assignment', graded);
+  assert.equal(graded.latestScore, 100);
+  assert.match(graded.comparisonKey, /^[a-f0-9]{32}$/);
+});

@@ -79,6 +79,8 @@ export const schemas = {
     latestAttemptId: nullable(uuid),
     latestAttemptStatus: nullable(str(40)),
     canRetake: bool,
+    latestScore: optional(number(0, 100)),
+    comparisonKey: optional(str(32)),
   }),
   AssessmentAttempt: object({
     id: uuid,
