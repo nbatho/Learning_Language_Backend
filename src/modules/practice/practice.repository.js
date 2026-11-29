@@ -37,6 +37,11 @@ export async function getPracticeSession(params = {}, db = getPool()) {
     s.status, s.exercise_ids AS "exerciseIds", cardinality(s.exercise_ids) AS "totalCount",
     ARRAY(SELECT a.exercise_id FROM learning.learning_practice_answers a
       WHERE a.session_id=s.id AND a.retry_of_answer_id IS NULL ORDER BY a.answered_at, a.id) AS "answeredExerciseIds",
+    coalesce((SELECT jsonb_object_agg(a.exercise_id, a.id)
+      FROM learning.learning_practice_answers a
+      WHERE a.session_id=s.id AND NOT EXISTS (
+        SELECT 1 FROM learning.learning_practice_answers retry WHERE retry.retry_of_answer_id = a.id
+      )), '{}'::jsonb) AS "latestAnswerIds",
     (SELECT count(*)::int FROM learning.learning_practice_answers a
       WHERE a.session_id=s.id AND a.retry_of_answer_id IS NULL AND a.is_correct) AS "correctCount"
     FROM learning.learning_practice_sessions s WHERE s.user_id=$1

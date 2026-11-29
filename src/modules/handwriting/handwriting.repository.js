@@ -43,7 +43,7 @@ export async function evaluateHandwriting() {
   throw new AppError(405, 'This module only provides Chinese radical guides.');
 }
 
-async function chineseEnabled(db) {
+export async function chineseEnabled(db = getPool()) {
   const { rows } = await db.query('SELECT code FROM learning.learning_languages WHERE code = $1 AND enabled', ['zh']);
   return rows.length > 0;
 }

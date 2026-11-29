@@ -17,6 +17,10 @@ const IN_COURSE = `EXISTS (SELECT 1 FROM learning.learning_lesson_lexemes ll
   JOIN learning.learning_lessons l ON l.id = ll.lesson_id
   WHERE ll.lexeme_id = c.lexeme_id AND l.course_id = $3
     AND l.purpose <> 'assessment_bank' AND l.status = 'published')`;
+const REVIEW_SCOPE = `c.user_id = $1 AND c.language_code = $2 AND ($3::uuid IS NULL OR ${IN_COURSE})`;
+const IN_TOPIC = `($4::uuid IS NULL OR EXISTS (SELECT 1 FROM learning.learning_topic_lexemes tl
+  WHERE tl.lexeme_id = c.lexeme_id AND tl.topic_id = $4))`;
+const MATCHES_STATE = `CASE $5::text WHEN 'new' THEN c.version = 1 WHEN 'all' THEN true ELSE c.due_at <= now() END`;
 
 // SRS must be enabled for the language and, when a course is given, not disabled by its flags.
 // Returns undefined for an unknown course; enrolled/srsEnabled tell the service which error to raise.
@@ -39,37 +43,79 @@ export async function getAccess(params = {}, db = getPool()) {
 }
 
 export async function listDueCards(params = {}, db = getPool()) {
-  const { userId, languageCode, courseId = null, limit } = params;
+  const { userId, languageCode, courseId = null, topicId = null, state = 'due', limit } = params;
   const { rows } = await db.query(
     `SELECT ${CARD_COLUMNS}
     FROM learning.learning_review_cards c
-    WHERE c.user_id = $1 AND c.language_code = $2 AND c.due_at <= now()
-      AND ($3::uuid IS NULL OR ${IN_COURSE})
-    ORDER BY c.due_at, c.id LIMIT $4`,
-    [userId, languageCode, courseId, limit],
+    WHERE ${REVIEW_SCOPE} AND ${IN_TOPIC} AND (${MATCHES_STATE})
+    ORDER BY c.due_at, c.id LIMIT $6`,
+    [userId, languageCode, courseId, topicId, state, limit],
   );
   return rows;
 }
 
 export async function getReviewSchedule(params = {}, db = getPool()) {
-  const { userId, languageCode, courseId = null, limit } = params;
+  const { userId, languageCode, courseId = null, topicId = null, state = null, limit } = params;
+  const args = [userId, languageCode, courseId, topicId, state];
   const {
     rows: [summary],
   } = await db.query(
-    `SELECT
-      count(*) FILTER (WHERE c.due_at <= now())::int AS "dueCount", min(c.due_at) AS "nextDueAt"
-    FROM learning.learning_review_cards c
-    WHERE c.user_id = $1 AND c.language_code = $2 AND ($3::uuid IS NULL OR ${IN_COURSE})`,
-    [userId, languageCode, courseId],
+    `WITH scoped AS (
+      SELECT c.due_at, ${IN_TOPIC} AS in_topic, (${MATCHES_STATE}) AS matches_state
+      FROM learning.learning_review_cards c WHERE ${REVIEW_SCOPE}
+    ), clock AS (
+      SELECT coalesce((SELECT z.name FROM learning.learning_users u
+        JOIN pg_timezone_names z ON z.name = u.timezone WHERE u.id = $1), 'UTC') AS zone
+    ), days AS (
+      SELECT (now() AT TIME ZONE zone)::date + n AS day, zone
+      FROM clock CROSS JOIN generate_series(0, 6) n
+    ), daily AS (
+      SELECT days.day, count(c.due_at)::int AS count
+      FROM days LEFT JOIN scoped c ON c.in_topic
+        AND c.due_at < (days.day + 1)::timestamp AT TIME ZONE days.zone
+        AND (days.day = (now() AT TIME ZONE days.zone)::date
+          OR c.due_at >= days.day::timestamp AT TIME ZONE days.zone)
+      GROUP BY days.day
+    )
+    SELECT count(*) FILTER (WHERE in_topic AND due_at <= now())::int AS "dueCount",
+      count(*) FILTER (WHERE in_topic AND matches_state)::int AS "matchingCount",
+      count(*)::int AS "savedCount", min(due_at) FILTER (WHERE in_topic) AS "nextDueAt",
+      (SELECT jsonb_agg(jsonb_build_object('date', to_char(day, 'YYYY-MM-DD'), 'count', count) ORDER BY day)
+       FROM daily) AS "dailyCounts"
+    FROM scoped`,
+    args,
   );
+  if (limit === 0) return { ...summary, cards: [] };
   const { rows: cards } = await db.query(
     `SELECT ${CARD_COLUMNS}
     FROM learning.learning_review_cards c
-    WHERE c.user_id = $1 AND c.language_code = $2 AND ($3::uuid IS NULL OR ${IN_COURSE})
-    ORDER BY c.due_at, c.id LIMIT $4`,
-    [userId, languageCode, courseId, limit],
+    WHERE ${REVIEW_SCOPE} AND ${IN_TOPIC} AND ($5::text IS NULL OR (${MATCHES_STATE}))
+    ORDER BY c.due_at, c.id LIMIT $6`,
+    [...args, limit],
   );
   return { ...summary, cards };
+}
+
+export async function getFilterOptions({ userId, languageCode }, db = getPool()) {
+  const { rows: courses } = await db.query(
+    `SELECT c.id, c.title FROM learning.learning_courses c
+     JOIN learning.learning_enrollments e ON e.course_id = c.id AND e.user_id = $1
+     WHERE c.language_code = $2 AND c.status = 'published'
+       AND coalesce(c.feature_flags->>'srs', 'true') = 'true'
+     ORDER BY c.title, c.id LIMIT 100`,
+    [userId, languageCode],
+  );
+  const { rows: topics } = await db.query(
+    `SELECT t.id, t.title FROM learning.learning_topics t
+     JOIN learning.learning_content_imports i ON i.id = t.import_id AND i.status = 'approved'
+     WHERE t.language_code = $2 AND t.status = 'published'
+       AND EXISTS (SELECT 1 FROM learning.learning_topic_lexemes tl
+         JOIN learning.learning_review_cards c ON c.lexeme_id = tl.lexeme_id AND c.user_id = $1
+         WHERE tl.topic_id = t.id)
+     ORDER BY t.title, t.id LIMIT 100`,
+    [userId, languageCode],
+  );
+  return { courses, topics };
 }
 
 // Call inside a transaction: the row stays locked until commit.

@@ -223,8 +223,11 @@ test('session progress uses first answers only; retries cannot inflate the origi
   assert.equal(complete.status, 'completed');
   assert.equal(complete.correctCount, 1);
   assert.equal(complete.answeredExerciseIds.length, 2);
-  await answer(0, 'yes', { retryOfAnswerId: first.answerId });
-  assert.deepEqual((await get(`/sessions/${session.id}`).expect(200)).body.data, complete);
+  const retry = await answer(0, 'yes', { retryOfAnswerId: first.answerId });
+  assert.deepEqual((await get(`/sessions/${session.id}`).expect(200)).body.data, {
+    ...complete,
+    latestAnswerIds: { ...complete.latestAnswerIds, [f.exercises[0].id]: retry.answerId },
+  });
   assert.equal((await post(`/sessions/${session.id}/abandon`).expect(409)).body.error.code, 'CONFLICT');
   const progress = (await db.query('SELECT attempt_count, best_correct, total_items FROM learning.learning_lesson_progress WHERE lesson_id=$1 AND user_id=$2', [f.lesson.id, learner])).rows[0];
   assert.deepEqual(progress, { attempt_count: 1, best_correct: 1, total_items: 2 });

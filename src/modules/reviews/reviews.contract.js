@@ -2,6 +2,7 @@ import {
   array,
   bool,
   confirmation,
+  date,
   dateTime,
   del,
   get,
@@ -16,9 +17,18 @@ import {
   post,
   ref,
   requestId,
+  str,
   uuid,
   values,
 } from '../../shared/contract.js';
+
+const reviewFilter = {
+  languageCode: language,
+  courseId: optional(uuid),
+  topicId: optional(uuid),
+  state: optional(values('due', 'new', 'all')),
+};
+const filterOption = object({ id: uuid, title: str() });
 
 export const schemas = {
   // intervalDays and lexeme are optional only because results stored before they existed are replayed as they were.
@@ -36,12 +46,23 @@ export const schemas = {
 
 export const routes = [
   get('/due', 'listDueCards', 'Thẻ đến hạn', {
-    query: object({ languageCode: language, courseId: optional(uuid), limit: optional(integer(1, 100)) }),
+    query: object({ ...reviewFilter, limit: optional(integer(1, 100)) }),
     data: array(ref('ReviewCard')),
   }),
   get('/schedule', 'getReviewSchedule', 'Lịch ôn tập', {
-    query: object({ languageCode: language, courseId: optional(uuid) }),
-    data: object({ dueCount: integer(), nextDueAt: nullable(dateTime), cards: array(ref('ReviewCard')) }),
+    query: object({ ...reviewFilter, summaryOnly: optional(values('true')) }),
+    data: object({
+      dueCount: integer(),
+      matchingCount: integer(),
+      savedCount: integer(),
+      nextDueAt: nullable(dateTime),
+      dailyCounts: { ...array(object({ date, count: integer() }), 7), minItems: 7 },
+      cards: array(ref('ReviewCard')),
+    }),
+  }),
+  get('/filters', 'getFilterOptions', 'Tùy chọn lọc thẻ ôn', {
+    query: object({ languageCode: language }),
+    data: object({ courses: array(filterOption), topics: array(filterOption) }),
   }),
   post('/', 'submitReview', 'Gửi kết quả ôn thẻ', {
     body: object({

@@ -5,6 +5,7 @@ import { getPool } from '../../database/pool.js';
 // Locks use FOR NO KEY UPDATE in the order user → enrollment → plan → task: planner writes of one
 // learner run one at a time, while foreign-key checks of other modules on those rows are not blocked.
 const PLAN_COLUMNS = `p.id, p.course_id AS "courseId", p.status, p.timezone,
+  p.assessment_cycle AS "assessmentCycle",
   p.goal->'weeklyMinutes' AS "weeklyMinutes", to_char(p.target_date, 'YYYY-MM-DD') AS "targetDate",
   p.availability, p.version, p.confirmed_at AS "confirmedAt",
   (SELECT jsonb_build_object(
@@ -21,12 +22,12 @@ const PLAN_ORDER = `CASE p.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN
   p.created_at DESC, p.id DESC`;
 const OPEN_STATUSES = ['draft', 'active', 'paused'];
 // Titles come only from approved, non-draft content; otherwise a neutral label is shown.
+const TASK_TITLE = `left(CASE t.kind WHEN 'lesson' THEN coalesce(l.title, 'Bài học')
+WHEN 'assessment' THEN coalesce(a.title, 'Bài kiểm tra')
+WHEN 'pronunciation' THEN 'Luyện phát âm' ELSE 'Ôn tập từ vựng' END, 200)`;
 const TASK_COLUMNS = `t.id, t.plan_id AS "planId", t.kind, t.lesson_id AS "lessonId",
   t.assessment_id AS "assessmentId", t.pronunciation_task_id AS "pronunciationTaskId",
-  t.estimated_minutes AS "estimatedMinutes",
-  left(CASE t.kind WHEN 'lesson' THEN coalesce(l.title, 'Bài học')
-WHEN 'assessment' THEN coalesce(a.title, 'Bài kiểm tra')
-WHEN 'pronunciation' THEN 'Luyện phát âm' ELSE 'Ôn tập từ vựng' END, 200) AS title,
+  t.estimated_minutes AS "estimatedMinutes", ${TASK_TITLE} AS title,
   t.scheduled_at AS "startsAt", t.due_at AS "endsAt", t.status, t.schedule_version AS "scheduleVersion"`;
 // One-to-one joins on primary keys: a task never turns into several rows.
 const TASK_TITLES = `LEFT JOIN learning.learning_lessons l ON l.id = t.lesson_id AND l.status <> 'draft'
@@ -236,16 +237,25 @@ export function createRepository(db = getPool()) {
     // Without planId a draft plan is created; otherwise the goal is merged into the existing JSONB
     // of an open plan whose version still matches.
     async saveGoals(params = {}) {
-      const { userId, courseId, planId, expectedVersion, weeklyMinutes, targetDate = null, timezone } = params;
+      const {
+        userId,
+        courseId,
+        planId,
+        expectedVersion,
+        weeklyMinutes,
+        targetDate = null,
+        timezone,
+        assessmentCycle = null,
+      } = params;
       if (!planId) {
         const {
           rows: [plan],
         } = await db.query(
           `INSERT INTO learning.learning_study_plans AS p
             (user_id, course_id, goal, target_date, timezone, assessment_cycle, status)
-          VALUES ($1, $2, jsonb_build_object('weeklyMinutes', $3::int), $4::date, $5, 'none', 'draft')
+          VALUES ($1, $2, jsonb_build_object('weeklyMinutes', $3::int), $4::date, $5, coalesce($6, 'none'), 'draft')
           RETURNING ${PLAN_COLUMNS}`,
-          [userId, courseId, weeklyMinutes, targetDate, timezone],
+          [userId, courseId, weeklyMinutes, targetDate, timezone, assessmentCycle],
         );
         return { plan };
       }
@@ -254,10 +264,11 @@ export function createRepository(db = getPool()) {
       } = await db.query(
         `UPDATE learning.learning_study_plans AS p
         SET goal = p.goal || jsonb_build_object('weeklyMinutes', $5::int),
-          target_date = coalesce($6::date, p.target_date), version = p.version + 1
+          target_date = coalesce($6::date, p.target_date),
+          assessment_cycle = coalesce($8, p.assessment_cycle), version = p.version + 1
         WHERE p.id = $1 AND p.user_id = $2 AND p.course_id = $3 AND p.version = $4 AND p.status = ANY($7::text[])
         RETURNING ${PLAN_COLUMNS}`,
-        [planId, userId, courseId, expectedVersion, weeklyMinutes, targetDate, OPEN_STATUSES],
+        [planId, userId, courseId, expectedVersion, weeklyMinutes, targetDate, OPEN_STATUSES, assessmentCycle],
       );
       return plan ? { plan } : planConflict(db, { planId, userId, courseId, statuses: OPEN_STATUSES });
     },
@@ -460,6 +471,19 @@ export function createRepository(db = getPool()) {
       if (!plan) return planConflict(db, { planId, userId, courseId, statuses: ['draft', 'active'] });
       await queueReminders(db, { userId, taskIds: inserted.map(({ id }) => id), leadMinutes: reminderLeadMinutes });
       return { plan };
+    },
+
+    async describeSuggestedTasks(tasks) {
+      const { rows } = await db.query(
+        `SELECT t.kind, ${TASK_TITLE} AS title, t.estimated_minutes AS "estimatedMinutes",
+          t.scheduled_at AS "startsAt"
+        FROM jsonb_to_recordset($1::jsonb) AS t(kind text, lesson_id uuid, assessment_id uuid,
+          estimated_minutes integer, scheduled_at timestamptz)
+        ${TASK_TITLES}
+        ORDER BY t.scheduled_at`,
+        [JSON.stringify(tasks)],
+      );
+      return rows;
     },
 
     // lo/hi are instants computed by the service; a task belongs to the range where it starts.

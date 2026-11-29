@@ -1,5 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { AppError, notFound, validationError } from '../../shared/errors/app-error.js';
 import * as repository from './handwriting.repository.js';
+
+const { defaultCharacter, commonRadicals, characters } = JSON.parse(
+  readFileSync(new URL('./study-content.json', import.meta.url), 'utf8'),
+);
+
+export async function getStudyContent({ input }) {
+  requireChinese(input.query.languageCode);
+  if (!(await repository.chineseEnabled())) throw notFound('Chinese learning material is not available.');
+  return { defaultCharacter, commonRadicals, characters };
+}
 
 // Hướng dẫn 214 bộ thủ tiếng Trung; học liệu đọc, không lưu hoặc chấm chữ viết.
 // Liệt kê bộ thủ theo thứ tự Khang Hy, chỉ dành cho zh.

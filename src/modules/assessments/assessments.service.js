@@ -216,6 +216,30 @@ function orderCriteria(rubricCriteria, criteria) {
   return ids.map((id) => scores.get(id.toLowerCase()));
 }
 
+async function publicRubrics(repository, assessmentId) {
+  const rows = await repository.listRubrics(assessmentId);
+  return rows.map(({ skill, criteria }) => ({
+    skill,
+    criteria: criteria.flatMap((criterion) => {
+      if (typeof criterion?.title !== 'string' || !criterion.title.trim()) return [];
+      const { title, description, levels } = criterion;
+      return [
+        {
+          title: title.trim().slice(0, 255),
+          ...(typeof description === 'string' && description.trim()
+            ? { description: description.trim().slice(0, 2000) }
+            : {}),
+          ...(Array.isArray(levels) &&
+          levels.length === 6 &&
+          levels.every((level) => typeof level === 'string' && level.trim())
+            ? { levels: levels.map((level) => level.trim().slice(0, 2000)) }
+            : {}),
+        },
+      ];
+    }),
+  }));
+}
+
 // Liệt kê đề được phép xem.
 export async function listAssessments({ user, input } = {}) {
   const repository = createRepository();
@@ -285,6 +309,7 @@ export async function getAttemptContent({ user, input } = {}) {
       expiresAt: attempt.expiresAt,
       listeningMaxPlays: Number.isInteger(policy.maxPlays) && policy.maxPlays >= 0 ? policy.maxPlays : null,
       sections,
+      rubrics: await publicRubrics(repository, attempt.assessmentId),
     };
   });
 }
@@ -534,7 +559,10 @@ export async function getResult({ user, input } = {}) {
   ) {
     throw attemptNotFound();
   }
-  return toResult(result, { learner: result.attempt.userId === user.id });
+  return {
+    ...toResult(result, { learner: result.attempt.userId === user.id }),
+    rubrics: await publicRubrics(repository, result.attempt.assessmentId),
+  };
 }
 
 // Phân công người chấm theo phạm vi và quyền.

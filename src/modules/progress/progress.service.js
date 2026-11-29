@@ -84,7 +84,8 @@ async function getStats({ user, input, pool }, nextDate) {
   }
   if (courseId) await requireCourse({ userId: user.id, courseId }, pool);
   const to = nextDate(from);
-  const stats = await repository.getStats({ userId: user.id, courseId, from, to, timezone }, pool);
+  const breakdown = input.query.breakdown === 'true';
+  const stats = await repository.getStats({ userId: user.id, courseId, from, to, timezone, breakdown }, pool);
   return {
     from,
     to,
@@ -93,6 +94,7 @@ async function getStats({ user, input, pool }, nextDate) {
     completedLessons: stats.completedLessons,
     reviewedLexemes: stats.reviewedLexemes,
     accuracy: stats.accuracy === null ? null : Math.round(stats.accuracy * 1000) / 10,
+    ...(breakdown ? { breakdown: stats.breakdown } : {}),
   };
 }
 

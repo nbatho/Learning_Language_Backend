@@ -234,10 +234,11 @@ test('planner keeps version checks, schedule transactions and validation details
   const invalid = await call('put', `${base}/goals`, { weeklyMinutes: 60 }).expect(422);
   assert.equal(invalid.body.error.code, 'VALIDATION_ERROR');
   assert.equal(invalid.body.error.details[0].field, 'body.targetDate');
-  let plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: dateAfter(7) }).expect(200)).body
+  let plan = (await call('put', `${base}/goals`, { weeklyMinutes: 60, targetDate: dateAfter(7), assessmentCycle: 'weekly' }).expect(200)).body
     .data;
   schema('StudyPlan', plan);
   assert.equal(plan.targetDate, dateAfter(7));
+  assert.equal(plan.assessmentCycle, 'weekly');
   assert.deepEqual(plan.progress, {
     totalTasks: 0,
     completedTasks: 0,
@@ -248,6 +249,12 @@ test('planner keeps version checks, schedule transactions and validation details
   });
   assert.deepEqual((await call('get', base).expect(200)).body.data, plan);
   assert.equal((await call('put', `${base}/goals`, { weeklyMinutes: 70 }).expect(409)).body.error.code, 'CONFLICT');
+  const changed = (await call('put', `${base}/goals`, {
+    weeklyMinutes: 60, assessmentCycle: 'none', expectedVersion: plan.version,
+  }).expect(200)).body.data;
+  assert.equal(changed.assessmentCycle, 'none');
+  assert.equal(changed.version, plan.version + 1);
+  plan = changed;
   const availability = {
     timezone: 'Asia/Ho_Chi_Minh',
     expectedVersion: plan.version,
@@ -258,7 +265,14 @@ test('planner keeps version checks, schedule transactions and validation details
   plan = (await call('put', `${base}/availability`, availability).expect(200)).body.data;
   assert.equal(plan.targetDate, dateAfter(7));
   const generation = { from: dateAfter(2), to: dateAfter(2), expectedVersion: plan.version };
+  const beforePreview = plan;
+  const preview = (await call('post', `${base}/tasks/preview`, generation).expect(200)).body.data;
+  assert.equal(preview.length, 1);
+  schema('SuggestedPlanTask', preview[0]);
+  assert.deepEqual((await call('get', base).expect(200)).body.data, beforePreview);
+  await call('post', `${base}/tasks/preview`, { ...generation, expectedVersion: plan.version - 1 }).expect(409);
   const tasks = (await call('post', `${base}/tasks/generate`, generation).expect(200)).body.data;
+  assert.deepEqual(preview, tasks.map(({ kind, title, startsAt, estimatedMinutes }) => ({ kind, title, startsAt, estimatedMinutes })));
   assert.equal(tasks.length, 1);
   schema('PlanTask', tasks[0]);
   assert.equal(tasks[0].kind, 'lesson');
@@ -1140,6 +1154,12 @@ test('assessments keep autosave versions, legacy receipts and objective submissi
   schema('AssessmentResult', result);
   assert.equal(Number(result.totalScore), 100);
   assert.equal(result.passed, true);
+  const stats = (await call('get',
+    `/progress/stats/weekly?courseId=${course.id}&from=${dateAfter(-1)}&timezone=UTC&breakdown=true`,
+  ).expect(200)).body.data;
+  schema('Stats', stats);
+  assert.equal(stats.breakdown.gradedAssessments, 1);
+  assert.equal(stats.breakdown.averageAssessmentScore, 100);
   await call('get', `${path}/result`, undefined, 'other').expect(404);
   assert.deepEqual((await call('put', responsePath, save).expect(200)).body.data, saved);
   const rows = (
@@ -1185,7 +1205,10 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
     stable_key: 'speaking-rubric',
     version: 1,
     skill: 'speaking',
-    criteria: JSON.stringify([randomUUID(), randomUUID(), randomUUID(), randomUUID()]),
+    criteria: JSON.stringify([
+      { id: randomUUID(), title: 'Phát âm', description: 'Phát âm rõ ràng.', internal: 'Private note' },
+      randomUUID(), randomUUID(), randomUUID(),
+    ]),
     import_id: imported.id,
   });
   const speaking = await add('learning_assessments', {
@@ -1248,6 +1271,9 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
   schema('AssessmentContent', content);
   assert.equal(content.sections[0].items[0].type, 'speaking');
   assert.equal(content.sections[0].items[0].answerable, true);
+  assert.deepEqual(content.rubrics, [{
+    skill: 'speaking', criteria: [{ title: 'Phát âm', description: 'Phát âm rõ ràng.' }],
+  }]);
 
   const responsePath = `${path}/responses/${speakingItem.id}`;
   const save = (body) => call('put', responsePath, { expectedVersion: 0, ...body });
@@ -1309,6 +1335,7 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
   assert.equal(activities.n, 1);
   const result = (await call('get', `${path}/result`).expect(200)).body.data;
   assert.equal(result.status, 'pending_review');
+  assert.deepEqual(result.rubrics, content.rubrics);
 
   // An answered recording is kept by the media cleanup even after its upload window ends.
   await db.query(

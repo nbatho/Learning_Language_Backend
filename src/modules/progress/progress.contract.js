@@ -1,4 +1,5 @@
 import {
+  array,
   date,
   dateTime,
   get,
@@ -17,6 +18,7 @@ import {
 
 const statsQuery = object({
   courseId: optional(uuid),
+  breakdown: optional(values('true')),
   from: { ...date, description: 'First local day of the range; supported dates: 1970-01-01 through 2099-12-31.' },
   timezone: {
     ...str(100),
@@ -44,6 +46,13 @@ export const schemas = {
     completedLessons: integer(),
     reviewedLexemes: integer(),
     accuracy: nullable(number()),
+    breakdown: optional(
+      object({
+        days: array(object({ date, activeSeconds: integer() }), 31),
+        gradedAssessments: integer(),
+        averageAssessmentScore: nullable(number()),
+      }),
+    ),
   }),
   StudySession: object({ id: uuid, courseId: uuid, status: str(40), startedAt: dateTime, activeSeconds: integer() }),
 };

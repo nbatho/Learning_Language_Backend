@@ -33,6 +33,8 @@ const plannerDate = {
   description:
     'Supported dates: 1970-01-01 through 2099-12-31. Scheduling and target dates must be within 365 days of today in the plan time zone.',
 };
+const assessmentCycle = values('weekly', 'monthly', 'none');
+const generationRequest = object({ from: plannerDate, to: plannerDate, expectedVersion: integer() });
 
 export const schemas = {
   StudyPlan: object({
@@ -41,6 +43,7 @@ export const schemas = {
     status: values('draft', 'active', 'paused', 'completed', 'cancelled'),
     timezone: str(100),
     weeklyMinutes: integer(),
+    assessmentCycle: optional(assessmentCycle),
     targetDate: date,
     progress: object({
       totalTasks: integer(),
@@ -68,6 +71,12 @@ export const schemas = {
     status: values('scheduled', 'completed', 'missed', 'skipped', 'cancelled'),
     scheduleVersion: integer(),
   }),
+  SuggestedPlanTask: object({
+    kind: values('lesson', 'review', 'assessment', 'pronunciation'),
+    title: str(200),
+    estimatedMinutes: integer(1, 180),
+    startsAt: dateTime,
+  }),
 };
 
 export const routes = [
@@ -83,6 +92,7 @@ export const routes = [
       'Chưa có kế hoạch mở: tạo bản nháp, bắt buộc targetDate. Đã có: bắt buộc expectedVersion. Đổi mục tiêu không sửa task đã xếp; mục tiêu mới áp dụng cho các lần generate/reschedule sau. Task nằm sau targetDate mới hoặc vượt weeklyMinutes mới vẫn giữ nguyên; có thể skip/cancel hoặc dời về trước targetDate.',
     body: object({
       weeklyMinutes: integer(1, 10080),
+      assessmentCycle: optional(assessmentCycle),
       targetDate: optional(plannerDate),
       expectedVersion: optional(integer()),
     }),
@@ -94,10 +104,15 @@ export const routes = [
     body: object({ timezone: str(100), windows: array(scheduleWindow, 50), expectedVersion: integer() }),
     data: ref('StudyPlan'),
   }),
+  post('/plans/:courseId/tasks/preview', 'previewTasks', 'Xem trước lịch đề xuất', {
+    description: 'Tính nhiệm vụ có thể thêm mà không ghi nhiệm vụ hoặc kích hoạt kế hoạch.',
+    body: generationRequest,
+    data: array(ref('SuggestedPlanTask')),
+  }),
   post('/plans/:courseId/tasks/generate', 'generateTasks', 'Lập lịch nhiệm vụ', {
     description:
       'Xếp trong [from, min(to, targetDate)]: tối đa 31 ngày, from không trước hôm nay, không quá 365 ngày tới; tối đa 100 task trong khoảng. Không xếp chồng task scheduled của kế hoạch active ở mọi khóa và không vượt weeklyMinutes của từng tuần ISO.',
-    body: object({ from: plannerDate, to: plannerDate, expectedVersion: integer() }),
+    body: generationRequest,
     data: array(ref('PlanTask')),
   }),
   post('/tasks/:taskId/reschedule', 'rescheduleTask', 'Dời nhiệm vụ', {

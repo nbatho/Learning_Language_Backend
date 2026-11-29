@@ -70,7 +70,7 @@ export async function getLessonProgress(params = {}, db = getPool()) {
 // [from, to) in the learner's time zone. A session crossing a boundary counts the
 // share of its active time that falls inside the range.
 export async function getStats(params = {}, db = getPool()) {
-  const { userId, courseId = null, from, to, timezone } = params;
+  const { userId, courseId = null, from, to, timezone, breakdown = false } = params;
   const {
     rows: [stats],
   } = await db.query(
@@ -112,9 +112,32 @@ export async function getStats(params = {}, db = getPool()) {
         JOIN learning.learning_review_cards c ON c.id = e.card_id
         WHERE e.user_id = $1 AND ($2::uuid IS NULL OR e.course_id = $2)
           AND e.reviewed_at >= b.lo AND e.reviewed_at < b.hi)::int AS "reviewedLexemes",
-      (SELECT sum(correct)::float8 / nullif(sum(total), 0) FROM runs) AS accuracy
+      (SELECT sum(correct)::float8 / nullif(sum(total), 0) FROM runs) AS accuracy,
+      CASE WHEN $6::boolean THEN (
+        SELECT jsonb_build_object(
+          'days', (
+            SELECT jsonb_agg(jsonb_build_object('date', to_char(d.day, 'YYYY-MM-DD'),
+              'activeSeconds', coalesce(round(credit.seconds), 0)::int) ORDER BY d.day)
+            FROM generate_series(0, $4::date - $3::date - 1) n
+            CROSS JOIN LATERAL (SELECT $3::date + n AS day) d
+            CROSS JOIN LATERAL (SELECT d.day::timestamp AT TIME ZONE $5 AS lo,
+              (d.day + 1)::timestamp AT TIME ZONE $5 AS hi) local_day
+            CROSS JOIN LATERAL (
+              SELECT sum(CASE WHEN s.finished_at <= s.started_at THEN s.active_seconds ELSE s.active_seconds
+                * extract(epoch FROM least(s.finished_at, local_day.hi) - greatest(s.started_at, local_day.lo))
+                / extract(epoch FROM s.finished_at - s.started_at) END) AS seconds
+              FROM sessions s WHERE s.started_at < local_day.hi AND s.finished_at >= local_day.lo
+            ) credit
+          ),
+          'gradedAssessments', count(*)::int,
+          'averageAssessmentScore', round(avg(a.total_score), 2)
+        )
+        FROM learning.learning_assessment_attempts a
+        WHERE a.user_id = $1 AND ($2::uuid IS NULL OR a.course_id = $2) AND a.status = 'graded'
+          AND a.final_graded_at >= b.lo AND a.final_graded_at < b.hi
+      ) END AS breakdown
     FROM bounds b`,
-    [userId, courseId, from, to, timezone],
+    [userId, courseId, from, to, timezone, breakdown],
   );
   return stats;
 }

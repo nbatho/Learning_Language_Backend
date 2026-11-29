@@ -40,6 +40,20 @@ const contentItem = object({
   stimulus: optional(object({ type: str(40), text: optional(str(50000)), mediaUrl: optional(str(2048)) })),
   response: nullable(object({ value: optional(responseValue), mediaId: optional(uuid), version: integer() })),
 });
+const rubricList = array(
+  object({
+    skill: values('writing', 'speaking'),
+    criteria: array(
+      object({
+        title: str(255),
+        description: optional(str(2000)),
+        levels: optional(array(str(2000), 6)),
+      }),
+      4,
+    ),
+  }),
+  10,
+);
 
 export const schemas = {
   Assessment: object({
@@ -79,6 +93,7 @@ export const schemas = {
     assessmentId: uuid,
     expiresAt: dateTime,
     listeningMaxPlays: nullable(integer(0, 100)),
+    rubrics: optional(rubricList),
     sections: array(
       object({ id: uuid, skill: str(40), durationMinutes: integer(1), items: array(contentItem, 500) }),
       10,
@@ -93,6 +108,7 @@ export const schemas = {
     canRetake: bool,
     totalScore: nullable(number()),
     passed: nullable(bool),
+    rubrics: optional(rubricList),
     sections: array(object({ skill: str(40), score: nullable(number()) })),
   }),
 };

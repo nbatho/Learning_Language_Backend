@@ -188,6 +188,7 @@ function toStudyPlan(plan) {
     status: plan.status,
     timezone: plan.timezone,
     weeklyMinutes: weeklyMinutesOf(plan),
+    assessmentCycle: plan.assessmentCycle,
     targetDate: plan.targetDate,
     progress: plan.progress,
     availability: normalizeAvailability(plan.availability),
@@ -275,13 +276,13 @@ export async function getPlan({ user, input, pool } = {}) {
 // Tạo hoặc cập nhật mục tiêu học.
 // Không có kế hoạch mở: tạo bản nháp (cần targetDate, không gửi expectedVersion). Đã có: bắt buộc
 // expectedVersion; targetDate bỏ trống thì giữ nguyên; không có gì đổi thì không tăng version.
-// Kế hoạch mới lấy timezone hồ sơ người dùng và assessment_cycle 'none'.
+// Kế hoạch mới lấy timezone hồ sơ người dùng.
 // Đổi mục tiêu không sửa task đã xếp: task nằm sau targetDate mới hoặc vượt weeklyMinutes mới vẫn
 // giữ nguyên để người học tự quyết (skip/cancel, hoặc dời về trước targetDate). Mục tiêu mới áp dụng
 // cho generate (ngân sách tuần, ngày cuối) và reschedule (không sau targetDate, ngân sách tuần đích).
 export async function saveGoals({ user, input, pool } = {}) {
   const { courseId } = input.params;
-  const { weeklyMinutes, targetDate, expectedVersion } = input.body;
+  const { weeklyMinutes, targetDate, expectedVersion, assessmentCycle } = input.body;
   return withTransaction(async (client) => {
     const repository = createRepository(client);
     await repository.lockOwner({ userId: user.id });
@@ -292,7 +293,14 @@ export async function saveGoals({ user, input, pool } = {}) {
       if (!targetDate) throw invalidField('body.targetDate', 'Required when creating a study plan');
       const timezone = validTimezone(access.userTimezone) ? access.userTimezone : DEFAULT_TIMEZONE;
       assertTargetDate(targetDate, timezone, now);
-      const created = await repository.saveGoals({ userId: user.id, courseId, weeklyMinutes, targetDate, timezone });
+      const created = await repository.saveGoals({
+        userId: user.id,
+        courseId,
+        weeklyMinutes,
+        targetDate,
+        timezone,
+        assessmentCycle,
+      });
       return toStudyPlan(created.plan);
     }
     if (expectedVersion === undefined) {
@@ -300,7 +308,11 @@ export async function saveGoals({ user, input, pool } = {}) {
     }
     assertVersion(plan, expectedVersion);
     if (targetDate) assertTargetDate(targetDate, validTimezone(plan.timezone) ? plan.timezone : DEFAULT_TIMEZONE, now);
-    if (weeklyMinutes === weeklyMinutesOf(plan) && (!targetDate || targetDate === plan.targetDate))
+    if (
+      weeklyMinutes === weeklyMinutesOf(plan) &&
+      (!targetDate || targetDate === plan.targetDate) &&
+      (assessmentCycle === undefined || assessmentCycle === plan.assessmentCycle)
+    )
       return toStudyPlan(plan);
     const saved = await repository.saveGoals({
       userId: user.id,
@@ -309,6 +321,7 @@ export async function saveGoals({ user, input, pool } = {}) {
       expectedVersion,
       weeklyMinutes,
       targetDate,
+      assessmentCycle,
     });
     if (saved.conflict) throw conflictError(saved);
     return toStudyPlan(saved.plan);
@@ -497,13 +510,18 @@ function placeTasks({ zone, days, dayEnds, availability, weeklyMinutes, context,
 // Trả mọi task của kế hoạch bắt đầu trong [from, to]; gọi lại với version mới không tạo trùng.
 // Task đã có (đã hoàn thành, đã dời tay hoặc đã lỡ) không bị sửa. Kế hoạch nháp được kích hoạt khi
 // có task đầu tiên; không có nội dung thì không tạo task giả và không tăng version.
-export async function generateTasks({ user, input, pool } = {}) {
+export const generateTasks = (context = {}) => scheduleTasks(context, false);
+export const previewTasks = (context = {}) => scheduleTasks(context, true);
+
+async function scheduleTasks({ user, input, pool }, preview) {
   const { courseId } = input.params;
   const { from, to, expectedVersion } = input.body;
   checkRange(from, to, 'body');
   return withTransaction(async (client) => {
     const repository = createRepository(client);
     await repository.lockOwner({ userId: user.id });
+    // Preview uses the same reconciled task state as generation. Undo the reconciliation before returning.
+    if (preview) await client.query('SAVEPOINT preview_schedule');
     const access = await requirePlan({ userId: user.id, courseId, lock: true }, client);
     const { plan, now } = access;
     assertOpen(plan);
@@ -551,6 +569,11 @@ export async function generateTasks({ user, input, pool } = {}) {
       notBefore: Math.ceil((nowMs + 1) / step) * step,
       capacity: MAX_TASKS - inRange,
     });
+    if (preview) {
+      const suggested = await repository.describeSuggestedTasks(tasks);
+      await client.query('ROLLBACK TO SAVEPOINT preview_schedule');
+      return suggested;
+    }
     if (tasks.length) {
       let result;
       try {
