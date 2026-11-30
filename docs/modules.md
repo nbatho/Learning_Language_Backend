@@ -19,6 +19,7 @@
 | planner | Mục tiêu, múi giờ, khung rảnh, lập lịch nhiệm vụ, dời buổi và tạm dừng. |
 | notifications | Tùy chọn, token thiết bị, outbox nhắc học, quiet hours, chống trùng và hủy nhắc. |
 | progress | View tiến độ bài từ attempts/activities, phiên học và thống kê tuần/tháng; tách loại kết quả. |
+| chat | Chatbot học tập kết nối AI (Gemini), quản lý phiên hội thoại và lưu lịch sử tin nhắn theo người học. |
 
 ## Cấu trúc module
 

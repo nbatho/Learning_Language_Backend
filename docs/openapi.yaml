@@ -10943,6 +10943,693 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/chat/current:
+    get:
+      tags:
+        - chat
+      operationId: chat_getCurrentSession
+      summary: Lấy hoặc tạo phiên chatbot đang hoạt động gần nhất theo ngôn ngữ
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: languageCode
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - en
+              - zh
+        - name: courseId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatSession"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/chat/sessions:
+    get:
+      tags:
+        - chat
+      operationId: chat_listSessions
+      summary: Danh sách phiên hội thoại chatbot của người học
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: languageCode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - en
+              - zh
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - active
+              - archived
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ChatSession"
+                        maxItems: 100
+                      nextCursor:
+                        anyOf:
+                          - type: string
+                            minLength: 1
+                            maxLength: 500
+                          - type: "null"
+                    required:
+                      - items
+                      - nextCursor
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - chat
+      operationId: chat_createSession
+      summary: Tạo phiên hội thoại chatbot mới
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatSession"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Phiên hội thoại đã lưu trữ nên không nhận tin nhắn mới, hoặc
+            clientRequestId đã dùng cho nội dung khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                languageCode:
+                  type: string
+                  enum:
+                    - en
+                    - zh
+                courseId:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+              required:
+                - languageCode
+  /api/v2/chat/sessions/{sessionId}/messages:
+    get:
+      tags:
+        - chat
+      operationId: chat_listMessages
+      summary: Lấy lịch sử tin nhắn trong phiên hội thoại
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 500
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ChatMessage"
+                        maxItems: 100
+                      nextCursor:
+                        anyOf:
+                          - type: string
+                            minLength: 1
+                            maxLength: 500
+                          - type: "null"
+                    required:
+                      - items
+                      - nextCursor
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - chat
+      operationId: chat_sendMessage
+      summary: Gửi tin nhắn tới gia sư AI và nhận phản hồi
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatReplyResult"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Phiên hội thoại đã lưu trữ nên không nhận tin nhắn mới, hoặc
+            clientRequestId đã dùng cho nội dung khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                clientRequestId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+              required:
+                - content
+  /api/v2/chat/sessions/{sessionId}:
+    patch:
+      tags:
+        - chat
+      operationId: chat_updateSession
+      summary: Đổi tiêu đề hoặc lưu trữ phiên hội thoại
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChatSession"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Phiên hội thoại đã lưu trữ nên không nhận tin nhắn mới, hoặc
+            clientRequestId đã dùng cho nội dung khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                status:
+                  type: string
+                  enum:
+                    - active
+                    - archived
+              required: []
+    delete:
+      tags:
+        - chat
+      operationId: chat_deleteSession
+      summary: Xóa phiên hội thoại chatbot
+      description: Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng
+        Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều
+        phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current),
+        chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo
+        ngày.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      success:
+                        type: boolean
+                    required:
+                      - success
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Email chưa xác minh, tài khoản bị khóa hoặc thiếu quyền
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại
+            của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Phiên hội thoại đã lưu trữ nên không nhận tin nhắn mới, hoặc
+            clientRequestId đã dùng cho nội dung khác
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     bearerAuth:
@@ -13075,6 +13762,107 @@ components:
         - status
         - startedAt
         - activeSeconds
+    ChatSession:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        languageCode:
+          type: string
+          enum:
+            - en
+            - zh
+        courseId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        title:
+          type: string
+          maxLength: 120
+        status:
+          type: string
+          enum:
+            - active
+            - archived
+        messageCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        lastMessageAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - languageCode
+        - courseId
+        - title
+        - status
+        - messageCount
+        - lastMessageAt
+        - createdAt
+        - updatedAt
+    ChatMessage:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        sequenceNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+        content:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        replyToMessageId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - sessionId
+        - sequenceNo
+        - role
+        - content
+        - replyToMessageId
+        - createdAt
+    ChatReplyResult:
+      type: object
+      additionalProperties: false
+      properties:
+        session:
+          $ref: "#/components/schemas/ChatSession"
+        userMessage:
+          $ref: "#/components/schemas/ChatMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/ChatMessage"
+      required:
+        - session
+        - userMessage
+        - assistantMessage
     ErrorResponse:
       type: object
       required:

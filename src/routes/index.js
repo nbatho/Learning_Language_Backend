@@ -18,6 +18,7 @@ import * as games from '../modules/games/games.controller.js';
 import * as planner from '../modules/planner/planner.controller.js';
 import * as notifications from '../modules/notifications/notifications.controller.js';
 import * as progress from '../modules/progress/progress.controller.js';
+import * as chat from '../modules/chat/chat.controller.js';
 
 const controllers = {
   auth,
@@ -37,6 +38,7 @@ const controllers = {
   planner,
   notifications,
   progress,
+  chat,
 };
 
 // Each module is mounted at /api/v2/<name>; its contract maps every route to a controller function.

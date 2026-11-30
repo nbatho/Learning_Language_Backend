@@ -265,6 +265,11 @@ export async function anonymizeUser({ userId }, db = getPool()) {
   await db.query('DELETE FROM learning.learning_user_identities WHERE user_id = $1', [userId]);
   await db.query('DELETE FROM learning.learning_auth_challenges WHERE user_id = $1', [userId]);
   await db.query('DELETE FROM learning.learning_user_roles WHERE user_id = $1', [userId]);
+  await db.query(
+    `UPDATE learning.learning_chat_sessions SET status = 'deleted', title = '', updated_at = now()
+    WHERE user_id = $1 AND status <> 'deleted'`,
+    [userId],
+  );
   await revokeUserSessions({ userId }, db);
   await db.query(
     `INSERT INTO learning.learning_audit_events (actor_id, action, entity_type, entity_id)

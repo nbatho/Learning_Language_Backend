@@ -162,3 +162,9 @@ Tham khảo: https://expressjs.com/en/guide/error-handling/ và https://supabase
 `POST /api/v2/vocabulary/ocr` nhận yêu cầu đã đăng nhập, kiểm tra cờ `vocabulary` và `ocr` của ngôn ngữ và khóa học, sau đó gửi ảnh sang OCR Space. Endpoint nhận ảnh JPEG hoặc PNG dưới dạng Base64 thuần, tối đa 700 KiB trước khi mã hóa.
 
 Cấu hình trên dịch vụ API. Đặt `OCR_BASE_URL=https://peguiinn-ocr-service.hf.space`, `OCR_PROVIDER=paddle` và `OCR_TIMEOUT_MS=30000`. Đặt `OCR_API_KEY` bằng đúng secret của Space. Chỉ lưu khóa trong môi trường của backend. Khởi động lại API sau khi đổi cấu hình.
+
+### Chatbot học tập (AI)
+
+Các endpoint `/api/v2/chat/*` (`/current`, `/sessions`, `/sessions/:sessionId/messages`) nhận yêu cầu đã đăng nhập, lưu phiên hội thoại và lịch sử tin nhắn trong schema `learning` (`learning_chat_sessions`, `learning_chat_messages`, migration `020_chatbot.sql`) và gọi Gemini để tạo phản hồi gia sư theo ngôn ngữ `zh`/`en` và `explanationLocale` của người học.
+
+Cấu hình trên dịch vụ API: đặt `AI_PROVIDER=gemini`, `AI_API_KEY=<key>` (mặc định gọi Google AI Studio; đặt `AI_BASE_URL=https://aiplatform.googleapis.com` nếu dùng Vertex AI Express Mode), `AI_MODEL=gemini-3.1-flash-lite`. Có thể chỉnh `CHAT_RATE_LIMIT_MAX` (mặc định `20`/phút) và `CHAT_DAILY_MESSAGE_LIMIT` (mặc định `100` tin/24h/người học). Chỉ lưu `AI_API_KEY` trong môi trường của backend, không đưa vào Git hay Android.
