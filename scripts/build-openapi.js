@@ -122,6 +122,11 @@ const moduleDocs = {
     notFound: 'Không tìm thấy khóa học, bài học hoặc phiên học của người dùng (gồm khóa/bài còn nháp)',
     conflict: 'clientRequestId đã dùng cho phiên khác, hoặc phiên học đã kết thúc',
   },
+  chat: {
+    description: 'Đã triển khai. Chatbot gia sư AI cho tiếng Trung/HSK và tiếng Anh/IELTS, lưu lịch sử hội thoại theo người dùng. Hỗ trợ quản lý nhiều phiên hội thoại (/sessions) lẫn lấy nhanh phiên hiện tại (/current), chống gửi trùng bằng clientRequestId và giới hạn lượt tin nhắn theo ngày.',
+    notFound: 'Không tìm thấy ngôn ngữ, khóa học đã phát hành hoặc phiên hội thoại của người dùng',
+    conflict: 'Phiên hội thoại đã lưu trữ nên không nhận tin nhắn mới, hoặc clientRequestId đã dùng cho nội dung khác',
+  },
 };
 
 function parameters(schema, location) {

@@ -17,12 +17,13 @@ import * as games from '../modules/games/games.contract.js';
 import * as planner from '../modules/planner/planner.contract.js';
 import * as notifications from '../modules/notifications/notifications.contract.js';
 import * as progress from '../modules/progress/progress.contract.js';
+import * as chat from '../modules/chat/chat.contract.js';
 
 export { requestSchema } from './request-schema.js';
 
 const modules = {
   auth, users, courses, features, lessons, exercises, vocabulary, reviews, grammar,
-  handwriting, practice, pronunciation, assessments, games, planner, notifications, progress,
+  handwriting, practice, pronunciation, assessments, games, planner, notifications, progress, chat,
 };
 
 export const contracts = Object.fromEntries(Object.entries(modules).map(([name, contract]) => [name, contract.routes]));

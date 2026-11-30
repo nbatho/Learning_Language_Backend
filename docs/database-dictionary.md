@@ -4,7 +4,7 @@ Sinh từ PostgreSQL catalog sau khi chạy toàn bộ migration trong PGlite; k
 
 Xem [thiết kế và quy tắc nghiệp vụ](database-design.md). `NO` ở cột NULL nghĩa là bắt buộc.
 
-Có **54 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
+Có **56 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
 
 ## learning_activities
 
@@ -151,6 +151,7 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_assessment_attempts_id_user_id_key ON learning.learning_assessment_attempts USING btree (id, user_id)`
 - `CREATE UNIQUE INDEX learning_assessment_attempts_pkey ON learning.learning_assessment_attempts USING btree (id)`
 - `CREATE UNIQUE INDEX learning_assessment_attempts_user_id_client_request_id_key ON learning.learning_assessment_attempts USING btree (user_id, client_request_id)`
+- `CREATE INDEX learning_assessment_overdue ON learning.learning_assessment_attempts USING btree (expires_at) WHERE (status = 'in_progress'::text)`
 - `CREATE UNIQUE INDEX learning_one_unfinished_assessment ON learning.learning_assessment_attempts USING btree (assignment_id) WHERE (status = ANY (ARRAY['in_progress'::text, 'pending_review'::text]))`
 
 ## learning_assessment_items
@@ -563,6 +564,100 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_auth_sessions_refresh_hash_key ON learning.learning_auth_sessions USING btree (refresh_hash)`
 - `CREATE INDEX learning_auth_sessions_user_id_idx ON learning.learning_auth_sessions USING btree (user_id)`
 
+## learning_chat_messages
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| id | uuid | NO | gen_random_uuid() |
+| session_id | uuid | NO | — |
+| user_id | uuid | NO | — |
+| sequence_no | integer | NO | — |
+| role | text | NO | — |
+| content | text | NO | — |
+| reply_to_message_id | uuid | YES | — |
+| client_request_id | text | YES | — |
+| model | text | YES | — |
+| prompt_tokens | integer | YES | — |
+| completion_tokens | integer | YES | — |
+| latency_ms | integer | YES | — |
+| created_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_chat_messages_check`: `CHECK (((role = 'user'::text) OR (client_request_id IS NULL)))`
+- `learning_chat_messages_check1`: `CHECK (((role = 'assistant'::text) OR ((reply_to_message_id IS NULL) AND (model IS NULL) AND (prompt_tokens IS NULL) AND (completion_tokens IS NULL) AND (latency_ms IS NULL))))`
+- `learning_chat_messages_client_request_id_check`: `CHECK (((client_request_id IS NULL) OR ((length(btrim(client_request_id)) >= 1) AND (length(btrim(client_request_id)) <= 128))))`
+- `learning_chat_messages_completion_tokens_check`: `CHECK (((completion_tokens IS NULL) OR (completion_tokens >= 0)))`
+- `learning_chat_messages_content_check`: `CHECK (((length(btrim(content)) >= 1) AND (length(btrim(content)) <= 8000)))`
+- `learning_chat_messages_content_not_null`: `NOT NULL content`
+- `learning_chat_messages_created_at_not_null`: `NOT NULL created_at`
+- `learning_chat_messages_id_not_null`: `NOT NULL id`
+- `learning_chat_messages_id_session_id_key`: `UNIQUE (id, session_id)`
+- `learning_chat_messages_latency_ms_check`: `CHECK (((latency_ms IS NULL) OR (latency_ms >= 0)))`
+- `learning_chat_messages_model_check`: `CHECK (((model IS NULL) OR ((length(btrim(model)) >= 1) AND (length(btrim(model)) <= 120))))`
+- `learning_chat_messages_pkey`: `PRIMARY KEY (id)`
+- `learning_chat_messages_prompt_tokens_check`: `CHECK (((prompt_tokens IS NULL) OR (prompt_tokens >= 0)))`
+- `learning_chat_messages_reply_to_message_id_session_id_fkey`: `FOREIGN KEY (reply_to_message_id, session_id) REFERENCES learning.learning_chat_messages(id, session_id)`
+- `learning_chat_messages_role_check`: `CHECK ((role = ANY (ARRAY['user'::text, 'assistant'::text])))`
+- `learning_chat_messages_role_not_null`: `NOT NULL role`
+- `learning_chat_messages_sequence_no_check`: `CHECK ((sequence_no >= 1))`
+- `learning_chat_messages_sequence_no_not_null`: `NOT NULL sequence_no`
+- `learning_chat_messages_session_id_not_null`: `NOT NULL session_id`
+- `learning_chat_messages_session_id_sequence_no_key`: `UNIQUE (session_id, sequence_no)`
+- `learning_chat_messages_session_id_user_id_fkey`: `FOREIGN KEY (session_id, user_id) REFERENCES learning.learning_chat_sessions(id, user_id)`
+- `learning_chat_messages_user_id_not_null`: `NOT NULL user_id`
+
+Chỉ mục:
+
+- `CREATE UNIQUE INDEX learning_chat_messages_id_session_id_key ON learning.learning_chat_messages USING btree (id, session_id)`
+- `CREATE UNIQUE INDEX learning_chat_messages_pkey ON learning.learning_chat_messages USING btree (id)`
+- `CREATE UNIQUE INDEX learning_chat_messages_session_id_sequence_no_key ON learning.learning_chat_messages USING btree (session_id, sequence_no)`
+- `CREATE UNIQUE INDEX learning_chat_messages_session_request_uidx ON learning.learning_chat_messages USING btree (session_id, client_request_id) WHERE (client_request_id IS NOT NULL)`
+- `CREATE INDEX learning_chat_messages_session_seq ON learning.learning_chat_messages USING btree (session_id, sequence_no DESC)`
+- `CREATE INDEX learning_chat_messages_user_daily ON learning.learning_chat_messages USING btree (user_id, created_at DESC) WHERE (role = 'user'::text)`
+
+## learning_chat_sessions
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| id | uuid | NO | gen_random_uuid() |
+| user_id | uuid | NO | — |
+| language_code | character varying(10) | NO | — |
+| course_id | uuid | YES | — |
+| title | text | NO | ''::text |
+| status | text | NO | 'active'::text |
+| message_count | integer | NO | 0 |
+| last_message_at | timestamp with time zone | NO | now() |
+| created_at | timestamp with time zone | NO | now() |
+| updated_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_chat_sessions_course_id_language_code_fkey`: `FOREIGN KEY (course_id, language_code) REFERENCES learning.learning_courses(id, language_code)`
+- `learning_chat_sessions_created_at_not_null`: `NOT NULL created_at`
+- `learning_chat_sessions_id_not_null`: `NOT NULL id`
+- `learning_chat_sessions_id_user_id_key`: `UNIQUE (id, user_id)`
+- `learning_chat_sessions_language_code_fkey`: `FOREIGN KEY (language_code) REFERENCES learning.learning_languages(code)`
+- `learning_chat_sessions_language_code_not_null`: `NOT NULL language_code`
+- `learning_chat_sessions_last_message_at_not_null`: `NOT NULL last_message_at`
+- `learning_chat_sessions_message_count_check`: `CHECK ((message_count >= 0))`
+- `learning_chat_sessions_message_count_not_null`: `NOT NULL message_count`
+- `learning_chat_sessions_pkey`: `PRIMARY KEY (id)`
+- `learning_chat_sessions_status_check`: `CHECK ((status = ANY (ARRAY['active'::text, 'archived'::text, 'deleted'::text])))`
+- `learning_chat_sessions_status_not_null`: `NOT NULL status`
+- `learning_chat_sessions_title_check`: `CHECK ((length(title) <= 120))`
+- `learning_chat_sessions_title_not_null`: `NOT NULL title`
+- `learning_chat_sessions_updated_at_not_null`: `NOT NULL updated_at`
+- `learning_chat_sessions_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES learning.learning_users(id)`
+- `learning_chat_sessions_user_id_not_null`: `NOT NULL user_id`
+
+Chỉ mục:
+
+- `CREATE UNIQUE INDEX learning_chat_sessions_id_user_id_key ON learning.learning_chat_sessions USING btree (id, user_id)`
+- `CREATE UNIQUE INDEX learning_chat_sessions_pkey ON learning.learning_chat_sessions USING btree (id)`
+- `CREATE INDEX learning_chat_sessions_user_lang_active ON learning.learning_chat_sessions USING btree (user_id, language_code, last_message_at DESC, id DESC) WHERE (status = 'active'::text)`
+- `CREATE INDEX learning_chat_sessions_user_status ON learning.learning_chat_sessions USING btree (user_id, status, last_message_at DESC, id DESC)`
+
 ## learning_content_imports
 
 | Cột | Kiểu PostgreSQL | NULL | Mặc định |
@@ -895,11 +990,14 @@ Chỉ mục:
 | difficulty | text | NO | — |
 | explanation | text | NO | — |
 | import_id | uuid | NO | — |
+| examples | jsonb | NO | '[]'::jsonb |
 
 Ràng buộc:
 
 - `learning_grammar_points_difficulty_check`: `CHECK ((difficulty = ANY (ARRAY['basic'::text, 'intermediate'::text, 'advanced'::text])))`
 - `learning_grammar_points_difficulty_not_null`: `NOT NULL difficulty`
+- `learning_grammar_points_examples_check`: `CHECK ((jsonb_typeof(examples) = 'array'::text))`
+- `learning_grammar_points_examples_not_null`: `NOT NULL examples`
 - `learning_grammar_points_explanation_not_null`: `NOT NULL explanation`
 - `learning_grammar_points_id_language_code_key`: `UNIQUE (id, language_code)`
 - `learning_grammar_points_id_not_null`: `NOT NULL id`
@@ -1198,6 +1296,7 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_media_objects_id_owner_id_purpose_key ON learning.learning_media_objects USING btree (id, owner_id, purpose)`
 - `CREATE UNIQUE INDEX learning_media_objects_pkey ON learning.learning_media_objects USING btree (id)`
 - `CREATE UNIQUE INDEX learning_media_objects_storage_key_key ON learning.learning_media_objects USING btree (storage_key)`
+- `CREATE INDEX learning_media_owner_live ON learning.learning_media_objects USING btree (owner_id) WHERE (status <> 'deleted'::text)`
 
 ## learning_notification_deliveries
 
@@ -1339,6 +1438,7 @@ Chỉ mục:
 | version | integer | NO | 1 |
 | schedule_version | integer | NO | 1 |
 | completed_at | timestamp with time zone | YES | — |
+| created_at | timestamp with time zone | NO | now() |
 
 Ràng buộc:
 
@@ -1347,6 +1447,7 @@ Ràng buộc:
 - `learning_plan_tasks_check1`: `CHECK (((status = 'completed'::text) = (completed_at IS NOT NULL)))`
 - `learning_plan_tasks_check2`: `CHECK ((((kind = 'lesson'::text) AND (lesson_id IS NOT NULL) AND (assessment_id IS NULL) AND (pronunciation_task_id IS NULL)) OR ((kind = 'assessment'::text) AND (assessment_id IS NOT NULL) AND (lesson_id IS NULL) AND (pronunciation_task_id IS NULL)) OR ((kind = 'pronunciation'::text) AND (pronunciation_task_id IS NOT NULL) AND (lesson_id IS NULL) AND (assessment_id IS NULL)) OR ((kind = 'review'::text) AND (num_nonnulls(lesson_id, assessment_id, pronunciation_task_id) = 0))))`
 - `learning_plan_tasks_course_id_not_null`: `NOT NULL course_id`
+- `learning_plan_tasks_created_at_not_null`: `NOT NULL created_at`
 - `learning_plan_tasks_due_at_not_null`: `NOT NULL due_at`
 - `learning_plan_tasks_estimated_minutes_check`: `CHECK (((estimated_minutes >= 1) AND (estimated_minutes <= 180)))`
 - `learning_plan_tasks_estimated_minutes_not_null`: `NOT NULL estimated_minutes`
@@ -1374,6 +1475,7 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_plan_tasks_id_user_id_course_id_assessment_id_key ON learning.learning_plan_tasks USING btree (id, user_id, course_id, assessment_id)`
 - `CREATE UNIQUE INDEX learning_plan_tasks_id_user_id_key ON learning.learning_plan_tasks USING btree (id, user_id)`
 - `CREATE UNIQUE INDEX learning_plan_tasks_pkey ON learning.learning_plan_tasks USING btree (id)`
+- `CREATE INDEX learning_plan_tasks_pronunciation ON learning.learning_plan_tasks USING btree (plan_id, pronunciation_task_id) WHERE (pronunciation_task_id IS NOT NULL)`
 - `CREATE INDEX learning_task_calendar ON learning.learning_plan_tasks USING btree (user_id, status, scheduled_at)`
 - `CREATE INDEX learning_tasks_by_course ON learning.learning_plan_tasks USING btree (user_id, course_id, scheduled_at)`
 - `CREATE INDEX learning_tasks_by_plan ON learning.learning_plan_tasks USING btree (plan_id, due_at)`
@@ -2005,6 +2107,7 @@ Chỉ mục:
 | course_id | uuid | NO | — |
 | title | text | NO | — |
 | position | integer | NO | — |
+| import_id | uuid | YES | — |
 
 Ràng buộc:
 
@@ -2013,6 +2116,7 @@ Ràng buộc:
 - `learning_units_course_id_position_key`: `UNIQUE (course_id, "position")`
 - `learning_units_id_course_id_key`: `UNIQUE (id, course_id)`
 - `learning_units_id_not_null`: `NOT NULL id`
+- `learning_units_import_id_fkey`: `FOREIGN KEY (import_id) REFERENCES learning.learning_content_imports(id)`
 - `learning_units_pkey`: `PRIMARY KEY (id)`
 - `learning_units_position_check`: `CHECK (("position" > 0))`
 - `learning_units_position_not_null`: `NOT NULL "position"`

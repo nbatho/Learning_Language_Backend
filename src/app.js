@@ -15,14 +15,17 @@ import { createAuthContext, runWithAuthContext, verifyAccessToken as verifyAuthA
 import { runWithPool } from './database/pool.js';
 import { createStorage, runWithStorage } from './integrations/storage.js';
 import { createOcrClient } from './integrations/ocr-client.js';
+import { createAiClient } from './integrations/ai-client.js';
 
 export function createApp({
   config = env, healthRepository, verifyAccessToken, pool, google, mailer, storage = createStorage(config),
-  scanOcrImage = createOcrClient(config),
+  scanOcrImage = createOcrClient(config), aiClient = createAiClient(config),
 } = {}) {
   const authContext = createAuthContext({ config, google, mailer });
   const app = express();
   app.locals.scanOcrImage = scanOcrImage;
+  app.locals.aiClient = aiClient;
+  app.locals.chatDailyLimit = config.CHAT_DAILY_MESSAGE_LIMIT;
   app.disable('x-powered-by');
   // Behind a reverse proxy (Render, Nginx...) req.ip is the proxy's address unless the proxy is trusted;
   // the per-IP rate limits would then count every user together. TRUST_PROXY must match the real topology.
@@ -48,7 +51,7 @@ export function createApp({
     },
   }));
   app.use(express.json({ limit: '1mb' }));
-  app.use(['/api/v2/auth', '/api/v2/users'], (req, res, next) => {
+  app.use(['/api/v2/auth', '/api/v2/users', '/api/v2/chat'], (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
@@ -56,6 +59,11 @@ export function createApp({
     windowMs: 15 * 60 * 1000, limit: config.AUTH_RATE_LIMIT_MAX,
     standardHeaders: 'draft-8', legacyHeaders: false,
     handler(req, res, next) { next(new AppError(429, 'Too many authentication requests. Please try again later.')); },
+  }));
+  app.use('/api/v2/chat', rateLimit({
+    windowMs: config.CHAT_RATE_LIMIT_WINDOW_MS, limit: config.CHAT_RATE_LIMIT_MAX,
+    standardHeaders: 'draft-8', legacyHeaders: false,
+    handler(req, res, next) { next(new AppError(429, 'Too many chat requests. Please try again later.')); },
   }));
   app.use('/health', createHealthRouter(healthRepository));
   app.use('/media/curriculum', express.static(fileURLToPath(new URL('../data/curriculum/foundation/audio/', import.meta.url)), {

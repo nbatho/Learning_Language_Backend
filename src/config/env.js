@@ -45,6 +45,15 @@ const schema = z.object({
   OCR_API_KEY: z.string().trim().default(''),
   OCR_PROVIDER: z.enum(['none', 'paddle']).default('paddle'),
   OCR_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(30000),
+  AI_PROVIDER: z.enum(['none', 'gemini']).default('none'),
+  AI_API_KEY: z.string().trim().default(''),
+  AI_MODEL: z.string().trim().regex(/^[A-Za-z0-9._-]{1,100}$/, 'AI model name').default('gemini-3.1-flash-lite'),
+  AI_BASE_URL: z.union([z.literal(''), z.url()]).default(''),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(64).max(8192).default(1024),
+  CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
+  CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  CHAT_DAILY_MESSAGE_LIMIT: z.coerce.number().int().min(1).max(10000).default(100),
   SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
   PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
@@ -101,6 +110,15 @@ export function parseEnv(input) {
     if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
       throw new Error('Invalid environment variables: OCR_BASE_URL must be an HTTPS origin.');
     }
+  }
+  if (result.data.AI_BASE_URL) {
+    const url = new URL(result.data.AI_BASE_URL);
+    if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+      throw new Error('Invalid environment variables: AI_BASE_URL must be an HTTPS origin.');
+    }
+  }
+  if (result.data.AI_PROVIDER === 'gemini' && !result.data.AI_API_KEY) {
+    throw new Error('Invalid environment variables: AI_PROVIDER=gemini needs AI_API_KEY.');
   }
   // The Speech key and learners' audio travel in every grading request.
   if (result.data.AZURE_SPEECH_ENDPOINT && new URL(result.data.AZURE_SPEECH_ENDPOINT).protocol !== 'https:') {
