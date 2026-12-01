@@ -42,16 +42,30 @@ function toIntOrNull(value) {
   return Number.isInteger(value) && value >= 0 ? value : null;
 }
 
+function toGeminiContent(message) {
+  const role = message.role === 'assistant' ? 'model' : 'user';
+  if (Array.isArray(message.parts) && message.parts.length > 0) {
+    return { role, parts: message.parts };
+  }
+  return { role, parts: [{ text: message.content }] };
+}
+
 export function createAiClient(config, fetchImpl = fetch) {
+  const configured = config.AI_PROVIDER === 'gemini' && Boolean(config.AI_API_KEY);
   return {
+    isConfigured() {
+      return configured;
+    },
+
     async generateReply({
       systemPrompt,
       messages,
       maxOutputTokens = config.AI_MAX_OUTPUT_TOKENS,
       temperature = 0.6,
       responseMimeType,
+      responseSchema,
     }) {
-      if (config.AI_PROVIDER !== 'gemini' || !config.AI_API_KEY) {
+      if (!configured) {
         throw unavailable('AI chatbot is not configured.');
       }
       const model = config.AI_MODEL || 'gemini-3.1-flash-lite';
@@ -59,14 +73,12 @@ export function createAiClient(config, fetchImpl = fetch) {
         model,
         baseUrl: config.AI_BASE_URL,
       });
-      const contents = messages.map((message) => ({
-        role: message.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: message.content }],
-      }));
+      const contents = messages.map(toGeminiContent);
       const generationConfig = {
         temperature,
         maxOutputTokens,
         ...(responseMimeType ? { responseMimeType } : {}),
+        ...(responseSchema ? { responseSchema } : {}),
       };
       const payload = {
         ...(systemPrompt ? { systemInstruction: { parts: [{ text: systemPrompt }] } } : {}),

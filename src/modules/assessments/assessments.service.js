@@ -1,10 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createRepository } from './assessments.repository.js';
+import { getPool } from '../../database/pool.js';
 import { withTransaction } from '../../database/transaction.js';
+import { getStorage } from '../../integrations/storage.js';
 import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 import { logger } from '../../shared/logger.js';
 import { answerProblem, isAnswered, isCorrect, itemChoices } from './answer-formats.js';
+import { AI_INITIAL_SCORE_REASON, AI_REVIEWER_ID, gradeSectionWithAi } from './assessment-grader.js';
+
+const inFlightAiGrading = new Set();
 
 // Đề, phân công, phiên thi, hạn giờ, tự lưu/nộp bài, rubric, người chấm và yêu cầu xem lại.
 // Keep HTTP req/res out of this layer. Coordinate repositories and transactions here.
@@ -118,6 +123,31 @@ function toAttempt(attempt, responses) {
   return { id, assignmentId, status, expiresAt, version, ...(responses ? { responses } : {}) };
 }
 
+function formatResultSection(section) {
+  const base = { skill: section.skill, score: section.score };
+  if (!Array.isArray(section.scoredCriteria) || section.scoredCriteria.length !== 4) {
+    return base;
+  }
+  const defs = Array.isArray(section.rubricCriteria) ? section.rubricCriteria : [];
+  const criteriaScores = section.scoredCriteria.map((value, index) => {
+    const title =
+      typeof defs[index]?.title === 'string' && defs[index].title.trim()
+        ? defs[index].title.trim().slice(0, 255)
+        : `Tiêu chí ${index + 1}`;
+    return { title, score: Number(value), maxScore: 5 };
+  });
+  const feedback =
+    typeof section.feedback === 'string' && section.feedback.trim()
+      ? section.feedback.trim().slice(0, 2000)
+      : undefined;
+  return {
+    ...base,
+    criteriaScores,
+    ...(feedback ? { feedback } : {}),
+    gradedBy: section.reviewerId === AI_REVIEWER_ID ? 'ai' : 'reviewer',
+  };
+}
+
 // totalScore và passed chỉ có khi attempt đã graded; section chưa chấm có score null.
 // docs/decisions-pending.md §6 (chốt 26/11/2026): bài cuối mô-đun ẩn mọi điểm với người học tới khi có kết quả cuối;
 // bài định kỳ hiện điểm từng section ngay khi chấm xong. Người chấm luôn thấy điểm (learner = false).
@@ -132,7 +162,7 @@ export function toResult({ attempt, sections }, { learner = false } = {}) {
     passed: graded ? attempt.passed : null,
     scoresHidden,
     canRetake: Boolean(attempt.isLatest) && canRetake(attempt),
-    sections: scoresHidden ? sections.map(({ skill }) => ({ skill, score: null })) : sections,
+    sections: scoresHidden ? sections.map(({ skill }) => ({ skill, score: null })) : sections.map(formatResultSection),
   };
 }
 
@@ -472,14 +502,17 @@ export async function saveResponse({ user, input } = {}) {
   });
 }
 
-// Nộp bài, chấm phần khách quan và giao phần tự luận.
+// Nộp bài, chấm phần khách quan và kích hoạt chấm AI cho phần tự luận (nếu bật).
 // Nộp lặp (cùng hoặc khác clientRequestId) trả trạng thái hiện tại, không chấm hay ghi sự kiện lần nữa.
 // Hết giờ: chỉ chốt các câu đã lưu trước expires_at (docs/database-design.md §6); submitted_at = expires_at.
-export async function submitAttempt({ user, input } = {}) {
+export async function submitAttempt({ user, input, aiClient, aiGradingEnabled = false } = {}) {
   const { attemptId } = input.params;
   const clientRequestId = requestUuid(input.body.clientRequestId);
+  const pool = getPool();
+  const storage = getStorage();
+  let result;
   try {
-    return await withTransaction(async (client) => {
+    result = await withTransaction(async (client) => {
       const repository = createRepository(client);
       const attempt = await repository.lockAttempt({ attemptId, userId: user.id });
       if (!attempt) throw attemptNotFound();
@@ -502,10 +535,6 @@ export async function submitAttempt({ user, input } = {}) {
         { attemptId, assessmentId: attempt.assessmentId, clientRequestId },
         client,
       );
-      // TODO(policy): docs nói submit "tạo phân công phần tự luận" nhưng chưa có quy tắc chọn người chấm;
-      // section writing/speaking chờ content_admin gọi assignReviewer.
-      // TODO(policy): section writing/speaking không có response (bỏ trống) chưa có
-      // cách ghi nhận "không nộp bài" để chấm (rubric_scores cần response_id) nên section đó giữ pending.
       return toAttempt(submitted, await repository.listResponses({ attemptId }));
     });
   } catch (error) {
@@ -513,9 +542,13 @@ export async function submitAttempt({ user, input } = {}) {
     if (isUniqueViolation(error, 'client_request_id')) throw idempotencyConflict();
     throw error;
   }
+  if (result.status === 'pending_review' && aiGradingEnabled && aiClient?.isConfigured?.()) {
+    scheduleAiGrading({ attemptId, aiClient, storage, pool });
+  }
+  return result;
 }
 
-// Chấm phần khách quan, ghi kết quả và activity của một lượt đã khóa trong transaction `db`.
+// Chấm phần khách quan, ghi kết quả, activity và đưa các phần viết/nói vào hàng đợi chấm AI.
 // Dùng chung cho nộp tay và job hết giờ để hai đường chấm không bao giờ lệch nhau.
 async function finalizeAttempt({ attemptId, assessmentId, clientRequestId }, db) {
   const repository = createRepository(db);
@@ -523,7 +556,128 @@ async function finalizeAttempt({ attemptId, assessmentId, clientRequestId }, db)
   await repository.submitAttempt({ attemptId, assessmentId, scores, gradedSectionIds });
   const submitted = await recordResult({ attemptId, submit: true }, db);
   await repository.recordActivity({ attemptId, clientRequestId });
+  if (submitted.status === 'pending_review') {
+    await repository.enqueueAiJobs({ attemptId });
+  }
   return submitted;
+}
+
+export function scheduleAiGrading({ attemptId, aiClient, storage = getStorage(), pool = getPool() }) {
+  if (!aiClient?.isConfigured?.() || inFlightAiGrading.has(attemptId)) return;
+  inFlightAiGrading.add(attemptId);
+  void gradeAttemptWithAi({ attemptId, aiClient, storage, pool })
+    .catch((error) => {
+      logger.error('assessment_ai_grading_unhandled', { attemptId, error: error?.code ?? error?.name });
+    })
+    .finally(() => {
+      inFlightAiGrading.delete(attemptId);
+    });
+}
+
+// Chấm các section viết/nói còn pending của một attempt bằng Gemini AI ngoài transaction,
+// sau đó ghi rubric score, section result và kết quả tổng hợp trong transaction ngắn.
+export async function gradeAttemptWithAi({ attemptId, aiClient, storage = getStorage(), pool = getPool() }) {
+  if (!aiClient?.isConfigured?.()) return { graded: 0, failed: 0 };
+  let graded = 0;
+  let failed = 0;
+  while (true) {
+    const job = await withTransaction((client) => createRepository(client).claimNextAiJob({ attemptId }), pool);
+    if (!job) break;
+    const { sectionId, items } = job;
+    try {
+      if (items.length !== 1 || !items[0].responseId || items[0].purged) {
+        await createRepository(pool).completeAiJob({ attemptId, sectionId });
+        continue;
+      }
+      const target = items[0];
+      let audioBuffer = null;
+      if (target.skill === 'speaking') {
+        if (!target.storageKey) throw new Error('Missing speaking audio storage key.');
+        audioBuffer = await storage.download(target.storageKey);
+        if (!audioBuffer || audioBuffer.length === 0) throw new Error('Speaking audio recording is unavailable.');
+      }
+      const answerText = typeof target.answer === 'string' ? target.answer : '';
+      const aiResult = await gradeSectionWithAi({
+        skill: target.skill,
+        languageCode: target.languageCode,
+        prompt: target.prompt,
+        stimulusText: target.stimulusText,
+        rubricCriteria: target.rubricCriteria,
+        answerText,
+        audioBuffer,
+        audioMimeType: target.contentType || 'audio/wav',
+        explanationLocale: target.explanationLocale,
+        aiClient,
+      });
+
+      const saved = await withTransaction(async (client) => {
+        const repository = createRepository(client);
+        const attempt = await repository.lockAttempt({ attemptId });
+        if (!attempt || !SUBMITTED.has(attempt.status)) {
+          await repository.completeAiJob({ attemptId, sectionId });
+          return false;
+        }
+        const existingReview = await repository.lockReviewAssignment({ attemptId, sectionId });
+        const currentVersion = await repository.getRubricVersion({ responseId: target.responseId });
+        if (existingReview || currentVersion > 0) {
+          await repository.completeAiJob({ attemptId, sectionId });
+          return false;
+        }
+        const review = await repository.assignReviewer({
+          attemptId,
+          assessmentId: target.assessmentId,
+          sectionId,
+          courseId: target.courseId,
+          reviewerId: AI_REVIEWER_ID,
+          assignedBy: AI_REVIEWER_ID,
+        });
+        const scored = await repository.submitRubricScore({
+          responseId: target.responseId,
+          attemptId,
+          reviewAssignmentId: review.id,
+          reviewerId: AI_REVIEWER_ID,
+          rubricId: target.rubricId,
+          criteria: aiResult.criteria,
+          score: aiResult.score,
+          feedback: aiResult.feedback,
+          version: 1,
+          changeReason: AI_INITIAL_SCORE_REASON,
+        });
+        await repository.completeReviewAssignment({ reviewAssignmentId: review.id });
+        await repository.setSectionScore({ attemptId, sectionId, responseId: target.responseId });
+        await recordResult({ attemptId }, client);
+        await repository.audit({
+          actorId: AI_REVIEWER_ID,
+          action: 'assessment.ai_rubric_scored',
+          entityType: 'assessment_attempt',
+          entityId: attemptId,
+          metadata: {
+            sectionId,
+            reviewAssignmentId: review.id,
+            rubricScoreId: scored.id,
+            version: scored.version,
+            model: aiResult.model,
+          },
+        });
+        await repository.completeAiJob({ attemptId, sectionId });
+        return true;
+      }, pool);
+      if (saved) graded += 1;
+    } catch (error) {
+      failed += 1;
+      logger.error('assessment_ai_grading_failed', {
+        attemptId,
+        sectionId,
+        error: error?.code ?? error?.name ?? 'UNKNOWN',
+      });
+      await createRepository(pool).failAiJob({
+        attemptId,
+        sectionId,
+        errorText: String(error?.code ?? error?.message ?? 'AI grading failed'),
+      });
+    }
+  }
+  return { graded, failed };
 }
 
 // Job hết giờ (src/jobs/assessment-expiry.js): nộp thay các lượt in_progress đã quá expires_at mà người học
@@ -557,7 +711,7 @@ export async function expireOverdueAttempts({ limit = 100, pool } = {}) {
 }
 
 // Lấy kết quả theo chính sách công bố (xem toResult).
-export async function getResult({ user, input } = {}) {
+export async function getResult({ user, input, aiClient, aiGradingEnabled = false } = {}) {
   const repository = createRepository();
   const { attemptId } = input.params;
 
@@ -569,9 +723,99 @@ export async function getResult({ user, input } = {}) {
   ) {
     throw attemptNotFound();
   }
+  if (
+    result.attempt.status === 'pending_review' &&
+    aiGradingEnabled &&
+    aiClient?.isConfigured?.() &&
+    (await repository.hasClaimableAiJobs({ attemptId }))
+  ) {
+    scheduleAiGrading({ attemptId, aiClient, storage: getStorage(), pool: getPool() });
+  }
   return {
     ...toResult(result, { learner: result.attempt.userId === user.id }),
     rubrics: await publicRubrics(repository, result.attempt.assessmentId),
+  };
+}
+
+function formatReviewRubric(criteria) {
+  return (Array.isArray(criteria) ? criteria : []).slice(0, 4).map((criterion, index) => {
+    const id = typeof criterion === 'string' ? criterion : criterion?.id;
+    const title =
+      typeof criterion?.title === 'string' && criterion.title.trim()
+        ? criterion.title.trim().slice(0, 255)
+        : `Tiêu chí ${index + 1}`;
+    const description =
+      typeof criterion?.description === 'string' && criterion.description.trim()
+        ? criterion.description.trim().slice(0, 2000)
+        : undefined;
+    const levels =
+      Array.isArray(criterion?.levels) &&
+      criterion.levels.length === 6 &&
+      criterion.levels.every((level) => typeof level === 'string' && level.trim())
+        ? criterion.levels.map((level) => level.trim().slice(0, 2000))
+        : undefined;
+    return {
+      ...(typeof id === 'string' && UUID.test(id) ? { id } : {}),
+      title,
+      ...(description ? { description } : {}),
+      ...(levels ? { levels } : {}),
+    };
+  });
+}
+
+// Đọc bài viết và URL nghe tạm bản ghi âm cho reviewer được phân công (hỗ trợ chấm thủ công & phúc khảo).
+export async function getReviewPackage({ user, input, storage = getStorage() } = {}) {
+  const repository = createRepository();
+  const { attemptId } = input.params;
+  await requireRole({ userId: user.id, role: 'reviewer' });
+  const attempt = await repository.getReviewAttempt({ attemptId });
+  if (!attempt || !SUBMITTED.has(attempt.status) || attempt.userId === user.id) {
+    throw attemptNotFound();
+  }
+  const rows = await repository.listReviewerSections({ attemptId, reviewerId: user.id });
+  if (!rows.length) throw attemptNotFound();
+
+  const sectionsMap = new Map();
+  for (const row of rows) {
+    if (!sectionsMap.has(row.sectionId)) {
+      sectionsMap.set(row.sectionId, {
+        sectionId: row.sectionId,
+        skill: row.skill,
+        reviewAssignmentId: row.reviewAssignmentId,
+        reviewStatus: row.reviewStatus,
+        currentVersion: row.currentVersion,
+        currentScore: row.currentScore ?? null,
+        currentFeedback: row.currentFeedback ?? null,
+        rubric: formatReviewRubric(row.rubricCriteria),
+        items: [],
+      });
+    }
+    let audioUrl = null;
+    if (row.skill === 'speaking' && row.storageKey && !row.purged && typeof storage?.createDownloadUrl === 'function') {
+      try {
+        audioUrl = (await storage.createDownloadUrl(row.storageKey, 300))?.url ?? null;
+      } catch {
+        audioUrl = null;
+      }
+    }
+    sectionsMap.get(row.sectionId).items.push({
+      itemId: row.itemId,
+      prompt: row.prompt,
+      ...(typeof row.stimulusText === 'string' && row.stimulusText.trim() ? { stimulusText: row.stimulusText } : {}),
+      responseId: row.responseId ?? null,
+      answerText: typeof row.answer === 'string' && !row.purged ? row.answer : null,
+      mediaId: row.purged ? null : (row.mediaId ?? null),
+      audioUrl,
+      purged: Boolean(row.purged),
+    });
+  }
+
+  return {
+    attemptId: attempt.attemptId,
+    assessmentId: attempt.assessmentId,
+    status: attempt.status,
+    submittedAt: attempt.submittedAt ?? null,
+    sections: [...sectionsMap.values()],
   };
 }
 
@@ -642,6 +886,7 @@ export async function assignReviewer({ user, input } = {}) {
 export async function submitRubricScore({ user, input } = {}) {
   const { attemptId } = input.params;
   const { sectionId, criteria, expectedVersion } = input.body;
+  const feedback = input.body.feedback?.trim() || null;
   const changeReason = input.body.changeReason?.trim() || null;
   if (criteria.length !== 4 || new Set(criteria.map(({ criterionId }) => criterionId.toLowerCase())).size !== 4) {
     throw invalidField('body.criteria', 'Score each of the four rubric criteria exactly once');
@@ -689,6 +934,7 @@ export async function submitRubricScore({ user, input } = {}) {
       rubricId: section.rubricId,
       criteria: ordered,
       score,
+      feedback,
       version: current + 1,
       changeReason: changeReason ?? INITIAL_SCORE_REASON,
     });

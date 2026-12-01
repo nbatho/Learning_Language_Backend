@@ -26,6 +26,7 @@ export function createApp({
   app.locals.scanOcrImage = scanOcrImage;
   app.locals.aiClient = aiClient;
   app.locals.chatDailyLimit = config.CHAT_DAILY_MESSAGE_LIMIT;
+  app.locals.assessmentAiGrading = config.ASSESSMENT_AI_GRADING;
   app.disable('x-powered-by');
   // Behind a reverse proxy (Render, Nginx...) req.ip is the proxy's address unless the proxy is trusted;
   // the per-IP rate limits would then count every user together. TRUST_PROXY must match the real topology.

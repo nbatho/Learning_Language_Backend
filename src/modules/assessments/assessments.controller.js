@@ -42,13 +42,29 @@ export async function saveResponse(req, res) {
 
 // POST /api/v2/assessments/attempts/:attemptId/submit — Nộp bài kiểm tra
 export async function submitAttempt(req, res) {
-  const result = await service.submitAttempt({ user: req.user, input: req.validated });
+  const result = await service.submitAttempt({
+    user: req.user,
+    input: req.validated,
+    aiClient: req.app.locals.aiClient,
+    aiGradingEnabled: req.app.locals.assessmentAiGrading === 'auto',
+  });
   return sendData(res, result);
 }
 
 // GET /api/v2/assessments/attempts/:attemptId/result — Kết quả bài kiểm tra
 export async function getResult(req, res) {
-  const result = await service.getResult({ user: req.user, input: req.validated });
+  const result = await service.getResult({
+    user: req.user,
+    input: req.validated,
+    aiClient: req.app.locals.aiClient,
+    aiGradingEnabled: req.app.locals.assessmentAiGrading === 'auto',
+  });
+  return sendData(res, result);
+}
+
+// GET /api/v2/assessments/attempts/:attemptId/review — Đọc bài làm và bản ghi âm cho reviewer
+export async function getReviewPackage(req, res) {
+  const result = await service.getReviewPackage({ user: req.user, input: req.validated });
   return sendData(res, result);
 }
 

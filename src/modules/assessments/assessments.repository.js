@@ -481,9 +481,23 @@ export function createRepository(db = getPool()) {
       if (!attempt) return undefined;
       const { rows: sections } = await db.query(
         `SELECT s.skill,
-          CASE WHEN r.status = 'graded' THEN r.score::float8 END AS score
+          CASE WHEN r.status = 'graded' THEN r.score::float8 END AS score,
+          rb.criteria AS "rubricCriteria",
+          latest_rs.criteria AS "scoredCriteria",
+          latest_rs.feedback AS feedback,
+          latest_rs.reviewer_id AS "reviewerId"
         FROM learning.learning_assessment_sections s
         LEFT JOIN learning.learning_assessment_section_results r ON r.section_id = s.id AND r.attempt_id = $1
+        LEFT JOIN learning.learning_rubrics rb ON rb.id = s.rubric_id
+        LEFT JOIN LATERAL (
+          SELECT rs.criteria, rs.feedback, rs.reviewer_id
+          FROM learning.learning_rubric_scores rs
+          JOIN learning.learning_assessment_responses resp ON resp.id = rs.response_id
+          JOIN learning.learning_assessment_items item ON item.id = resp.item_id
+          WHERE rs.attempt_id = $1 AND item.section_id = s.id
+          ORDER BY rs.version DESC
+          LIMIT 1
+        ) latest_rs ON r.status = 'graded'
         WHERE s.assessment_id = $2 ORDER BY s.position`,
         [attemptId, attempt.assessmentId],
       );
@@ -633,6 +647,7 @@ export function createRepository(db = getPool()) {
         rubricId,
         criteria,
         score,
+        feedback = null,
         version,
         changeReason,
       } = params;
@@ -640,8 +655,8 @@ export function createRepository(db = getPool()) {
         rows: [scored],
       } = await db.query(
         `INSERT INTO learning.learning_rubric_scores
-          (response_id, attempt_id, review_assignment_id, reviewer_id, rubric_id, criteria, score, version, change_reason)
-        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9) RETURNING id, version`,
+          (response_id, attempt_id, review_assignment_id, reviewer_id, rubric_id, criteria, score, feedback, version, change_reason)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10) RETURNING id, version`,
         [
           responseId,
           attemptId,
@@ -650,6 +665,7 @@ export function createRepository(db = getPool()) {
           rubricId,
           JSON.stringify(criteria),
           score,
+          feedback,
           version,
           changeReason,
         ],
@@ -706,6 +722,184 @@ export function createRepository(db = getPool()) {
         VALUES ($1, $2, $3, $4, $5::jsonb)`,
         [actorId, action, entityType, entityId, JSON.stringify(metadata)],
       );
+    },
+
+    // Enqueue pending writing/speaking sections with a rubric and saved response for AI grading.
+    async enqueueAiJobs(params = {}) {
+      const { attemptId } = params;
+      await db.query(
+        `INSERT INTO learning.learning_assessment_ai_jobs (attempt_id, section_id)
+        SELECT sr.attempt_id, sr.section_id
+        FROM learning.learning_assessment_section_results sr
+        JOIN learning.learning_assessment_sections s ON s.id = sr.section_id
+        WHERE sr.attempt_id = $1
+          AND sr.status = 'pending'
+          AND s.skill IN ('writing', 'speaking')
+          AND s.rubric_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM learning.learning_assessment_items i
+            JOIN learning.learning_assessment_responses r ON r.item_id = i.id AND r.attempt_id = sr.attempt_id
+            WHERE i.section_id = sr.section_id AND r.purged_at IS NULL
+              AND (r.answer IS NOT NULL OR r.media_id IS NOT NULL)
+          )
+        ON CONFLICT (attempt_id, section_id) DO NOTHING`,
+        [attemptId],
+      );
+    },
+
+    async hasClaimableAiJobs(params = {}) {
+      const { attemptId, maxAttempts = 3 } = params;
+      const {
+        rows: [row],
+      } = await db.query(
+        `SELECT EXISTS (
+          SELECT 1 FROM learning.learning_assessment_ai_jobs j
+          JOIN learning.learning_assessment_section_results sr
+            ON sr.attempt_id = j.attempt_id AND sr.section_id = j.section_id
+          WHERE j.attempt_id = $1
+            AND sr.status = 'pending'
+            AND j.attempts < $2
+            AND (
+              (j.status = 'pending' AND (j.locked_until IS NULL OR j.locked_until <= now()))
+              OR (j.status = 'processing' AND j.locked_until <= now())
+            )
+        ) AS claimable`,
+        [attemptId, maxAttempts],
+      );
+      return Boolean(row?.claimable);
+    },
+
+    // Claim one pending/expired-lease AI job inside a short transaction and return grading context.
+    async claimNextAiJob(params = {}) {
+      const { attemptId, leaseSeconds = 90, maxAttempts = 3 } = params;
+      const {
+        rows: [claimed],
+      } = await db.query(
+        `WITH next_job AS (
+          SELECT j.attempt_id, j.section_id
+          FROM learning.learning_assessment_ai_jobs j
+          JOIN learning.learning_assessment_section_results sr
+            ON sr.attempt_id = j.attempt_id AND sr.section_id = j.section_id
+          WHERE j.attempt_id = $1
+            AND sr.status = 'pending'
+            AND j.attempts < $2
+            AND (
+              (j.status = 'pending' AND (j.locked_until IS NULL OR j.locked_until <= now()))
+              OR (j.status = 'processing' AND j.locked_until <= now())
+            )
+          ORDER BY j.created_at, j.section_id
+          FOR UPDATE OF j SKIP LOCKED
+          LIMIT 1
+        )
+        UPDATE learning.learning_assessment_ai_jobs j
+        SET status = 'processing',
+            attempts = j.attempts + 1,
+            locked_until = now() + ($3::int * interval '1 second'),
+            updated_at = now()
+        FROM next_job
+        WHERE j.attempt_id = next_job.attempt_id AND j.section_id = next_job.section_id
+        RETURNING j.attempt_id AS "attemptId", j.section_id AS "sectionId", j.attempts`,
+        [attemptId, maxAttempts, leaseSeconds],
+      );
+      if (!claimed) return null;
+      const { rows } = await db.query(
+        `SELECT t.id AS "attemptId", t.assessment_id AS "assessmentId", t.course_id AS "courseId",
+          t.user_id AS "userId", u.explanation_locale AS "explanationLocale",
+          s.id AS "sectionId", s.skill, s.rubric_id AS "rubricId", rb.criteria AS "rubricCriteria",
+          i.id AS "itemId", e.prompt, e.language_code AS "languageCode",
+          (SELECT st->>'text' FROM jsonb_array_elements(
+              CASE WHEN jsonb_typeof(l.content->'stimuli') = 'array' THEN l.content->'stimuli' ELSE '[]'::jsonb END
+            ) st WHERE e.stimulus_id IS NOT NULL AND st->>'id' = e.stimulus_id::text LIMIT 1) AS "stimulusText",
+          r.id AS "responseId", r.answer, r.media_id AS "mediaId", r.purged_at IS NOT NULL AS purged,
+          m.storage_key AS "storageKey", m.content_type AS "contentType"
+        FROM learning.learning_assessment_attempts t
+        JOIN learning.learning_users u ON u.id = t.user_id
+        JOIN learning.learning_assessment_sections s ON s.id = $2 AND s.assessment_id = t.assessment_id
+        JOIN learning.learning_rubrics rb ON rb.id = s.rubric_id
+        JOIN learning.learning_assessment_items i ON i.section_id = s.id
+        JOIN learning.learning_exercises e ON e.id = i.exercise_id
+        JOIN learning.learning_lessons l ON l.id = e.lesson_id
+        LEFT JOIN learning.learning_assessment_responses r ON r.item_id = i.id AND r.attempt_id = t.id
+        LEFT JOIN learning.learning_media_objects m ON m.id = r.media_id
+        WHERE t.id = $1
+        ORDER BY i.position`,
+        [claimed.attemptId, claimed.sectionId],
+      );
+      return { ...claimed, items: rows };
+    },
+
+    async completeAiJob(params = {}) {
+      const { attemptId, sectionId } = params;
+      await db.query(
+        `UPDATE learning.learning_assessment_ai_jobs
+        SET status = 'completed', locked_until = NULL, last_error = NULL, updated_at = now()
+        WHERE attempt_id = $1 AND section_id = $2`,
+        [attemptId, sectionId],
+      );
+    },
+
+    async failAiJob(params = {}) {
+      const { attemptId, sectionId, errorText, maxAttempts = 3, retryDelaySeconds = 15 } = params;
+      await db.query(
+        `UPDATE learning.learning_assessment_ai_jobs
+        SET status = CASE WHEN attempts >= $3 THEN 'failed' ELSE 'pending' END,
+            locked_until = CASE WHEN attempts >= $3 THEN NULL ELSE now() + ($4::int * interval '1 second') END,
+            last_error = left($5, 500),
+            updated_at = now()
+        WHERE attempt_id = $1 AND section_id = $2`,
+        [attemptId, sectionId, maxAttempts, retryDelaySeconds, errorText],
+      );
+    },
+
+    // Reviewer package: attempt metadata + assigned writing/speaking sections, responses and audio keys.
+    async getReviewAttempt(params = {}) {
+      const { attemptId } = params;
+      const {
+        rows: [attempt],
+      } = await db.query(
+        `SELECT t.id AS "attemptId", t.assessment_id AS "assessmentId", t.user_id AS "userId",
+          t.status, t.submitted_at AS "submittedAt"
+        FROM learning.learning_assessment_attempts t WHERE t.id = $1`,
+        [attemptId],
+      );
+      return attempt ?? null;
+    },
+
+    async listReviewerSections(params = {}) {
+      const { attemptId, reviewerId } = params;
+      const { rows } = await db.query(
+        `SELECT s.id AS "sectionId", s.skill,
+          ra.id AS "reviewAssignmentId", ra.status AS "reviewStatus",
+          rb.criteria AS "rubricCriteria",
+          i.id AS "itemId", e.prompt,
+          (SELECT st->>'text' FROM jsonb_array_elements(
+              CASE WHEN jsonb_typeof(l.content->'stimuli') = 'array' THEN l.content->'stimuli' ELSE '[]'::jsonb END
+            ) st WHERE e.stimulus_id IS NOT NULL AND st->>'id' = e.stimulus_id::text LIMIT 1) AS "stimulusText",
+          r.id AS "responseId", r.answer, r.media_id AS "mediaId", r.purged_at IS NOT NULL AS purged,
+          m.storage_key AS "storageKey",
+          coalesce(latest_rs.version, 0)::int AS "currentVersion",
+          latest_rs.score::float8 AS "currentScore",
+          latest_rs.feedback AS "currentFeedback"
+        FROM learning.learning_review_assignments ra
+        JOIN learning.learning_assessment_sections s ON s.id = ra.section_id
+        JOIN learning.learning_rubrics rb ON rb.id = s.rubric_id
+        JOIN learning.learning_assessment_items i ON i.section_id = s.id
+        JOIN learning.learning_exercises e ON e.id = i.exercise_id
+        JOIN learning.learning_lessons l ON l.id = e.lesson_id
+        LEFT JOIN learning.learning_assessment_responses r ON r.item_id = i.id AND r.attempt_id = ra.attempt_id
+        LEFT JOIN learning.learning_media_objects m ON m.id = r.media_id
+        LEFT JOIN LATERAL (
+          SELECT rs.version, rs.score, rs.feedback
+          FROM learning.learning_rubric_scores rs
+          WHERE rs.response_id = r.id
+          ORDER BY rs.version DESC
+          LIMIT 1
+        ) latest_rs ON r.id IS NOT NULL
+        WHERE ra.attempt_id = $1 AND ra.reviewer_id = $2 AND ra.status <> 'revoked'
+        ORDER BY s.position, i.position`,
+        [attemptId, reviewerId],
+      );
+      return rows;
     },
   };
 }
