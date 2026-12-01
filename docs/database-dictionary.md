@@ -4,7 +4,7 @@ Sinh từ PostgreSQL catalog sau khi chạy toàn bộ migration trong PGlite; k
 
 Xem [thiết kế và quy tắc nghiệp vụ](database-design.md). `NO` ở cột NULL nghĩa là bắt buộc.
 
-Có **56 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
+Có **57 bảng nghiệp vụ** và bảng lịch sử migration. Kiểu thời gian có timezone lưu thời điểm tuyệt đối; chuyển múi giờ khi hiển thị.
 
 ## learning_activities
 
@@ -47,6 +47,38 @@ Chỉ mục:
 - `CREATE UNIQUE INDEX learning_activities_user_id_client_request_id_key ON learning.learning_activities USING btree (user_id, client_request_id)`
 - `CREATE UNIQUE INDEX learning_activities_user_id_kind_source_id_key ON learning.learning_activities USING btree (user_id, kind, source_id)`
 - `CREATE INDEX learning_activity_analytics ON learning.learning_activities USING btree (user_id, course_id, occurred_at, kind)`
+
+## learning_assessment_ai_jobs
+
+| Cột | Kiểu PostgreSQL | NULL | Mặc định |
+|---|---|---|---|
+| attempt_id | uuid | NO | — |
+| section_id | uuid | NO | — |
+| status | text | NO | 'pending'::text |
+| attempts | integer | NO | 0 |
+| locked_until | timestamp with time zone | YES | — |
+| last_error | text | YES | — |
+| created_at | timestamp with time zone | NO | now() |
+| updated_at | timestamp with time zone | NO | now() |
+
+Ràng buộc:
+
+- `learning_assessment_ai_jobs_attempt_id_not_null`: `NOT NULL attempt_id`
+- `learning_assessment_ai_jobs_attempt_id_section_id_fkey`: `FOREIGN KEY (attempt_id, section_id) REFERENCES learning.learning_assessment_section_results(attempt_id, section_id)`
+- `learning_assessment_ai_jobs_attempts_check`: `CHECK ((attempts >= 0))`
+- `learning_assessment_ai_jobs_attempts_not_null`: `NOT NULL attempts`
+- `learning_assessment_ai_jobs_created_at_not_null`: `NOT NULL created_at`
+- `learning_assessment_ai_jobs_last_error_check`: `CHECK (((last_error IS NULL) OR (length(last_error) <= 500)))`
+- `learning_assessment_ai_jobs_pkey`: `PRIMARY KEY (attempt_id, section_id)`
+- `learning_assessment_ai_jobs_section_id_not_null`: `NOT NULL section_id`
+- `learning_assessment_ai_jobs_status_check`: `CHECK ((status = ANY (ARRAY['pending'::text, 'processing'::text, 'completed'::text, 'failed'::text])))`
+- `learning_assessment_ai_jobs_status_not_null`: `NOT NULL status`
+- `learning_assessment_ai_jobs_updated_at_not_null`: `NOT NULL updated_at`
+
+Chỉ mục:
+
+- `CREATE INDEX learning_assessment_ai_jobs_pending ON learning.learning_assessment_ai_jobs USING btree (status, locked_until, created_at) WHERE (status = ANY (ARRAY['pending'::text, 'processing'::text]))`
+- `CREATE UNIQUE INDEX learning_assessment_ai_jobs_pkey ON learning.learning_assessment_ai_jobs USING btree (attempt_id, section_id)`
 
 ## learning_assessment_assignments
 

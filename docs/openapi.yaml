@@ -7674,6 +7674,80 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v2/assessments/attempts/{attemptId}/review:
+    get:
+      tags:
+        - assessments
+      operationId: assessments_getReviewPackage
+      summary: Đọc bài viết và bản ghi âm cần chấm cho reviewer
+      description: Đã triển khai. Cần ghi danh và bật assessment. Bắt đầu lượt từ
+        assignment, lấy đề qua GET /attempts/{attemptId}/content, tự lưu từng
+        câu theo expectedVersion, rồi nộp. Phần khách quan chấm khi nộp;
+        writing/speaking chờ người chấm (rubric). Chưa cho thi lại.
+      x-implementation-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - requestId
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AssessmentReview"
+                  requestId:
+                    type: string
+                    format: uuid
+        "401":
+          description: Thiếu hoặc sai Bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Thiếu vai trò yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Không tìm thấy đề, assignment, lượt làm hoặc câu hỏi của người dùng
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Dữ liệu đầu vào không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Vượt giới hạn request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Auth adapter chưa được cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      x-required-roles:
+        - reviewer
   /api/v2/assessments/attempts/{attemptId}/reviewer:
     post:
       tags:
@@ -7887,6 +7961,10 @@ paths:
                       - criterionId
                       - score
                   maxItems: 4
+                feedback:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
                 expectedVersion:
                   type: integer
                   minimum: 0
@@ -13232,6 +13310,38 @@ components:
                     minimum: 0
                     maximum: 100
                   - type: "null"
+              criteriaScores:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    score:
+                      type: integer
+                      minimum: 0
+                      maximum: 5
+                    maxScore:
+                      type: integer
+                      minimum: 1
+                      maximum: 5
+                  required:
+                    - title
+                    - score
+                    - maxScore
+                maxItems: 4
+              feedback:
+                type: string
+                minLength: 1
+                maxLength: 2000
+              gradedBy:
+                type: string
+                enum:
+                  - ai
+                  - reviewer
             required:
               - skill
               - score
@@ -13244,6 +13354,156 @@ components:
         - canRetake
         - totalScore
         - passed
+        - sections
+    AssessmentReview:
+      type: object
+      additionalProperties: false
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        assessmentId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          minLength: 1
+          maxLength: 40
+        submittedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        sections:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              sectionId:
+                type: string
+                format: uuid
+              skill:
+                type: string
+                enum:
+                  - writing
+                  - speaking
+              reviewAssignmentId:
+                type: string
+                format: uuid
+              reviewStatus:
+                type: string
+                minLength: 1
+                maxLength: 40
+              currentVersion:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              currentScore:
+                anyOf:
+                  - type: number
+                    minimum: 0
+                    maximum: 100
+                  - type: "null"
+              currentFeedback:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 2000
+                  - type: "null"
+              rubric:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                    description:
+                      type: string
+                      minLength: 1
+                      maxLength: 2000
+                    levels:
+                      type: array
+                      items:
+                        type: string
+                        minLength: 1
+                        maxLength: 2000
+                      maxItems: 6
+                  required:
+                    - title
+                maxItems: 4
+              items:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    itemId:
+                      type: string
+                      format: uuid
+                    prompt:
+                      type: string
+                      minLength: 1
+                      maxLength: 5000
+                    stimulusText:
+                      type: string
+                      minLength: 1
+                      maxLength: 50000
+                    responseId:
+                      anyOf:
+                        - type: string
+                          format: uuid
+                        - type: "null"
+                    answerText:
+                      anyOf:
+                        - type: string
+                          minLength: 1
+                          maxLength: 50000
+                        - type: "null"
+                    mediaId:
+                      anyOf:
+                        - type: string
+                          format: uuid
+                        - type: "null"
+                    audioUrl:
+                      anyOf:
+                        - type: string
+                          minLength: 1
+                          maxLength: 4096
+                        - type: "null"
+                    purged:
+                      type: boolean
+                  required:
+                    - itemId
+                    - prompt
+                    - responseId
+                    - answerText
+                    - mediaId
+                    - audioUrl
+                    - purged
+                maxItems: 20
+            required:
+              - sectionId
+              - skill
+              - reviewAssignmentId
+              - reviewStatus
+              - currentVersion
+              - currentScore
+              - currentFeedback
+              - rubric
+              - items
+          maxItems: 4
+      required:
+        - attemptId
+        - assessmentId
+        - status
+        - submittedAt
         - sections
     GameSession:
       type: object

@@ -62,6 +62,20 @@ export function createStorage(config, { fetch = globalThis.fetch } = {}) {
       return { url: url.toString() };
     },
 
+    // Short-lived signed GET URL for an assigned reviewer to listen to a speaking submission.
+    async createDownloadUrl(key, expiresInSeconds = 300) {
+      const response = await request('createDownloadUrl', 'POST', `/object/sign/${objectPath(key)}`, {
+        expiresIn: expiresInSeconds,
+      });
+      if (response.status === 400 || response.status === 404) return null;
+      if (!response.ok) throw await failure('createDownloadUrl', response);
+      const data = await response.json().catch(() => null);
+      const signed = typeof data?.signedURL === 'string' ? data.signedURL : data?.signedUrl;
+      const url = typeof signed === 'string' ? new URL(baseUrl() + signed) : null;
+      if (!url?.searchParams.get('token')) throw await failure('createDownloadUrl');
+      return { url: url.toString() };
+    },
+
     // Stored size and MIME type of `key`, or null when nothing was uploaded yet.
     async getObject(key) {
       const response = await request('getObject', 'GET', `/object/info/${objectPath(key)}`);

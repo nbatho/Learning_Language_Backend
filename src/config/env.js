@@ -54,6 +54,7 @@ const schema = z.object({
   CHAT_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
   CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   CHAT_DAILY_MESSAGE_LIMIT: z.coerce.number().int().min(1).max(10000).default(100),
+  ASSESSMENT_AI_GRADING: z.enum(['auto', 'off']).default('auto'),
   SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
   PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
