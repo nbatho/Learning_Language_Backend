@@ -129,7 +129,7 @@ export async function createMedia({ user, input, pool, storage = getStorage() } 
   // Fail before writing a row that could never be uploaded.
   storage.requireConfigured();
   const { contentType, sizeBytes, durationMs, clientRequestId, purpose = 'pronunciation' } = input.body;
-  // Azure grades at most 30 s; recordings for assessment speaking answers may be longer (reviewers listen).
+  // The grader takes at most 30 s; recordings for assessment speaking answers may be longer (reviewers listen).
   if (purpose === 'pronunciation' && durationMs > MAX_PRONUNCIATION_MS) {
     throw validationError('Invalid request data.', [
       { field: 'body.durationMs', message: 'Pronunciation recordings are at most 30 seconds' },

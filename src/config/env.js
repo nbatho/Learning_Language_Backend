@@ -1,6 +1,9 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+// Optional per-feature Gemini model; empty → AI_MODEL.
+const optionalAiModel = z.union([z.literal(''), z.string().trim().regex(/^[A-Za-z0-9._-]{1,100}$/, 'AI model name')]).default('');
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().min(1).default('127.0.0.1'),
@@ -55,13 +58,16 @@ const schema = z.object({
   CHAT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   CHAT_DAILY_MESSAGE_LIMIT: z.coerce.number().int().min(1).max(10000).default(100),
   ASSESSMENT_AI_GRADING: z.enum(['auto', 'off']).default('auto'),
+  // Optional own Gemini key/model for AI grading of assessment writing/speaking; empty → AI_API_KEY / AI_MODEL.
+  ASSESSMENT_AI_API_KEY: z.string().trim().default(''),
+  ASSESSMENT_AI_MODEL: optionalAiModel,
   SUPABASE_URL: z.union([z.literal(''), z.url()]).default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(''),
   PRONUNCIATION_BUCKET: z.string().trim().min(1).max(100).default('pronunciation-audio'),
-  PRONUNCIATION_GRADER: z.enum(['none', 'azure']).default('none'),
-  AZURE_SPEECH_KEY: z.string().trim().default(''),
-  AZURE_SPEECH_REGION: z.string().trim().regex(/^[a-z0-9]*$/, 'Azure region name, e.g. southeastasia').default(''),
-  AZURE_SPEECH_ENDPOINT: z.union([z.literal(''), z.url()]).default(''),
+  PRONUNCIATION_GRADER: z.enum(['none', 'gemini']).default('none'),
+  // Optional own Gemini key/model for pronunciation grading; empty → AI_API_KEY / AI_MODEL.
+  PRONUNCIATION_AI_API_KEY: z.string().trim().default(''),
+  PRONUNCIATION_AI_MODEL: optionalAiModel,
   PRONUNCIATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(5000),
   PRONUNCIATION_WORKER_BATCH: z.coerce.number().int().min(1).max(20).default(5),
   PRONUNCIATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(120),
@@ -121,13 +127,10 @@ export function parseEnv(input) {
   if (result.data.AI_PROVIDER === 'gemini' && !result.data.AI_API_KEY) {
     throw new Error('Invalid environment variables: AI_PROVIDER=gemini needs AI_API_KEY.');
   }
-  // The Speech key and learners' audio travel in every grading request.
-  if (result.data.AZURE_SPEECH_ENDPOINT && new URL(result.data.AZURE_SPEECH_ENDPOINT).protocol !== 'https:') {
-    throw new Error('Invalid environment variables: AZURE_SPEECH_ENDPOINT must use HTTPS.');
-  }
-  if (result.data.PRONUNCIATION_GRADER === 'azure'
-    && (!result.data.AZURE_SPEECH_KEY || (!result.data.AZURE_SPEECH_REGION && !result.data.AZURE_SPEECH_ENDPOINT))) {
-    throw new Error('Invalid environment variables: PRONUNCIATION_GRADER=azure needs AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (or AZURE_SPEECH_ENDPOINT).');
+  // The pronunciation worker uses its own Gemini key, or the shared AI_* settings of the chatbot.
+  if (result.data.PRONUNCIATION_GRADER === 'gemini' && !result.data.PRONUNCIATION_AI_API_KEY
+    && result.data.AI_PROVIDER !== 'gemini') {
+    throw new Error('Invalid environment variables: PRONUNCIATION_GRADER=gemini needs PRONUNCIATION_AI_API_KEY, or AI_PROVIDER=gemini and AI_API_KEY.');
   }
   if (result.data.PUSH_PROVIDER === 'fcm'
     && (!result.data.FCM_PROJECT_ID || !result.data.FCM_CLIENT_EMAIL || !result.data.FCM_PRIVATE_KEY)) {

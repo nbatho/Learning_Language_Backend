@@ -45,7 +45,7 @@ export async function submitAttempt(req, res) {
   const result = await service.submitAttempt({
     user: req.user,
     input: req.validated,
-    aiClient: req.app.locals.aiClient,
+    aiClient: req.app.locals.assessmentAiClient,
     aiGradingEnabled: req.app.locals.assessmentAiGrading === 'auto',
   });
   return sendData(res, result);
@@ -56,7 +56,7 @@ export async function getResult(req, res) {
   const result = await service.getResult({
     user: req.user,
     input: req.validated,
-    aiClient: req.app.locals.aiClient,
+    aiClient: req.app.locals.assessmentAiClient,
     aiGradingEnabled: req.app.locals.assessmentAiGrading === 'auto',
   });
   return sendData(res, result);

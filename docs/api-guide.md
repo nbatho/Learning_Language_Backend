@@ -178,8 +178,8 @@ Khi retry do mạng, FE gửi lại **cùng** `clientRequestId` và payload. Khi
 - ID user luôn đến từ token đã xác minh. Không thêm `userId` vào body các API cá nhân.
 - Role trong schema hiện là `learner`, `content_admin`, `reviewer`. Route quản trị yêu cầu `content_admin`; chấm rubric yêu cầu `reviewer`. Service vẫn phải kiểm tra quyền trên tài nguyên cụ thể.
 - Giờ yên lặng dùng `HH:mm`, múi giờ dùng tên IANA như `Asia/Ho_Chi_Minh`; validation hiện mới kiểm tra kiểu/độ dài, quy tắc thời gian thực thuộc service.
-- `handwriting` có [hướng dẫn 214 bộ thủ](handwriting.md), chỉ `zh`, không mở API attempt hoặc chấm nét. `pronunciation` được chấm bởi Azure Speech Pronunciation Assessment qua worker riêng (`npm run worker:pronunciation`).
-- **Định dạng ghi âm phát âm:** Android ghi **WAV PCM 16 kHz, mono, 16-bit, tối đa 30 giây** (giới hạn của Azure), ví dụ bằng `AudioRecord` rồi ghi header WAV 44 byte. 30 giây ≈ 1 MB. Sai định dạng → lượt `failed` với `AUDIO_FORMAT_UNSUPPORTED`.
+- `handwriting` có [hướng dẫn 214 bộ thủ](handwriting.md), chỉ `zh`, không mở API attempt hoặc chấm nét. `pronunciation` được chấm bởi Gemini qua worker riêng (`npm run worker:pronunciation`). Điểm do AI ước lượng nên chỉ mang tính tham khảo, không phải điểm thi chính thức.
+- **Định dạng ghi âm phát âm:** Android ghi **WAV PCM 16 kHz, mono, 16-bit, tối đa 30 giây** (giới hạn của bộ chấm), ví dụ bằng `AudioRecord` rồi ghi header WAV 44 byte. 30 giây ≈ 1 MB. Sai định dạng → lượt `failed` với `AUDIO_FORMAT_UNSUPPORTED`.
 - Upload audio phát âm (**đã triển khai**, lưu trên Supabase Storage bucket private):
   1. `POST /pronunciation/media` với `contentType: "audio/wav"`, `sizeBytes` (≤ 10 MiB), `durationMs` (≤ 30000), `consent: true`, `clientRequestId` → 201, media `pending`, `uploadUrl` có hạn khoảng 2 giờ. Media hết hạn sau 24 giờ; tối đa 10 media `pending` mỗi người (vượt → 429). Gửi lại cùng `clientRequestId` nhận lại media cũ với `uploadUrl` mới.
   2. Android `PUT` file gốc lên `uploadUrl`, header `Content-Type` đúng loại đã khai báo; không gửi Bearer token của API.
@@ -188,7 +188,7 @@ Khi retry do mạng, FE gửi lại **cùng** `clientRequestId` và payload. Khi
 - Câu mẫu và lượt phát âm (**đã triển khai**):
   - `GET /pronunciation/tasks?lessonId=` liệt kê câu mẫu đã duyệt theo thứ tự bài tập; `GET /pronunciation/tasks/:taskId` lấy một câu. Cùng điều kiện như bài học (đã phát hành, đã ghi danh, qua bài tiên quyết → 404/403) và tính năng `pronunciation` phải bật cho khóa/ngôn ngữ (tắt → 403). `sampleAudioUrl` trả nguyên giá trị đã import.
   - `GET /pronunciation/attempts/:attemptId` và `GET /pronunciation/attempts?taskId=` (mới nhất trước, `cursor` lấy từ `nextCursor`) chỉ trả lượt của chính người dùng.
-  - Vòng đời lượt: `pending` → `processing` (worker đang chấm) → `completed` hoặc `failed`. Khi `completed`: `score` = `metrics.overall`, `metrics` gồm `overall`/`accuracy`/`fluency`/`completeness` (0–100), `wordFeedback` từng từ (`none`, `mispronunciation`, `omission`, `insertion`), `transcript` là câu Azure nghe được. Lỗi tạm thời được thử lại tối đa 3 lần (lượt vẫn `pending`, `errorCode` = `null`). Android hiển thị "đang chấm" và tải lại (`GET /attempts/:attemptId`), không tự suy ra điểm.
+  - Vòng đời lượt: `pending` → `processing` (worker đang chấm) → `completed` hoặc `failed`. Khi `completed`: `score` = `metrics.overall`, `metrics` gồm `overall`/`accuracy`/`fluency`/`completeness` (0–100), `wordFeedback` từng từ (tiếng Trung: từng chữ Hán; `none`, `mispronunciation`, `omission`, `insertion`), `transcript` là câu bộ chấm nghe được. `completeness` = tỉ lệ từ trong câu mẫu không bị bỏ sót; `overall` = 60% `accuracy` + 20% `fluency` + 20% `completeness`. Lỗi tạm thời được thử lại tối đa 3 lần (lượt vẫn `pending`, `errorCode` = `null`). Android hiển thị "đang chấm" và tải lại (`GET /attempts/:attemptId`), không tự suy ra điểm.
   - Khi chưa cấu hình bộ chấm (`PRONUNCIATION_GRADER=none`) hoặc worker không chạy, lượt giữ `pending` và không có điểm; audio hết hạn sau 24 giờ thì lượt chuyển `failed` (`MEDIA_EXPIRED`).
   - File ghi âm bị xóa khỏi Storage ngay khi lượt kết thúc (`completed`/`failed`); chỉ giữ transcript và điểm.
   - `errorCode` khi `failed`:
@@ -198,12 +198,12 @@ Khi retry do mạng, FE gửi lại **cùng** `clientRequestId` và payload. Khi
     | `NO_SPEECH` | Không nghe thấy lời nói (im lặng, ồn, sai ngôn ngữ) | Mời ghi âm lại |
     | `AUDIO_FORMAT_UNSUPPORTED` | Không phải WAV PCM 16 kHz mono 16-bit | Sửa bộ ghi âm |
     | `AUDIO_TOO_LONG` | Dài hơn 30 giây | Ghi ngắn hơn |
-    | `AUDIO_REJECTED` | Azure từ chối file audio | Ghi âm lại |
+    | `AUDIO_REJECTED` | Bộ chấm từ chối file audio | Ghi âm lại |
     | `MEDIA_EXPIRED` | Audio hết hạn 24 giờ trước khi kịp chấm | Ghi âm và nộp lại |
     | `MEDIA_MISSING` | Không tìm thấy file trên Storage | Ghi âm và nộp lại |
     | `GRADER_UNAVAILABLE` | Bộ chấm lỗi sau 3 lần thử lại | Thử lại sau |
     | `EVALUATION_TIMEOUT` | Worker không hoàn tất sau nhiều lần | Thử lại sau |
-    | `INVALID_EVALUATION` | Bộ chấm trả kết quả không hợp lệ (không lưu điểm) | Thử lại sau |
+    | `INVALID_EVALUATION` | Bộ chấm trả kết quả không hợp lệ sau 3 lần thử lại (không lưu điểm) | Thử lại sau |
     | `LANGUAGE_UNSUPPORTED` | Ngôn ngữ chưa hỗ trợ chấm | Ẩn tính năng |
 - Cộng đồng hiện bị tắt bằng feature flags cho ngôn ngữ en/zh; route đã mount nhưng service phải từ chối đúng theo feature khi triển khai.
 

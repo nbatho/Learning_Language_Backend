@@ -13,7 +13,7 @@ export function resolveGeminiUrl({ model, baseUrl }) {
   return new URL(path, origin);
 }
 
-function extractReplyText(result) {
+function extractReplyText(result, maxLength = AI_MAX_REPLY_LENGTH) {
   const blockReason = result?.promptFeedback?.blockReason;
   if (blockReason) {
     throw badRequest('Your message could not be processed due to safety guidelines. Please rephrase.');
@@ -35,7 +35,7 @@ function extractReplyText(result) {
   if (!text) {
     throw unavailable('AI service returned an empty response. Please try again.');
   }
-  return text.slice(0, AI_MAX_REPLY_LENGTH);
+  return text.slice(0, maxLength);
 }
 
 function toIntOrNull(value) {
@@ -48,6 +48,23 @@ function toGeminiContent(message) {
     return { role, parts: message.parts };
   }
   return { role, parts: [{ text: message.content }] };
+}
+
+// A feature (pronunciation, assessment grading) may use its own Gemini API (AI Studio) key and model;
+// empty values fall back to the shared AI_* settings of the chatbot.
+export function createFeatureAiClient(config, { apiKey, model }, fetchImpl = fetch) {
+  const ownKey = Boolean(apiKey);
+  return createAiClient(
+    {
+      ...config,
+      AI_PROVIDER: ownKey ? 'gemini' : config.AI_PROVIDER,
+      AI_API_KEY: ownKey ? apiKey : config.AI_API_KEY,
+      // AI_BASE_URL belongs to the shared key (e.g. Vertex); an own key is a Gemini API (AI Studio) key.
+      AI_BASE_URL: ownKey ? '' : config.AI_BASE_URL,
+      AI_MODEL: model || config.AI_MODEL,
+    },
+    fetchImpl,
+  );
 }
 
 export function createAiClient(config, fetchImpl = fetch) {
@@ -64,6 +81,8 @@ export function createAiClient(config, fetchImpl = fetch) {
       temperature = 0.6,
       responseMimeType,
       responseSchema,
+      // Chat replies are capped for storage; JSON results (e.g. pronunciation word feedback) may be longer.
+      maxReplyLength = AI_MAX_REPLY_LENGTH,
     }) {
       if (!configured) {
         throw unavailable('AI chatbot is not configured.');
@@ -116,7 +135,7 @@ export function createAiClient(config, fetchImpl = fetch) {
       if (!result || typeof result !== 'object') {
         throw unavailable('AI service returned an invalid result.');
       }
-      const text = extractReplyText(result);
+      const text = extractReplyText(result, maxReplyLength);
       const usage = result.usageMetadata ?? {};
       return {
         text,
