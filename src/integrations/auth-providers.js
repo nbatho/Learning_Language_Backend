@@ -21,7 +21,10 @@ export function createGoogleProvider(config, { client = new OAuth2Client({ clien
           !Number.isInteger(claims.exp) || !Number.isInteger(claims.iat) ||
           claims.iat > Math.floor(Date.now() / 1000) + 60 ||
           claims.exp <= Math.floor(Date.now() / 1000) || (nonce && claims.nonce !== nonce)) throw Error();
-        return { subject: claims.sub, email: claims.email.toLowerCase(),
+        const email = claims.email.toLowerCase();
+        const emailAuthoritative = email.endsWith('@gmail.com') ||
+          (typeof claims.hd === 'string' && claims.hd.trim().length > 0);
+        return { subject: claims.sub, email, emailAuthoritative,
           displayName: String(claims.name || claims.email.split('@')[0]).trim().slice(0, 100) || 'Google user' };
       } catch (error) {
         if (error.message?.startsWith('Failed to retrieve verification certificates:')) {

@@ -40,7 +40,7 @@ Android có thể cấu hình `PASSWORD_RESET_URL=learninglanguage://auth/reset-
 | POST | `/auth/otp/request` | `{email}`; gửi lại OTP cho tài khoản email chưa xác minh. Trả `{success:true}` cả khi không có tài khoản phù hợp. |
 | POST | `/auth/otp/verify` | `{email,code}`; OTP 6 chữ số, hạn 10 phút, tối đa 5 lần sai. Thành công tiêu thụ mã và xác minh email. |
 | POST | `/auth/login` | `{email,password}`; email phải đã xác minh. Trả session JWT và user. |
-| POST | `/auth/google` | `{idToken}`; xác minh Google token, tạo user `learner` nếu chưa có danh tính Google, rồi cấp session ứng dụng. |
+| POST | `/auth/google` | `{idToken}`; xác minh Google token, dùng danh tính đã liên kết hoặc liên kết với tài khoản mật khẩu đủ điều kiện. Email mới tạo user `learner`. |
 | POST | `/auth/google/link` | Bearer JWT + `{idToken}`; liên kết danh tính Google đã xác minh với user hiện tại. |
 | GET | `/auth/google/authorize` | Mở trực tiếp trong trình duyệt; trả 302 tới Google, đặt cookie state HttpOnly. |
 | GET | `/auth/google/callback` | Google gọi với `state` và `code`; kiểm tra cookie, state một lần, nonce và PKCE, rồi trả JSON session ứng dụng. Khi từ chối đăng nhập trả 401. |
@@ -51,7 +51,7 @@ Android có thể cấu hình `PASSWORD_RESET_URL=learninglanguage://auth/reset-
 | POST | `/auth/password/reset-request` | `{email}`; gửi liên kết reset nếu có tài khoản local đang hoạt động. Response thành công luôn `{success:true}`. |
 | POST | `/auth/password/reset` | `{token,newPassword}`; mật khẩu tối thiểu 8 ký tự, tối đa 72 byte UTF-8; token một lần, hạn 15 phút; đổi mật khẩu và thu hồi mọi phiên của user. |
 
-Google token được xác minh bằng `google-auth-library`: chữ ký RSA, issuer, audience, thời hạn và email đã xác minh. User Google được nhận diện bằng `sub`; việc đổi email ở Google không tạo user mới. Trùng email với user đã có nhưng chưa liên kết trả `409 CONFLICT`. Đăng nhập tài khoản hiện có và gọi `/auth/google/link` để liên kết. Backend không cấp quyền truy cập tài khoản hiện có chỉ vì email trong Google token trùng nhau.
+Google token được xác minh bằng `google-auth-library`: chữ ký RSA, issuer, audience, thời hạn và email đã xác minh. User Google được nhận diện bằng `sub`; việc đổi email ở Google không tạo user mới. Với địa chỉ Gmail hoặc Google Workspace (claim `hd`), lần đăng nhập đầu tự liên kết nếu email trùng với tài khoản mật khẩu đang hoạt động, đã xác minh email và chưa liên kết Google. Cả hai phương thức đăng nhập dùng cùng hồ sơ. Tài khoản mật khẩu đang chờ xác minh cần hoàn tất OTP. Với địa chỉ bên thứ ba, đăng nhập tài khoản hiện có rồi gọi `/auth/google/link` để liên kết.
 
 Session khi đăng nhập:
 

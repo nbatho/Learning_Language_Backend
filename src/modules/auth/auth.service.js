@@ -117,6 +117,7 @@ export async function linkGoogle({ user, input }) {
   const identity = await google.verifyIdToken(input.body.idToken);
   try {
     await withTransaction(async (client) => {
+      await repository.lockIdentity({ subject: identity.subject }, client);
       const profile = await findProfile({ userId: user.id, db: client });
       if (!profile) throw notFound('User was not found.');
       const existing = await repository.findUserByIdentity({ subject: identity.subject }, client);
@@ -302,19 +303,21 @@ async function signInGoogle(identity) {
   try {
     return await withTransaction(async (client) => {
       await repository.lockIdentity({ subject: identity.subject }, client);
-      let profile = await repository.findUserByIdentity({ subject: identity.subject }, client);
+      const linkedProfile = await repository.findUserByIdentity({ subject: identity.subject }, client);
+      let profile = linkedProfile;
       if (!profile) {
-        profile = await repository.createUserProfile(
-          { email: identity.email, displayName: identity.displayName },
-          client,
-        );
-        await repository.linkIdentity({ userId: profile.id, subject: identity.subject }, client);
+        const email = normalizeEmail(identity.email);
+        if (identity.emailAuthoritative === true) {
+          // A pending registration may contain a password set by someone other than the email owner.
+          profile = await repository.findVerifiedLocalUserForGoogleLink({ email }, client);
+        }
+        profile ??= await repository.createUserProfile({ email, displayName: identity.displayName }, client);
       }
       if (profile.status !== 'active') throw forbidden('This account is not active.');
+      if (!linkedProfile) await repository.linkIdentity({ userId: profile.id, subject: identity.subject }, client);
       return issueSession(client, profile.id);
     });
   } catch (error) {
-    // A duplicate email never grants access to an existing account without proof of that account.
     if (error.code === '23505') throw identityConflict();
     throw error;
   }

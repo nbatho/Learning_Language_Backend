@@ -43,6 +43,17 @@ export async function findUserByIdentity({ subject }, db = getPool()) {
   return rows[0];
 }
 
+export async function findVerifiedLocalUserForGoogleLink({ email }, db = getPool()) {
+  const { rows } = await db.query(
+    `SELECT u.id, u.status FROM learning.learning_users u
+    JOIN learning.learning_local_credentials c ON c.user_id = u.id
+    WHERE lower(u.email) = $1 AND c.email_verified_at IS NOT NULL
+    FOR UPDATE OF u`,
+    [email],
+  );
+  return rows[0];
+}
+
 export async function createUserProfile({ email, displayName }, db = getPool()) {
   const { rows } = await db.query(
     `INSERT INTO learning.learning_users (email, display_name)

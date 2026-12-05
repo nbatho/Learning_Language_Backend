@@ -117,7 +117,7 @@ test('registration, OTP, login and profile updates work through the HTTP API wit
   assert.equal(storedSession.refresh_hash, createHash('sha256').update(session.refreshToken).digest('hex'));
 });
 
-test('Google subjects identify users; email collisions require authenticated linking', async () => {
+test('Google subjects identify users; third-party email collisions require authenticated linking', async () => {
   const app = makeApp();
   const email = emailFor();
   const local = await localSession(app, email);
@@ -138,6 +138,49 @@ test('Google subjects identify users; email collisions require authenticated lin
   await request(app).get('/api/v2/users/me').set('Authorization', bearer(linked)).expect(401);
   await request(app).post('/api/v2/auth/google').send({ idToken: token }).expect(403);
   await request(app).post('/api/v2/auth/token/refresh').send({ refreshToken: linked.refreshToken }).expect(401);
+});
+
+test('Google links a verified password account and reuses its profile for both sign-in methods', async () => {
+  const app = makeApp();
+  const email = `${randomUUID()}@gmail.com`;
+  const local = await localSession(app, email);
+  const idToken = randomUUID();
+  identities.set(idToken, { email: email.toUpperCase(), emailAuthoritative: true, subject: randomUUID(), displayName: 'Google' });
+  const signIn = () => request(app).post('/api/v2/auth/google').send({ idToken });
+  for (const response of await Promise.all([signIn().expect(200), signIn().expect(200)])) {
+    assert.equal(response.body.data.user.id, local.user.id);
+    assert.equal(response.body.data.user.displayName, 'Learner');
+  }
+  const password = await request(app).post('/api/v2/auth/login').send({ email, password: 'password123' }).expect(200);
+  assert.equal(password.body.data.user.id, local.user.id);
+
+  const otherToken = randomUUID();
+  identities.set(otherToken, { ...identities.get(idToken), subject: randomUUID() });
+  await request(app).post('/api/v2/auth/google').send({ idToken: otherToken }).expect(409);
+  const linked = await signIn().expect(200);
+  assert.equal(linked.body.data.user.id, local.user.id);
+});
+
+test('Google cannot auto-link a pending or suspended password account', async () => {
+  const app = makeApp();
+  const email = `${randomUUID()}@gmail.com`;
+  const registration = await request(app).post('/api/v2/auth/register')
+    .send({ email, password: 'password123', displayName: 'Learner' }).expect(201);
+  const id = registration.body.data.id;
+  const idToken = randomUUID();
+  identities.set(idToken, { email, emailAuthoritative: true, subject: randomUUID(), displayName: 'Google' });
+  const signIn = () => request(app).post('/api/v2/auth/google').send({ idToken });
+
+  await signIn().expect(409);
+  await request(app).post('/api/v2/auth/otp/verify').send({ email, code: emails.get(email).code }).expect(200);
+  await db.query("UPDATE learning.learning_users SET status='suspended' WHERE id=$1", [id]);
+  await signIn().expect(403);
+  const { rows } = await db.query('SELECT subject FROM learning.learning_user_identities WHERE user_id=$1', [id]);
+  assert.deepEqual(rows, []);
+
+  await db.query("UPDATE learning.learning_users SET status='active' WHERE id=$1", [id]);
+  const response = await signIn().expect(200);
+  assert.equal(response.body.data.user.id, id);
 });
 
 test('refresh rotation rejects replay and revokes the affected session; logout only revokes its session', async () => {
@@ -253,6 +296,18 @@ test('browser Google OAuth binds state to its HttpOnly cookie, PKCE verifier and
   const deniedState = new URL(deniedStart.headers.location).searchParams.get('state');
   const denied = await browser.get('/api/v2/auth/google/callback').query({ state: deniedState, error: 'access_denied' }).expect(401);
   assert.equal(denied.body.error.code, 'UNAUTHORIZED');
+});
+
+test('browser Google OAuth links an existing verified password account', async () => {
+  const email = emailFor();
+  const identity = { email, emailAuthoritative: true, subject: randomUUID(), displayName: 'Google Workspace' };
+  const app = makeApp({ google: { ...google, exchangeCode: async () => identity } });
+  const local = await localSession(app, email);
+  const browser = request.agent(app);
+  const start = await browser.get('/api/v2/auth/google/authorize').expect(302);
+  const state = new URL(start.headers.location).searchParams.get('state');
+  const callback = await browser.get('/api/v2/auth/google/callback').query({ state, code: randomUUID() }).expect(200);
+  assert.equal(callback.body.data.user.id, local.user.id);
 });
 
 test('missing integrations fail closed and authentication has a separate rate limit', async () => {
@@ -392,7 +447,14 @@ test('Google verifier checks real RSA signatures, issuer, audience, expiry, emai
     iss: 'https://accounts.google.com', aud: config.GOOGLE_CLIENT_ID, iat: now, exp: now + 3600, nonce: 'test-nonce' };
   const sign = (overrides = {}, key = privateKey) => jwt.sign({ ...claims, ...overrides }, key,
     { algorithm: 'RS256', keyid: 'test-key' });
-  assert.equal((await provider.verifyIdToken(await sign(), 'test-nonce')).subject, 'google-subject');
+  const external = await provider.verifyIdToken(await sign(), 'test-nonce');
+  assert.equal(external.subject, 'google-subject');
+  assert.equal(external.emailAuthoritative, false);
+  const gmail = await provider.verifyIdToken(await sign({ email: 'Learner@GMAIL.COM' }));
+  assert.equal(gmail.email, 'learner@gmail.com');
+  assert.equal(gmail.emailAuthoritative, true);
+  const workspace = await provider.verifyIdToken(await sign({ hd: 'example.com' }));
+  assert.equal(workspace.emailAuthoritative, true);
   for (const overrides of [{ aud: 'other-client' }, { iss: 'https://attacker.example' }, { exp: now - 1 }, { email_verified: false }, { iat: now + 120 }]) {
     await assert.rejects(provider.verifyIdToken(await sign(overrides)), { status: 401 });
   }
