@@ -6308,7 +6308,7 @@ paths:
       summary: Câu luyện phát âm
       description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
       x-implementation-status: implemented
       security:
@@ -6410,7 +6410,7 @@ paths:
       summary: Chi tiết câu phát âm
       description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
       x-implementation-status: implemented
       security:
@@ -6483,7 +6483,7 @@ paths:
       description: >-
         Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
 
 
@@ -6601,7 +6601,7 @@ paths:
       summary: Xác nhận đã upload audio
       description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
       x-implementation-status: implemented
       security:
@@ -6680,7 +6680,7 @@ paths:
       summary: Lịch sử phát âm
       description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
       x-implementation-status: implemented
       security:
@@ -6781,7 +6781,7 @@ paths:
       summary: Tạo lượt phát âm
       description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
       x-implementation-status: implemented
       security:
@@ -6876,7 +6876,7 @@ paths:
       summary: Trạng thái lượt phát âm
       description: Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST
         /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker
-        riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình
+        riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình
         bộ chấm, lượt ở trạng thái pending và không có điểm giả.
       x-implementation-status: implemented
       security:

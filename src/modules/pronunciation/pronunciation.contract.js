@@ -18,7 +18,7 @@ import {
   values,
 } from '../../shared/contract.js';
 
-// Điểm 0–100; adapter bộ chấm (Azure) quy đổi về thang này.
+// Điểm 0–100; adapter bộ chấm (Gemini) quy đổi về thang này.
 const score = number(0, 100);
 const metrics = object({ overall: score, accuracy: score, fluency: score, completeness: score });
 const wordFeedback = object({
@@ -26,7 +26,7 @@ const wordFeedback = object({
   accuracy: score,
   errorType: values('none', 'mispronunciation', 'omission', 'insertion'),
 });
-// Azure Speech chấm WAV PCM 16 kHz mono, tối đa 30 giây. mp4/aac chỉ còn ở các upload cũ (migration 012).
+// Bộ chấm nhận WAV PCM 16 kHz mono, tối đa 30 giây. mp4/aac chỉ còn ở các upload cũ (migration 012).
 const uploadType = values('audio/wav');
 const storedType = values('audio/wav', 'audio/mp4', 'audio/aac');
 // Pronunciation recordings are at most 30 s (checked by the service); assessment speaking answers up to 5 min.
