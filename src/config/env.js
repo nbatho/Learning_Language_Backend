@@ -78,6 +78,7 @@ const schema = z.object({
   NOTIFICATION_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600000).default(15000),
   NOTIFICATION_WORKER_BATCH: z.coerce.number().int().min(1).max(500).default(50),
   NOTIFICATION_WORKER_LEASE_SECONDS: z.coerce.number().int().min(30).max(900).default(60),
+  STAGING_SCHEDULER_SECRET: z.union([z.literal(''), z.string().regex(/^[0-9a-f]{64}$/)]).default(''),
 });
 
 export function parseEnv(input) {
