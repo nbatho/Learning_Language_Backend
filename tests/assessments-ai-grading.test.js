@@ -6,6 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
+import { createFeatureAiClient } from '../src/integrations/ai-client.js';
 import { unavailable } from '../src/shared/errors/app-error.js';
 import { parseRubricGradingResponse } from '../src/modules/assessments/assessment-grader.js';
 import { gradeAttemptWithAi } from '../src/modules/assessments/assessments.service.js';
@@ -496,4 +497,36 @@ test('AI grading failure leaves section pending without writing fake scores', as
   const result = await asLearner(request(app).get(`/api/v2/assessments/attempts/${attemptId}/result`)).expect(200);
   assert.equal(result.body.data.status, 'pending_review');
   assert.equal(result.body.data.totalScore, null);
+});
+
+test('assessment grading uses its own Gemini key and model when set, else the chatbot client', async () => {
+  const calls = [];
+  const fetch = async (url, options) => {
+    calls.push({ url: String(url), key: options.headers['x-goog-api-key'] });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }), { status: 200 });
+  };
+  const config = parseEnv({
+    NODE_ENV: 'test',
+    AI_PROVIDER: 'gemini',
+    AI_API_KEY: 'chat-key',
+    ASSESSMENT_AI_API_KEY: 'exam-key',
+    ASSESSMENT_AI_MODEL: 'gemini-exam',
+  });
+  const exam = createFeatureAiClient(config, { apiKey: config.ASSESSMENT_AI_API_KEY, model: config.ASSESSMENT_AI_MODEL }, fetch);
+  await exam.generateReply({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(calls.at(-1).key, 'exam-key');
+  assert.match(calls.at(-1).url, /models\/gemini-exam:generateContent$/);
+  // Without its own settings it reuses AI_API_KEY / AI_MODEL.
+  const shared = createFeatureAiClient(config, { apiKey: '', model: '' }, fetch);
+  await shared.generateReply({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(calls.at(-1).key, 'chat-key');
+  assert.match(calls.at(-1).url, /models\/gemini-3\.1-flash-lite:generateContent$/);
+
+  const chatClient = { isConfigured: () => true, generateReply: async () => ({ text: '{}' }) };
+  const own = createApp({ config, pool, aiClient: chatClient });
+  assert.notEqual(own.locals.assessmentAiClient, chatClient);
+  assert.equal(own.locals.assessmentAiClient.isConfigured(), true);
+  assert.equal(own.locals.aiClient, chatClient);
+  const fallback = createApp({ config: parseEnv({ NODE_ENV: 'test' }), pool, aiClient: chatClient });
+  assert.equal(fallback.locals.assessmentAiClient, chatClient);
 });

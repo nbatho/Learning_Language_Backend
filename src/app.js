@@ -15,16 +15,21 @@ import { createAuthContext, runWithAuthContext, verifyAccessToken as verifyAuthA
 import { runWithPool } from './database/pool.js';
 import { createStorage, runWithStorage } from './integrations/storage.js';
 import { createOcrClient } from './integrations/ocr-client.js';
-import { createAiClient } from './integrations/ai-client.js';
+import { createAiClient, createFeatureAiClient } from './integrations/ai-client.js';
 
 export function createApp({
   config = env, healthRepository, verifyAccessToken, pool, google, mailer, storage = createStorage(config),
   scanOcrImage = createOcrClient(config), aiClient = createAiClient(config),
+  // Assessment grading uses its own key/model when set, otherwise the chatbot client.
+  assessmentAiClient = config.ASSESSMENT_AI_API_KEY || config.ASSESSMENT_AI_MODEL
+    ? createFeatureAiClient(config, { apiKey: config.ASSESSMENT_AI_API_KEY, model: config.ASSESSMENT_AI_MODEL })
+    : aiClient,
 } = {}) {
   const authContext = createAuthContext({ config, google, mailer });
   const app = express();
   app.locals.scanOcrImage = scanOcrImage;
   app.locals.aiClient = aiClient;
+  app.locals.assessmentAiClient = assessmentAiClient;
   app.locals.chatDailyLimit = config.CHAT_DAILY_MESSAGE_LIMIT;
   app.locals.assessmentAiGrading = config.ASSESSMENT_AI_GRADING;
   app.disable('x-powered-by');

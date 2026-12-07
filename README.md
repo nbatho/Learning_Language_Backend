@@ -51,7 +51,7 @@ src/
   modules/<feature>/        # contract (route + schema), controller, service, repository
   modules/health/           # Health check, mount riêng ngoài /api/v2
   routes/                   # Gộp contract, tự sinh router và mount tại /api/v2
-  integrations/             # Adapter dịch vụ ngoài: Google/Resend, Supabase Storage, Azure Speech, FCM
+  integrations/             # Adapter dịch vụ ngoài: Google/Resend, Supabase Storage, Gemini, FCM
   jobs/                     # Worker phát âm, worker thông báo, job hết hạn trò chơi
   shared/                   # AppError, response, logger, builder contract, idempotency
 docs/                       # Phạm vi module, hướng dẫn FE và OpenAPI hợp đồng dự kiến

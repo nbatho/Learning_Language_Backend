@@ -70,8 +70,10 @@ services:
         value: gemini-3.1-flash-lite
       - key: ASSESSMENT_AI_GRADING
         value: auto
+      - key: ASSESSMENT_AI_API_KEY
+        sync: false
 
-  # Grades pronunciation recordings (Azure). With PRONUNCIATION_GRADER=none it only cleans up.
+  # Grades pronunciation recordings (Gemini). With PRONUNCIATION_GRADER=none it only cleans up.
   - type: worker
     name: learning-pronunciation-worker
     runtime: node
@@ -99,10 +101,14 @@ services:
         sync: false
       - key: PRONUNCIATION_GRADER
         sync: false
-      - key: AZURE_SPEECH_KEY
+      - key: PRONUNCIATION_AI_API_KEY
         sync: false
-      - key: AZURE_SPEECH_REGION
+      - key: AI_PROVIDER
         sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: gemini-3.1-flash-lite
 
   # Sends study reminders through FCM. With PUSH_PROVIDER=none it only closes due events.
   - type: worker

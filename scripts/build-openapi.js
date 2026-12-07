@@ -74,7 +74,7 @@ const moduleDocs = {
     conflict: 'contentVersion không khớp, phiên đã hoàn thành, hoặc phiên/clientRequestId đã được ghi',
   },
   pronunciation: {
-    description: 'Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker riêng (npm run worker:pronunciation) chấm bằng Azure; khi chưa cấu hình bộ chấm, lượt ở trạng thái pending và không có điểm giả.',
+    description: 'Đã triển khai. Upload WAV qua signed URL của Supabase Storage (POST /media rồi /media/{mediaId}/complete), sau đó tạo lượt chấm. Worker riêng (npm run worker:pronunciation) chấm bằng Gemini; khi chưa cấu hình bộ chấm, lượt ở trạng thái pending và không có điểm giả.',
     forbidden: 'Phát âm đã tắt ở ngôn ngữ/khóa học',
     notFound: 'Không tìm thấy bài phát âm, file ghi âm hoặc lượt chấm của người dùng',
     conflict: 'File chưa upload, chưa sẵn sàng, đã hết hạn hoặc đã nộp; hoặc clientRequestId đã dùng cho lượt khác',

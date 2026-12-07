@@ -231,7 +231,7 @@ test('createMedia stores a 24-hour pending upload with consent and is idempotent
   assert.equal(conflict.body.error.code, 'CONFLICT');
 
   await call('post', '/media', upload({ consent: false })).expect(422);
-  // Azure grades WAV PCM only, at most 30 seconds.
+  // The grader takes WAV PCM only, at most 30 seconds.
   await call('post', '/media', upload({ contentType: 'audio/mp4' })).expect(422);
   await call('post', '/media', upload({ durationMs: 30001 })).expect(422);
 });
@@ -526,7 +526,7 @@ test('getAttempt and listAttempts only show the owner history, newest first', as
   assert.deepEqual((await call('get', '/attempts', undefined, 'other').expect(200)).body.data.items, []);
 });
 
-// --- Grading worker. The fake grader stands in for Azure; scores only come from it.
+// --- Grading worker. The fake grader stands in for Gemini; scores only come from it.
 const evaluation = (overrides = {}) => ({
   transcript: 'Sentence number 1.',
   metrics: { overall: 88.5, accuracy: 90, fluency: 85, completeness: 100 },
@@ -714,7 +714,7 @@ test('saveEvaluation only writes while the worker still holds the lease', async 
   assert.equal(await pronunciation.saveEvaluation({ input: again, pool }), null);
 });
 
-// --- Azure Speech adapter (fake fetch; no network).
+// --- Gemini pronunciation adapter (fake fetch; no network).
 function wav({ sampleRate = 16000, channels = 1, bits = 16, seconds = 1, codec = 1 } = {}) {
   const dataBytes = Math.round((seconds * sampleRate * channels * bits) / 8);
   const buffer = Buffer.alloc(44 + dataBytes);
@@ -734,89 +734,89 @@ function wav({ sampleRate = 16000, channels = 1, bits = 16, seconds = 1, codec =
   return buffer;
 }
 
-test('Azure grader sends WAV with a pronunciation assessment header and maps the scores', async () => {
+test('Gemini grader sends the WAV and reference text, then maps word feedback to the contract scores', async () => {
   const calls = [];
   let reply;
   const fetch = async (url, options) => {
-    calls.push({ url: String(url), ...options });
+    calls.push({ url: String(url), ...options, body: JSON.parse(options.body) });
     return reply();
   };
   const json = (status, body) => () => new Response(JSON.stringify(body), { status });
-  const azureConfig = {
-    PRONUNCIATION_GRADER: 'azure',
-    AZURE_SPEECH_KEY: 'speech-key',
-    AZURE_SPEECH_REGION: 'southeastasia',
-  };
-  const azure = createPronunciationGrader(parseEnv(azureConfig), { fetch });
-  assert.equal(azure.configured, true);
+  const gemini = (result) =>
+    json(200, {
+      candidates: [{ content: { parts: [{ text: JSON.stringify(result) }] }, finishReason: 'STOP' }],
+      modelVersion: 'gemini-3.1-flash-lite',
+    });
+  const geminiConfig = { PRONUNCIATION_GRADER: 'gemini', AI_PROVIDER: 'gemini', AI_API_KEY: 'ai-key' };
+  const grader = createPronunciationGrader(parseEnv(geminiConfig), { fetch });
+  assert.equal(grader.name, 'gemini');
+  assert.equal(grader.configured, true);
   const audio = wav();
-  const request = { audio, referenceText: 'Good morning.', languageCode: 'en', rubricVersion: 'v1' };
-
-  // Sample response from the Azure short-audio documentation, plus a mispronounced and an omitted word.
-  reply = json(200, {
-    RecognitionStatus: 'Success',
-    DisplayText: 'Good morning.',
-    NBest: [
-      {
-        Display: 'Good morning.',
-        AccuracyScore: 100.0,
-        FluencyScore: 100.0,
-        CompletenessScore: 100.0,
-        PronScore: 95.14,
-        Words: [
-          { Word: 'good', AccuracyScore: 100.0, ErrorType: 'None' },
-          { Word: 'morning', AccuracyScore: 61.27, ErrorType: 'Mispronunciation' },
-          { Word: 'everyone', ErrorType: 'Omission' },
-        ],
-      },
-    ],
-  });
-  assert.deepEqual(await azure.evaluate(request), {
+  const request = { audio, referenceText: 'Good morning everyone.', languageCode: 'en', rubricVersion: 'v1' };
+  const graded = {
+    speechDetected: true,
     transcript: 'Good morning.',
-    metrics: { overall: 95.1, accuracy: 100, fluency: 100, completeness: 100 },
+    fluency: 90,
+    words: [
+      { word: 'Good', accuracy: 98, errorType: 'none' },
+      { word: 'morning', accuracy: 61, errorType: 'mispronunciation' },
+      { word: 'everyone', accuracy: 35, errorType: 'omission' },
+    ],
+  };
+
+  reply = gemini(graded);
+  // accuracy = mean of the said words (98, 61), completeness = 2 of 3 reference words said;
+  // overall = 60% accuracy + 20% fluency + 20% completeness.
+  assert.deepEqual(await grader.evaluate(request), {
+    transcript: 'Good morning.',
+    metrics: { overall: 79, accuracy: 79.5, fluency: 90, completeness: 66.7 },
     wordFeedback: [
-      { word: 'good', accuracy: 100, errorType: 'none' },
-      { word: 'morning', accuracy: 61.3, errorType: 'mispronunciation' },
+      { word: 'Good', accuracy: 98, errorType: 'none' },
+      { word: 'morning', accuracy: 61, errorType: 'mispronunciation' },
       { word: 'everyone', accuracy: 0, errorType: 'omission' },
     ],
-    evaluatorVersion: 'azure-short-audio:HundredMark:Word:v1',
+    evaluatorVersion: 'gemini:gemini-3.1-flash-lite:v1',
   });
   const [first] = calls;
-  assert.equal(
-    first.url,
-    'https://southeastasia.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=en-US&format=detailed',
-  );
+  assert.match(first.url, /generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3\.1-flash-lite:generateContent$/);
   assert.equal(first.method, 'POST');
-  assert.equal(first.body, audio);
-  assert.equal(first.headers['Ocp-Apim-Subscription-Key'], 'speech-key');
-  assert.equal(first.headers['Content-Type'], 'audio/wav; codecs=audio/pcm; samplerate=16000');
-  assert.deepEqual(JSON.parse(Buffer.from(first.headers['Pronunciation-Assessment'], 'base64').toString('utf8')), {
-    ReferenceText: 'Good morning.',
-    GradingSystem: 'HundredMark',
-    Granularity: 'Word',
-    Dimension: 'Comprehensive',
-    EnableMiscue: 'True',
-  });
-  await azure.evaluate({ ...request, languageCode: 'zh' });
-  assert.match(calls.at(-1).url, /language=zh-CN/);
+  assert.equal(first.headers['x-goog-api-key'], 'ai-key');
+  const [content] = first.body.contents;
+  assert.deepEqual(content.parts, [
+    { inlineData: { mimeType: 'audio/wav', data: audio.toString('base64') } },
+    { text: 'Reference text:\nGood morning everyone.' },
+  ]);
+  assert.equal(first.body.generationConfig.temperature, 0);
+  assert.equal(first.body.generationConfig.responseMimeType, 'application/json');
+  assert.ok(first.body.generationConfig.responseSchema.properties.words);
+  assert.match(first.body.systemInstruction.parts[0].text, /learners of English/);
+  await grader.evaluate({ ...request, languageCode: 'zh' });
+  assert.match(calls.at(-1).body.systemInstruction.parts[0].text, /learners of Mandarin Chinese[\s\S]*its tone/);
+
+  // Insertions are listed but do not count as reference words for completeness.
+  reply = gemini({ ...graded, words: [...graded.words.slice(0, 2), { word: 'um', accuracy: 50, errorType: 'insertion' }] });
+  assert.equal((await grader.evaluate(request)).metrics.completeness, 100);
 
   const networkDown = () => {
     throw new TypeError('fetch failed');
   };
   for (const [response, code, retryable] of [
-    [json(400, {}), 'AUDIO_REJECTED', false],
-    [json(401, {}), 'GRADER_UNAVAILABLE', true],
+    [json(429, {}), 'GRADER_UNAVAILABLE', true],
     [json(503, {}), 'GRADER_UNAVAILABLE', true],
-    [json(200, { RecognitionStatus: 'NoMatch' }), 'NO_SPEECH', false],
-    [json(200, { RecognitionStatus: 'InitialSilenceTimeout' }), 'NO_SPEECH', false],
-    [json(200, { RecognitionStatus: 'Error' }), 'GRADER_UNAVAILABLE', true],
     [networkDown, 'GRADER_UNAVAILABLE', true],
+    [json(200, { promptFeedback: { blockReason: 'SAFETY' } }), 'AUDIO_REJECTED', false],
+    [gemini({ ...graded, speechDetected: false, words: [] }), 'NO_SPEECH', false],
+    [json(200, { candidates: [{ content: { parts: [{ text: 'not json' }] } }] }), 'INVALID_EVALUATION', true],
+    [gemini({ ...graded, words: [] }), 'INVALID_EVALUATION', true],
+    [gemini({ ...graded, fluency: 'high' }), 'INVALID_EVALUATION', true],
+    [gemini({ ...graded, words: [{ word: 'Good', accuracy: 90, errorType: 'tone' }] }), 'INVALID_EVALUATION', true],
+    [gemini({ ...graded, words: [{ word: 'um', accuracy: 50, errorType: 'insertion' }] }), 'INVALID_EVALUATION', true],
   ]) {
     reply = response;
-    await assert.rejects(azure.evaluate(request), { name: 'GraderError', code, retryable });
+    await assert.rejects(grader.evaluate(request), { name: 'GraderError', code, retryable });
   }
 
-  // Unsupported audio is rejected before any paid request.
+  // Unsupported audio or language is rejected before any request.
   const before = calls.length;
   for (const [bad, code] of [
     [wav({ sampleRate: 44100 }), 'AUDIO_FORMAT_UNSUPPORTED'],
@@ -826,17 +826,36 @@ test('Azure grader sends WAV with a pronunciation assessment header and maps the
     [Buffer.from('not a wav file'), 'AUDIO_FORMAT_UNSUPPORTED'],
     [wav({ seconds: 31 }), 'AUDIO_TOO_LONG'],
   ]) {
-    await assert.rejects(azure.evaluate({ ...request, audio: bad }), { code, retryable: false });
+    await assert.rejects(grader.evaluate({ ...request, audio: bad }), { code, retryable: false });
   }
-  await assert.rejects(azure.evaluate({ ...request, languageCode: 'fr' }), { code: 'LANGUAGE_UNSUPPORTED' });
+  await assert.rejects(grader.evaluate({ ...request, languageCode: 'fr' }), { code: 'LANGUAGE_UNSUPPORTED' });
   assert.equal(calls.length, before);
 
   assert.equal(createPronunciationGrader(parseEnv({})).configured, false);
-  assert.throws(() => parseEnv({ PRONUNCIATION_GRADER: 'azure' }), /AZURE_SPEECH_KEY/);
-  assert.throws(
-    () => parseEnv({ ...azureConfig, AZURE_SPEECH_ENDPOINT: 'http://speech.example.com/v1' }),
-    /AZURE_SPEECH_ENDPOINT must use HTTPS/,
+  assert.throws(() => parseEnv({ PRONUNCIATION_GRADER: 'gemini' }), /PRONUNCIATION_GRADER=gemini needs PRONUNCIATION_AI_API_KEY/);
+  assert.throws(() => parseEnv({ PRONUNCIATION_GRADER: 'azure' }), /PRONUNCIATION_GRADER/);
+
+  // An own pronunciation key/model works without the shared AI settings and wins over them.
+  const ownKey = createPronunciationGrader(
+    parseEnv({
+      PRONUNCIATION_GRADER: 'gemini',
+      PRONUNCIATION_AI_API_KEY: 'speech-key',
+      PRONUNCIATION_AI_MODEL: 'gemini-speech-test',
+    }),
+    { fetch },
   );
+  assert.equal(ownKey.configured, true);
+  reply = gemini(graded);
+  await ownKey.evaluate(request);
+  assert.equal(calls.at(-1).headers['x-goog-api-key'], 'speech-key');
+  assert.match(calls.at(-1).url, /models\/gemini-speech-test:generateContent$/);
+  const both = createPronunciationGrader(
+    parseEnv({ ...geminiConfig, PRONUNCIATION_AI_API_KEY: 'speech-key', AI_BASE_URL: 'https://aiplatform.googleapis.com' }),
+    { fetch },
+  );
+  await both.evaluate(request);
+  assert.equal(calls.at(-1).headers['x-goog-api-key'], 'speech-key');
+  assert.match(calls.at(-1).url, /^https:\/\/generativelanguage\.googleapis\.com\//);
 });
 
 test('Supabase Storage adapter downloads recordings for the worker', async () => {
