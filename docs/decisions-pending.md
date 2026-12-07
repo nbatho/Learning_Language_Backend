@@ -49,17 +49,22 @@ vi hiện tại, các phương án và đề xuất. Sau khi chốt, sửa code 
   loại (ví dụ matching: object `{leftId: rightId}`; short_answer: danh sách đáp án chấp nhận + chuẩn hóa hoa/thường,
   dấu câu). Đội nội dung cần đồng ý vì importer phải sinh đúng định dạng.
 
-### 8. Thời gian giữ bài làm và bản ghi âm
-- **Hiện tại:** `purge_after = final_graded_at + 90 ngày` được ghi nhưng **chưa có job nào purge**; bài viết và bản
-  ghi âm bài kiểm tra được giữ vô thời hạn (job dọn media cố ý không xóa file còn gắn với câu trả lời chưa purge).
-- **Phương án:** (a) thêm job purge theo `purge_after` (xóa `answer`/`media_id`, đặt `purged_at`, rồi job dọn
-  media xóa file); (b) đổi thời hạn.
-- **Đề xuất:** (a) với 90 ngày như schema, sau khi luồng yêu cầu xem lại điểm (7 ngày) đã đóng.
+### 8. Thời gian giữ bài làm và bản ghi âm ✅ Đã chốt 07/12/2026
+- **Đã chốt:** phương án (a), giữ 90 ngày như schema. `npm run job:assessment-purge`
+  (`src/jobs/assessment-purge.js`, chạy cùng cron 5 phút với các job hết giờ) xóa `answer`, bỏ `media_id`, đặt
+  `purged_at` cho mọi câu trả lời của lượt đã quá `purge_after`, xóa nhận xét của người chấm
+  (`change_reason = 'retention_purge'`) và đặt `purged_at` cho lượt thi. Điểm, trạng thái và mọi bản ghi vẫn giữ.
+- File ghi âm do `job:media-cleanup` xóa ở lần chạy kế tiếp, vì không còn câu trả lời chưa purge nào trỏ tới.
+- Hạn 90 ngày kể từ kết quả cuối nên luôn muộn hơn cửa sổ yêu cầu xem lại điểm (7 ngày).
 
-### 9. Rubric thiếu ID tiêu chí
-- **Hiện tại:** rubric chỉ bắt buộc mảng 4 phần tử; chấm qua API cần mỗi tiêu chí có UUID. Rubric cũ không có ID
-  sẽ trả 409 khi chấm.
-- **Cần chốt (đội nội dung):** importer luôn sinh `{ id, name, descriptor }` cho mỗi tiêu chí.
+### 9. Rubric thiếu ID tiêu chí ✅ Đã xử lý 07/12/2026
+- **Đã làm:** migration 023 cấp UUID cho tiêu chí của rubric cũ (chuỗi không phải UUID được giữ lại làm
+  `title`) và thêm trigger `learning_rubric_validate`: insert rubric phải có bốn ID khác nhau, dạng UUID chuỗi
+  hoặc object có `id`. Lỗi hiện ngay lúc import thay vì 409 khi người chấm gửi điểm.
+- Importer (`scripts/lib/foundation-import.js`) vốn đã sinh `{ id, title, description, levels }`; đội nội dung
+  chỉ cần giữ `id` cho mỗi tiêu chí ở các importer mới.
+- Hàm `learning.learning_criterion_id(jsonb)` là chỗ duy nhất quyết định đọc ID ra sao, dùng cho cả trigger và
+  backfill.
 
 ## Kế hoạch học (`src/modules/planner/planner.service.js`)
 

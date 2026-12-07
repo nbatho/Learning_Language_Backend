@@ -393,6 +393,50 @@ export function createRepository(db = getPool()) {
       return rows.map(({ id }) => id);
     },
 
+    // Attempts past their retention date, oldest first (index learning_assessment_purgeable).
+    // purge_after is set only when a result is final, so an attempt still being graded is never listed.
+    async listPurgeableAttempts(params = {}) {
+      const { limit } = params;
+      const { rows } = await db.query(
+        `SELECT t.id FROM learning.learning_assessment_attempts t
+        WHERE t.purge_after IS NOT NULL AND t.purge_after <= now() AND t.purged_at IS NULL
+        ORDER BY t.purge_after, t.id LIMIT $1`,
+        [limit],
+      );
+      return rows.map(({ id }) => id);
+    },
+
+    // Drops the learner's answers and the reviewer's written feedback, keeps every score and the row
+    // identities: exactly the shape the retention triggers in migration 005 let through. Undefined when
+    // another run took the attempt first. Recording files go on the next media-cleanup run, which keeps
+    // only files still attached to an unpurged response.
+    async purgeAttempt(params = {}) {
+      const { attemptId } = params;
+      const {
+        rows: [attempt],
+      } = await db.query(
+        `UPDATE learning.learning_assessment_attempts t SET purged_at = now()
+        WHERE t.id = $1 AND t.purge_after IS NOT NULL AND t.purge_after <= now() AND t.purged_at IS NULL
+        RETURNING t.id`,
+        [attemptId],
+      );
+      if (!attempt) return undefined;
+      const { rowCount: responses } = await db.query(
+        `UPDATE learning.learning_assessment_responses r
+        SET purged_at = now(), answer = NULL, media_id = NULL
+        WHERE r.attempt_id = $1 AND r.purged_at IS NULL`,
+        [attemptId],
+      );
+      // change_reason is required and the score history guard only accepts this one for a redaction.
+      const { rowCount: feedback } = await db.query(
+        `UPDATE learning.learning_rubric_scores s
+        SET feedback = NULL, change_reason = 'retention_purge'
+        WHERE s.attempt_id = $1 AND s.feedback IS NOT NULL`,
+        [attemptId],
+      );
+      return { responses, feedback };
+    },
+
     // Exam content for the learner in exam order: public exercise fields, the stimulus the exercise points to
     // inside its lesson content, and the saved answer with its version. Never the grading key or transcript.
     async listAttemptContent(params = {}) {

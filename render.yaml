@@ -142,7 +142,9 @@ services:
     region: singapore
     schedule: '*/5 * * * *'
     buildCommand: npm ci --omit=dev
-    startCommand: npm run job:games-expiry; npm run job:assessment-expiry
+    # The purge shares this cron rather than a service of its own: it is one indexed query that finds
+    # nothing on almost every run. Retention is 90 days, so the schedule only has to be far shorter.
+    startCommand: npm run job:games-expiry; npm run job:assessment-expiry; npm run job:assessment-purge
     autoDeployTrigger: commit
     envVars:
       - fromGroup: learning-backend-shared

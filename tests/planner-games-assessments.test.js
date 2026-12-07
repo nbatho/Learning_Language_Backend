@@ -10,6 +10,7 @@ import { dataSchemas } from '../src/routes/contracts.js';
 import { applyMigrations, readMigrations } from '../scripts/lib/migrations.js';
 import { runGamesExpiryOnce } from '../src/jobs/games-expiry.js';
 import { runAssessmentExpiryOnce } from '../src/jobs/assessment-expiry.js';
+import { runAssessmentPurgeOnce } from '../src/jobs/assessment-purge.js';
 import { runMediaCleanupOnce } from '../src/jobs/media-cleanup.js';
 import { scheduleRecurringAssessments } from '../src/modules/planner/planner.service.js';
 import { MAX_ATTEMPTS, toResult } from '../src/modules/assessments/assessments.service.js';
@@ -1356,6 +1357,38 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
   const kept = (await db.query('SELECT status FROM learning.learning_media_objects WHERE id = $1', [recording.id]))
     .rows[0];
   assert.equal(kept.status, 'ready');
+
+  // Retention: 90 days after the final result the answer and the recording link go, the score stays.
+  // The reviewer's score for the only section is what makes the attempt graded (40 < pass_total 60).
+  await db.query(
+    `UPDATE learning.learning_assessment_section_results
+    SET score = 40, status = 'graded' WHERE attempt_id = $1 AND section_id = $2`,
+    [attempt.id, section.id],
+  );
+  await db.query(
+    `UPDATE learning.learning_assessment_attempts
+    SET status = 'graded', total_score = 40, passed = false, final_graded_at = now() - interval '91 days',
+      purge_after = now() - interval '91 days' + interval '90 days' WHERE id = $1`,
+    [attempt.id],
+  );
+  assert.deepEqual(await runAssessmentPurgeOnce({ pool }), { purged: 1, failed: 0 });
+  assert.deepEqual(await runAssessmentPurgeOnce({ pool }), { purged: 0, failed: 0 });
+  const purgedRows = (
+    await db.query(
+      `SELECT r.answer, r.media_id AS "mediaId", r.purged_at IS NOT NULL AS purged,
+        t.purged_at IS NOT NULL AS "attemptPurged", t.total_score::float8 AS score
+      FROM learning.learning_assessment_responses r
+      JOIN learning.learning_assessment_attempts t ON t.id = r.attempt_id
+      WHERE r.attempt_id = $1`,
+      [attempt.id],
+    )
+  ).rows;
+  assert.deepEqual(purgedRows, [
+    { answer: null, mediaId: null, purged: true, attemptPurged: true, score: 40 },
+  ]);
+  // Now that nothing points at the file, the next cleanup run deletes it.
+  await runMediaCleanupOnce({ storage: fakeStorage, pool });
+  assert.ok(removedKeys.includes(recording.storage_key));
 });
 
 test('a failed assessment can be retaken once, and the assignment completes with its final result', async () => {

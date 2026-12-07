@@ -139,7 +139,8 @@ async function assessmentFixture() {
   const sections = [];
   for (const [index, skill] of ['listening', 'reading', 'writing', 'speaking'].entries()) {
     const rubric = ['writing','speaking'].includes(skill) ? await insert('learning_rubrics', { stable_key: skill, version: 1, skill,
-      criteria: '["task","clarity","vocabulary","grammar"]', import_id: content.id }) : null;
+      criteria: JSON.stringify(['task', 'clarity', 'vocabulary', 'grammar'].map((title) => ({ id: randomUUID(), title }))),
+      import_id: content.id }) : null;
     const lesson = await insert('learning_lessons', { unit_id: en.unit.id, course_id: en.course.id, language_code: 'en',
       stable_key: `bank-${skill}`, revision: 1, title: 'Test bank', skill, purpose: 'assessment_bank', position: index + 10, estimated_minutes: 10, import_id: content.id });
     const exercise = await insert('learning_exercises', { lesson_id: lesson.id, course_id: en.course.id, language_code: 'en',
@@ -179,6 +180,21 @@ test('four-skill publication, response freeze, assigned rubric and immutable sco
     VALUES ($1,$2,$3,$4,$5,'[3,3,3,3]',99,2,'wrong score')`, [response.id, attempt.id, review.id, fixture.reviewer.id, sections[2].rubric.id], 'P0001');
   await rejectsSql(`INSERT INTO learning.learning_rubric_scores(response_id,attempt_id,review_assignment_id,reviewer_id,rubric_id,criteria,score,version,change_reason)
     VALUES ($1,$2,$3,$4,$5,'[3,3,3,3]',60,2,'wrong rubric')`, [response.id, attempt.id, review.id, fixture.reviewer.id, sections[3].rubric.id], 'P0001');
+  // A rubric with no criterion ID, or with the same one twice, could never be scored through the API.
+  let guard = 0;
+  const rubricOf = (criteria) => ['INSERT INTO learning.learning_rubrics(stable_key,version,skill,criteria,import_id) VALUES ($1,1,$2,$3,$4)',
+    [`guard-${(guard += 1)}`, 'writing', JSON.stringify(criteria), fixture.content.id]];
+  await rejectsSql(...rubricOf(['task', 'clarity', 'vocabulary', 'grammar']), 'P0001');
+  await rejectsSql(...rubricOf([{ title: 'Nội dung' }, { title: 'Mạch lạc' }, { title: 'Từ vựng' }, { title: 'Ngữ pháp' }]), 'P0001');
+  const twice = randomUUID();
+  await rejectsSql(...rubricOf([twice, twice, randomUUID(), randomUUID()]), 'P0001');
+  await db.query(...rubricOf([randomUUID(), randomUUID(), randomUUID(), randomUUID()]));
+  // The ID the guard and the migration 023 backfill read: both shapes count, anything else needs one.
+  const id = randomUUID();
+  const ids = await db.query('SELECT learning.learning_criterion_id($1::jsonb) AS id', [JSON.stringify(id)]);
+  const objectIds = await db.query('SELECT learning.learning_criterion_id($1::jsonb) AS id', [JSON.stringify({ id, title: 'Nội dung' })]);
+  const noIds = await db.query('SELECT learning.learning_criterion_id($1::jsonb) AS id', [JSON.stringify('task')]);
+  assert.deepEqual([ids.rows[0].id, objectIds.rows[0].id, noIds.rows[0].id], [id, id, null]);
 }));
 
 test('planner, sessions and notification delivery enforce owner and unique active state', () => isolated(async () => {

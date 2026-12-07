@@ -14,6 +14,7 @@
     "worker:notifications": "node src/jobs/notification-worker.js",
     "job:games-expiry": "node src/jobs/games-expiry.js",
     "job:assessment-expiry": "node src/jobs/assessment-expiry.js",
+    "job:assessment-purge": "node src/jobs/assessment-purge.js",
     "job:media-cleanup": "node src/jobs/media-cleanup.js",
     "check": "node scripts/check-syntax.js",
     "lint": "eslint .",

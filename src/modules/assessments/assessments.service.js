@@ -245,8 +245,9 @@ function orderCriteria(rubricCriteria, criteria) {
     typeof criterion === 'string' ? criterion : criterion?.id,
   );
   if (ids.length !== 4 || !ids.every((id) => typeof id === 'string' && UUID.test(id))) {
-    // TODO(content): rubric hiện chỉ cần mảng 4 phần tử; muốn chấm qua API thì mỗi tiêu chí phải có UUID
-    // (chuỗi UUID hoặc { id }) để khớp criterionId. Rubric thiếu ID cần import phiên bản mới.
+    // Unreachable since migration 023: the trigger learning_rubric_validate requires four distinct
+    // criterion UUIDs on insert, and it backfilled the rubrics imported before that. Kept as a guard
+    // in case a database predates the migration or has the trigger disabled.
     throw conflict('This rubric has no criterion IDs to score against.');
   }
   const scores = new Map(criteria.map(({ criterionId, score }) => [criterionId.toLowerCase(), score]));
@@ -708,6 +709,27 @@ export async function expireOverdueAttempts({ limit = 100, pool } = {}) {
     }
   }
   return { submitted, failed };
+}
+
+// Job dọn theo hạn giữ dữ liệu (src/jobs/assessment-purge.js): hết 90 ngày kể từ kết quả cuối
+// (purge_after trong migration 003) thì xóa bài viết, bỏ liên kết bản ghi âm và xóa nhận xét của người
+// chấm; điểm, trạng thái và mọi bản ghi vẫn giữ. Mỗi lượt một transaction; lượt lỗi được ghi log và bỏ
+// qua. Chạy lại không đổi gì vì purged_at đã được đặt. Trả { purged, failed }.
+export async function purgeExpiredAttempts({ limit = 100, pool } = {}) {
+  const candidates = await createRepository(pool).listPurgeableAttempts({ limit });
+  let purged = 0;
+  let failed = 0;
+  for (const attemptId of candidates) {
+    try {
+      // The UPDATE in purgeAttempt is the lock: another run that got there first gets no row back.
+      const done = await withTransaction((client) => createRepository(client).purgeAttempt({ attemptId }), pool);
+      if (done) purged += 1;
+    } catch (error) {
+      failed += 1;
+      logger.error('assessment_purge_failed', { attemptId, error: error?.code ?? error?.name });
+    }
+  }
+  return { purged, failed };
 }
 
 // Lấy kết quả theo chính sách công bố (xem toResult).
