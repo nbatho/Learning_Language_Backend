@@ -1299,6 +1299,16 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
     .body.data;
   schema('AssessmentAttempt', resumed);
   assert.deepEqual(resumed.responses, [{ itemId: speakingItem.id, mediaId: recording.id }]);
+  const assignments = async () =>
+    (await call('get', '/assessments/assignments/me').expect(200)).body.data.find(({ id }) => id === speakingAssignment.id);
+  const activeAssignment = await assignments();
+  schema('Assignment', activeAssignment);
+  assert.equal(activeAssignment.latestAttemptExpiresAt, attempt.expiresAt);
+  assert.equal(activeAssignment.latestAttemptTimedOut, false);
+  const otherDevice = await call('post', `/assessments/assignments/${speakingAssignment.id}/attempts`, {
+    clientRequestId: 'speaking-resume-other-device',
+  }).expect(200);
+  assert.equal(otherDevice.body.data.id, attempt.id);
   // A multiple-choice item cannot take a recording.
   const readingAttempt = (
     await db.query('SELECT id FROM learning.learning_assessment_attempts WHERE assessment_id = $1', [assessment.id])
@@ -1318,6 +1328,15 @@ test('speaking answers take an uploaded recording and the expiry job submits aba
     [attempt.id],
   );
   await call('get', `${path}/content`).expect(409);
+  const expiredAssignment = await assignments();
+  assert.equal(expiredAssignment.latestAttemptId, attempt.id);
+  assert.equal(expiredAssignment.latestAttemptStatus, 'in_progress');
+  assert.equal(expiredAssignment.latestAttemptTimedOut, true);
+  const expiredResume = await call('post', `/assessments/assignments/${speakingAssignment.id}/attempts`, {
+    clientRequestId: 'speaking-expired-resume',
+  }).expect(409);
+  assert.equal(expiredResume.body.error.code, 'CONFLICT');
+  assert.equal(expiredResume.body.error.details[0].field, 'attempt.expiresAt');
   assert.deepEqual(await runAssessmentExpiryOnce({ pool }), { submitted: 1, failed: 0 });
   assert.deepEqual(await runAssessmentExpiryOnce({ pool }), { submitted: 0, failed: 0 });
   const finished = (

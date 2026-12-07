@@ -20,8 +20,10 @@ const ATTEMPT_SUMMARY = `
   (SELECT count(*)::int FROM learning.learning_assessment_attempts n
     WHERE n.assignment_id = asg.id AND n.status <> 'cancelled') AS "attemptCount",
   latest.id AS "latestAttemptId", latest.status AS "latestAttemptStatus", latest.passed AS "latestPassed",
+  latest.expires_at AS "latestAttemptExpiresAt",
+  coalesce(latest.status = 'in_progress' AND latest.expires_at <= now(), false) AS "latestAttemptTimedOut",
   now() >= asg.due_at AS "pastDue"`;
-const LATEST_ATTEMPT = `LEFT JOIN LATERAL (SELECT l.id, l.status, l.passed, l.total_score FROM learning.learning_assessment_attempts l
+const LATEST_ATTEMPT = `LEFT JOIN LATERAL (SELECT l.id, l.status, l.passed, l.total_score, l.expires_at FROM learning.learning_assessment_attempts l
   WHERE l.assignment_id = asg.id ORDER BY l.attempt_no DESC LIMIT 1) latest ON true`;
 
 export function createRepository(db = getPool()) {

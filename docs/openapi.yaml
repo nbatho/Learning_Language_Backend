@@ -12928,6 +12928,13 @@ components:
               minLength: 1
               maxLength: 40
             - type: "null"
+        latestAttemptExpiresAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        latestAttemptTimedOut:
+          type: boolean
         canRetake:
           type: boolean
         latestScore:
@@ -12949,6 +12956,8 @@ components:
         - maxAttempts
         - latestAttemptId
         - latestAttemptStatus
+        - latestAttemptExpiresAt
+        - latestAttemptTimedOut
         - canRetake
     AssessmentAttempt:
       type: object

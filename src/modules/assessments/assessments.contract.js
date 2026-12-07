@@ -118,6 +118,8 @@ export const schemas = {
     maxAttempts: integer(1),
     latestAttemptId: nullable(uuid),
     latestAttemptStatus: nullable(str(40)),
+    latestAttemptExpiresAt: nullable(dateTime),
+    latestAttemptTimedOut: bool,
     canRetake: bool,
     latestScore: optional(number(0, 100)),
     comparisonKey: optional(str(32)),

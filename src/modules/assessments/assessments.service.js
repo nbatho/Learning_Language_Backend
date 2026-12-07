@@ -4,7 +4,7 @@ import { getPool } from '../../database/pool.js';
 import { withTransaction } from '../../database/transaction.js';
 import { getStorage } from '../../integrations/storage.js';
 import { createRequestLog, hashPayload } from '../../shared/idempotency.js';
-import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
+import { AppError, conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
 import { logger } from '../../shared/logger.js';
 import { answerProblem, isAnswered, isCorrect, itemChoices } from './answer-formats.js';
 import { AI_INITIAL_SCORE_REASON, AI_REVIEWER_ID, gradeSectionWithAi } from './assessment-grader.js';
@@ -421,7 +421,9 @@ export async function startAttempt({ user, input } = {}) {
         return toAttempt(unfinished, await repository.listResponses({ attemptId: unfinished.id }));
       }
       if (unfinished) {
-        throw conflict('The previous attempt timed out. Submit it to record the saved answers.');
+        throw new AppError(409, 'The previous attempt timed out. Submit it to record the saved answers.', [
+          { field: 'attempt.expiresAt', message: 'The attempt has reached its deadline.' },
+        ]);
       }
       const latest = attempts.at(-1);
       if (latest) {
