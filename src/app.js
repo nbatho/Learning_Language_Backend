@@ -16,6 +16,7 @@ import { runWithPool } from './database/pool.js';
 import { createStorage, runWithStorage } from './integrations/storage.js';
 import { createOcrClient } from './integrations/ocr-client.js';
 import { createAiClient, createFeatureAiClient } from './integrations/ai-client.js';
+import { createStagingJobsRouter, stagingJobsPath } from './routes/staging-jobs.js';
 
 export function createApp({
   config = env, healthRepository, verifyAccessToken, pool, google, mailer, storage = createStorage(config),
@@ -72,6 +73,9 @@ export function createApp({
     handler(req, res, next) { next(new AppError(429, 'Too many chat requests. Please try again later.')); },
   }));
   app.use('/health', createHealthRouter(healthRepository));
+  if (config.STAGING_SCHEDULER_SECRET) {
+    app.use(stagingJobsPath, createStagingJobsRouter({ config, pool, storage }));
+  }
   app.use('/media/curriculum', express.static(fileURLToPath(new URL('../data/curriculum/foundation/audio/', import.meta.url)), {
     index: false, redirect: false, immutable: true, maxAge: '1y',
   }));

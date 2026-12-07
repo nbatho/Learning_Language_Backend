@@ -152,6 +152,12 @@ Rate limit hiện lưu trong bộ nhớ; khi chạy nhiều instance cần share
 ## Triển khai
 
 - **Render:** `render.yaml` khai báo API (web), worker phát âm, worker thông báo, cron 5 phút (`job:games-expiry`, `job:assessment-expiry` và `job:assessment-purge`) và cron mỗi giờ (`job:media-cleanup`). Secret dùng `sync: false`: Render hỏi giá trị cho từng service khi tạo Blueprint lần đầu, sau đó sửa trong Dashboard. Worker và cron không có gói free. Migration vẫn chạy tay.
+
+### Scheduler cho staging trên Supabase
+
+Web Service staging có thể chạy mỗi batch job qua Supabase Cron. Trên Render, đặt `STAGING_SCHEDULER_SECRET` bằng một giá trị hex ngẫu nhiên 64 ký tự và dùng cùng giá trị trong `.env.render` của máy quản trị. Bật `PRONUNCIATION_GRADER=gemini` với khóa Gemini và `PUSH_PROVIDER=fcm` với bộ `FCM_*` trên Web Service tương ứng.
+
+Từ repo backend, chạy `node scripts/configure-staging-scheduler.js --enable https://<staging>.onrender.com` sau khi deploy. Script dùng kết nối DB trong `.env.render`, kiểm tra các job đã bật trên API và tạo lịch mỗi phút. Nếu đường dẫn chứng chỉ trong Render khác máy quản trị, đặt `STAGING_DB_SSL_CA_PATH` tới CA tại máy trước khi chạy. Supabase chỉ gọi endpoint khi hàng đợi có việc, và ký từng request bằng secret trong Vault. Chạy lại `--enable` sau khi bật thêm provider. Dùng `--status` để xem lịch chạy và `--disable` để gỡ lịch.
 - **Docker:** `docker build -t learning-backend .` rồi `docker run --env-file .env -p 3000:3000 learning-backend`. Cùng image chạy worker/job bằng lệnh khác, ví dụ `docker run --env-file .env learning-backend npm run worker:notifications`. Image không chứa `data/` (import từ điển chạy trên máy dev).
 - **Kiểm tra TRUST_PROXY sau khi deploy:** tạm thêm route `app.get('/debug/ip', (req, res) => res.json({ ip: req.ip }))`, gọi từ máy mình và so với IP thật (ví dụ trang "what is my IP"). Sai thì tăng/giảm `TRUST_PROXY` một hop rồi thử lại; đúng thì gỡ route.
 
