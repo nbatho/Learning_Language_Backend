@@ -1,3 +1,4 @@
+import { currentCurriculumAudioUrl } from '../../shared/curriculum-audio.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { withTransaction } from '../../database/transaction.js';
@@ -70,7 +71,10 @@ function toPage(page, toItem) {
 }
 
 function toTask({ id, exerciseId, lessonId, courseId, languageCode, referenceText, sampleAudioUrl }) {
-  return { id, exerciseId, lessonId, courseId, languageCode, referenceText, sampleAudioUrl };
+  return {
+    id, exerciseId, lessonId, courseId, languageCode, referenceText,
+    sampleAudioUrl: currentCurriculumAudioUrl(sampleAudioUrl),
+  };
 }
 
 // Chưa có bộ chấm thì mọi trường kết quả là null; điểm tổng lấy từ metrics.overall khi bộ chấm ghi vào.

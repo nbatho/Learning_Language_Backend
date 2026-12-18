@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { fileURLToPath } from 'node:url';
+import { curriculumAudioMount, currentCurriculumAudioUrl } from './shared/curriculum-audio.js';
 import { env } from './config/env.js';
 import { AppError } from './shared/errors/app-error.js';
 import { requestContext } from './middlewares/request-context.js';
@@ -76,7 +77,15 @@ export function createApp({
   if (config.STAGING_SCHEDULER_SECRET) {
     app.use(stagingJobsPath, createStagingJobsRouter({ config, pool, storage }));
   }
-  app.use('/media/curriculum', express.static(fileURLToPath(new URL('../data/curriculum/foundation/audio/', import.meta.url)), {
+  app.use(curriculumAudioMount, (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const previous = curriculumAudioMount + req.url;
+    const current = currentCurriculumAudioUrl(previous);
+    if (current === previous) return next();
+    // Bookmarked and cached API responses can still point to the previous voice.
+    return res.set('Cache-Control', 'no-store').redirect(307, current);
+  });
+  app.use(curriculumAudioMount, express.static(fileURLToPath(new URL('../data/curriculum/foundation/audio/', import.meta.url)), {
     index: false, redirect: false, immutable: true, maxAge: '1y',
   }));
   mountSwagger(app);

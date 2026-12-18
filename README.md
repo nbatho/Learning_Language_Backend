@@ -126,7 +126,8 @@ Kiểm thử API cục bộ bằng `node --test tests/curriculum-pilot.test.js`.
 Gói `data/curriculum/foundation` gồm hai mô-đun tiếng Anh và ba mô-đun tiếng Trung. Mỗi ngôn ngữ có chín điểm ngữ pháp chia ba mức. Mỗi mô-đun có một bài ngữ pháp bổ trợ và một đề cuối mô-đun. Hai mô-đun đầu của mỗi nhánh có thêm một đề định kỳ.
 
 - Đề định kỳ dài 20 phút, gồm 3 câu nghe, 3 câu đọc, 2 câu ngữ pháp và 2 câu từ vựng. Đề cuối mô-đun dài 40 phút, gồm 5 câu nghe, 5 câu đọc, 1 bài viết và 1 bài nói. Phần viết và nói dùng rubric nội bộ với bốn tiêu chí, mỗi tiêu chí từ 0 đến 5.
-- Các tệp WAV là giọng tổng hợp cho kịch bản tự soạn. API phát audio theo URL tệp có mã băm và hỗ trợ tải từng đoạn. `audio-index.json` dùng mã băm để đối chiếu tệp với kịch bản. Nguồn công cụ tổng hợp là [eSpeak NG](https://github.com/espeak-ng/espeak-ng/releases).
+- Backend trả URL WAV mới cho giọng Anh-Mỹ Piper LibriTTS-R và giọng Quan thoại Kokoro v1.1. URL cũ chuyển hướng tới bản thu mới để tiếp tục phục vụ bài học và đề đã phát hành. Mỗi tệp mới được đặt tên theo SHA-256 và hỗ trợ tải từng đoạn. [Mô hình Piper LibriTTS-R](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/libritts_r/medium/MODEL_CARD) · [Mô hình Kokoro v1.1](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)
+- Bộ dựng eSpeak NG và `audio-index.json` lưu bộ audio gốc dùng trong các gói nhập học liệu nền tảng.
 - Các tệp `*-source.json` lưu phần bài tập, từ vựng và bài nghe/đọc của hai bộ nháp trong repo Android. Khi nguồn đổi, chạy `node scripts/build-foundation-source.js`, sau đó chạy `python scripts/build-foundation-audio.py` với eSpeak NG rồi kiểm tra lại gói. Với bản portable, truyền `--engine` và `--data-parent` để trỏ tới executable và thư mục chứa `espeak-ng-data`.
 
 Kiểm tra học liệu và chạy đủ năm đợt qua API local với PostgreSQL trong bộ nhớ.

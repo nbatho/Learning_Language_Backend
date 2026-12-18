@@ -1,4 +1,5 @@
 import { conflict, forbidden, notFound, validationError } from '../../shared/errors/app-error.js';
+import { currentCurriculumAudioUrl } from '../../shared/curriculum-audio.js';
 import { withTransaction } from '../../database/transaction.js';
 import { getCourse } from '../courses/courses.service.js';
 import { isFeatureEnabled } from '../features/feature-catalog.js';
@@ -179,7 +180,7 @@ function lessonResponse(lesson) {
         .map((stimulus) =>
           stimulus.type === 'text'
             ? { type: stimulus.type, text: stimulus.text }
-            : { type: stimulus.type, mediaUrl: stimulus.mediaUrl ?? stimulus.mediaPath },
+            : { type: stimulus.type, mediaUrl: currentCurriculumAudioUrl(stimulus.mediaUrl ?? stimulus.mediaPath) },
         ),
     },
   };

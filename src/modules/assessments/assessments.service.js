@@ -1,3 +1,4 @@
+import { currentCurriculumAudioUrl } from '../../shared/curriculum-audio.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { createRepository } from './assessments.repository.js';
 import { getPool } from '../../database/pool.js';
@@ -380,7 +381,7 @@ function contentItem(row) {
   if (stimulus?.type === 'text' && typeof stimulus.text === 'string') {
     item.stimulus = { type: 'text', text: stimulus.text };
   } else if (['audio', 'image'].includes(stimulus?.type)) {
-    const mediaUrl = stimulus.mediaUrl ?? stimulus.mediaPath;
+    const mediaUrl = currentCurriculumAudioUrl(stimulus.mediaUrl ?? stimulus.mediaPath);
     if (typeof mediaUrl === 'string' && mediaUrl) item.stimulus = { type: stimulus.type, mediaUrl };
   }
   return item;

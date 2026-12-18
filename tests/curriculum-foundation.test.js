@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { createApp } from '../src/app.js';
+import versions from '../src/shared/curriculum-audio-versions.json' with { type: 'json' };
+import audioIndex from '../data/curriculum/foundation/audio-index.json' with { type: 'json' };
 import { test } from 'node:test';
 import request from 'supertest';
 import { readFoundation } from '../scripts/lib/foundation-data.js';
@@ -30,6 +33,22 @@ async function verifyAudio(app, url) {
   assert.equal(response.body.subarray(8, 12).toString(), 'WAVE');
   assert.match(response.headers['content-range'], /^bytes 0-43\/\d+$/);
 }
+
+test('published curriculum audio URLs resolve to hash-verified WAVs with the new voices', async () => {
+  const app = createApp();
+  assert.deepEqual(Object.keys(versions).sort(), Object.values(audioIndex).map(({ file }) => file).sort());
+  for (const [previous, current] of Object.entries(versions)) {
+    assert.notEqual(previous, current);
+    const oldUrl = '/media/curriculum/' + previous;
+    const newUrl = '/media/curriculum/' + current;
+    const redirect = await request(app).head(oldUrl + '?probe=1').expect(307);
+    assert.equal(redirect.headers.location, newUrl + '?probe=1');
+    assert.equal(redirect.headers['cache-control'], 'no-store');
+    const audio = await request(app).get(newUrl).buffer().parse(parseBytes).expect(200);
+    assert.equal(createHash('sha256').update(audio.body).digest('hex') + '.wav', current);
+    await verifyAudio(app, newUrl);
+  }
+});
 
 async function verifyLesson(call, app, lessonId, source) {
   const lesson = await data(call('get', `lessons/${lessonId}`));
