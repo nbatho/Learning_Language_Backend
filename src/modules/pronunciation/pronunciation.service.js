@@ -72,7 +72,12 @@ function toPage(page, toItem) {
 
 function toTask({ id, exerciseId, lessonId, courseId, languageCode, referenceText, sampleAudioUrl }) {
   return {
-    id, exerciseId, lessonId, courseId, languageCode, referenceText,
+    id,
+    exerciseId,
+    lessonId,
+    courseId,
+    languageCode,
+    referenceText,
     sampleAudioUrl: currentCurriculumAudioUrl(sampleAudioUrl),
   };
 }
